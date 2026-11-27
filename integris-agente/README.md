@@ -10,7 +10,7 @@ Fotos e vídeos de exemplo vieram da internet: fotos do Picsum (picsum.photos), 
 
 ## Abas
 
-- **Perfis** (inicial): cartões de todos os perfis, por usuário. Ao entrar em um, as pastas dele aparecem juntas (ou por local).
+- **Perfis** (inicial): cartões de todos os perfis, por usuário. Ao entrar em um, as pastas dele aparecem unificadas (ou por origem).
 - **Locais:** as pastas escolhidas em cada lugar e de qual usuário e perfil elas são.
 - **Tarefas:** o que o Integris Drive está fazendo no Mac (listar pastas, gerar prévias, enviar ao Drive).
 - **Histórico:** o que foi aberto, baixado ou salvo pelo Integris, de qual aparelho, e o que foi recusado.
@@ -24,7 +24,7 @@ Fotos e vídeos de exemplo vieram da internet: fotos do Picsum (picsum.photos), 
 - **Hierarquia:** Usuário › Perfil › Imagens (Inspirações, Estoque, Lembranças, Conteúdos) · Vídeos (as mesmas e Tutoriais) · Projetos · Documentos · Design · Desenvolvedor · Áudios · Diário. O Integris mostra nessa ordem.
 - **Usuários e perfis:** Marlon (Ativação Integral, ProLife, Crescer na Real, Inteligência Analógica, LifeStudio, LifePrint, Pessoal, CameraLife, Projeto Levitas, Herdade, Marcos, Trabalho, Liven, Design, Integris), Débora (Pessoal) e Matteo (Pessoal).
 - **Máquinas:** Hackintosh (com o agente: HD 5TB, HD 1TB, disco do sistema e Google Drive), PC Branco, Thinkpad e DELL16 (aparecem como "sem agente" até ele ser instalado nelas).
-- **Juntas ou por local.** Um perfil pode ter pastas em lugares diferentes. Por padrão o Integris mostra tudo junto (em Imagens aparece o que está no HD de 5 TB e no de 1 TB, cada item com um selo do local). "Por local" mostra cada pasta como ela está no disco. Arquivos iguais (mesmo hash) em dois locais aparecem como duplicados.
+- **Unificado ou por origem.** Um perfil pode ter pastas em lugares diferentes. Por padrão o Integris mostra tudo unificado (em Imagens aparece o que está no HD de 5 TB e no de 1 TB, cada item com um selo do local). "Por origem" mostra cada pasta como ela está no disco. Arquivos iguais (mesmo hash) em dois locais aparecem como duplicados.
 - **HD desligado:** o catálogo e as prévias continuam online. Só o original fica indisponível.
 - **Perfis escolhidos por local:** na pasta do usuário você marca quais perfis entram (clicando nas etiquetas). Subpasta de perfil não marcada, pasta sem nome de perfil e arquivo solto aparecem riscados e não são lidos.
 - **Espaço:** cada local mostra o total, o ocupado e quanto disso é do Integris, e tem o botão Abrir (Finder, ou navegador no caso da API).

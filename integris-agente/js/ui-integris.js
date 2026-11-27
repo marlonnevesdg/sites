@@ -1,5 +1,5 @@
 /* Tela Integris: como o Explorer enxerga as pastas de um perfil.
-   Juntas (padrão): pastas de lugares diferentes aparecem como uma só. Por local: separadas como estão no disco. */
+   Unificado (padrão): pastas de lugares diferentes aparecem como uma só. Por origem: cada pasta no lugar de onde vem. */
 (function () {
   const { h, icone, suspenso, segmento, folha, fmtBytes, fmtData, iconeDoTipo, iconeDaFonte } = window.UI;
   const A = window.Agente, S = A.S, R = window.Regras;
@@ -160,7 +160,7 @@
 
   window.Telas.perfil = {
     intro: () => nav.perfil
-      ? 'Juntas mostra as pastas deste perfil que estão em lugares diferentes como se fossem uma só. Por local separa do jeito que está em cada disco. O selo em cada item diz onde o arquivo está de verdade.'
+      ? 'Unificado mostra as pastas deste perfil que estão em lugares diferentes como se fossem uma só. Por origem separa cada pasta no lugar de onde ela vem. O selo em cada item diz onde o arquivo está de verdade.'
       : null,
     titulo: 'Perfis', icone: 'usuario', dica: 'Todos os perfis; ao entrar em um, as pastas dele aparecem juntas', nav,
     render(el) {
@@ -175,8 +175,7 @@
         h('div', { class: 'cabeca', style: { '--i': 0 } }, h('h2', {}, A.nomePerfil(nav.usuario, nav.perfil), h('small', { style: { fontSize: '14px', fontWeight: 500, color: 'var(--texto-3)', marginLeft: '8px' } }, A.nomeUsuario(nav.usuario))), h('div', { class: 'espaco' }),
           h('span', { class: 'selo ' + (S.lan ? 'ok' : 'acento'), title: S.lan ? 'Mesma rede do Mac: arquivos vêm direto' : 'Fora de casa: pelo servidor' }, S.lan ? 'Em casa' : 'Internet')),
         h('div', { class: 'barra-integris', style: { '--i': 1 } },
-          segmento([{ valor: 'junto', texto: 'Juntas', icone: 'juntar', dica: 'Pastas do mesmo perfil aparecem juntas' }, { valor: 'local', texto: 'Por local', icone: 'separar', dica: 'Cada pasta onde está no disco' }], nav.modo,
-            (v) => { nav.modo = v; nav.rel = ''; nav.vinculo = null; window.App.render(); }, 'Visualização'),
+          controleVista(),
           h('div', { class: 'espaco', style: { flex: 1 } }), olho)
       );
 
@@ -189,11 +188,11 @@
       })));
 
       // caminho
-      const raizNome = nav.modo === 'junto' ? nomePerfil() : (nav.vinculo ? A.fonte(A.vinculo(nav.vinculo).fonte).nome + ' › ' + A.nomeVinculo(A.vinculo(nav.vinculo)) : 'Locais');
+      const raizNome = nav.modo === 'junto' ? nomePerfil() : (nav.vinculo ? A.fonte(A.vinculo(nav.vinculo).fonte).nome + ' › ' + A.nomeVinculo(A.vinculo(nav.vinculo)) : 'Origens');
       const partes = nav.rel ? nav.rel.split('/') : [];
       const cam = h('nav', { class: 'caminho', 'aria-label': 'Caminho', style: { '--i': 3 } });
       cam.append(h('button', { onclick: () => { nav.perfil = null; window.App.render(true); } }, 'Perfis'), icone('direita'));
-      if (nav.modo === 'local' && nav.vinculo) cam.append(h('button', { onclick: () => { nav.vinculo = null; nav.rel = ''; window.App.render(); } }, 'Locais'), icone('direita'));
+      if (nav.modo === 'local' && nav.vinculo) cam.append(h('button', { onclick: () => { nav.vinculo = null; nav.rel = ''; window.App.render(); } }, 'Origens'), icone('direita'));
       cam.append(h('button', { onclick: () => { nav.rel = ''; window.App.render(); } }, raizNome));
       partes.forEach((p, i) => cam.append(icone('direita'), h('button', { onclick: () => { nav.rel = partes.slice(0, i + 1).join('/'); window.App.render(); } }, p)));
       el.append(cam);
@@ -229,5 +228,30 @@
       el.append(itens.length ? grade : h('div', { class: 'lista vazio', style: { '--i': 4 } }, 'Pasta vazia'));
     }
   };
+  /* Controle Unificado | Por origem: destaque que desliza e ícones de três cartões (os locais)
+     que se empilham (unificado) ou se separam com um pino em cada (por origem). */
+  function controleVista() {
+    const svgNS = 'http://www.w3.org/2000/svg';
+    const desenho = (tipo) => {
+      const s = document.createElementNS(svgNS, 'svg');
+      s.setAttribute('viewBox', '0 0 30 20'); s.setAttribute('class', 'vt-ic ' + tipo); s.setAttribute('aria-hidden', 'true');
+      s.innerHTML = '<rect class="c1" x="1" y="6" width="8" height="10" rx="2"/><rect class="c2" x="11" y="6" width="8" height="10" rx="2"/><rect class="c3" x="21" y="6" width="8" height="10" rx="2"/>' +
+        (tipo === 'origem' ? '<circle class="p1" cx="5" cy="2.6" r="1.8"/><circle class="p2" cx="15" cy="2.6" r="1.8"/><circle class="p3" cx="25" cy="2.6" r="1.8"/>' : '');
+      return s;
+    };
+    const caixa = h('div', { class: 'vista-toggle', 'data-modo': nav.modo, role: 'radiogroup', 'aria-label': 'Como mostrar as pastas' },
+      h('span', { class: 'vt-destaque', 'aria-hidden': 'true' }));
+    [['junto', 'Unificado', 'unificado', 'As pastas de todos os lugares como uma só'], ['local', 'Por origem', 'origem', 'Cada pasta no lugar de onde vem (HD, Mac ou Google Drive)']].forEach(([valor, texto, tipo, dica]) => {
+      caixa.append(h('button', { role: 'radio', 'aria-checked': String(nav.modo === valor), title: dica, onclick: (ev) => {
+        if (nav.modo === valor) return;
+        caixa.dataset.modo = valor;
+        caixa.querySelectorAll('button').forEach(b => b.setAttribute('aria-checked', String(b === ev.currentTarget)));
+        const espera = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 420;
+        setTimeout(() => { nav.modo = valor; nav.rel = ''; nav.vinculo = null; window.App.render(true); }, espera);
+      } }, desenho(tipo), h('span', {}, texto)));
+    });
+    return caixa;
+  }
+
   function nomePerfil() { return A.nomeUsuario(nav.usuario) + ' · ' + A.nomePerfil(nav.usuario, nav.perfil); }
 })();

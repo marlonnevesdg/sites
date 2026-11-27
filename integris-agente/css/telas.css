@@ -156,3 +156,37 @@
 .origem.compacta { gap: 3px; padding: 0 4px; height: 16px; font-size: 10.5px; }
 .origem.compacta svg.ic { width: 12px; height: 12px; }
 .origem.compacta.mais { color: var(--texto-2); font-weight: 650; }
+
+/* ---------- Unificado | Por origem ---------- */
+.vista-toggle { position: relative; display: inline-grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: 3px; border-radius: 12px; background: var(--superficie-2); border: 1px solid var(--linha); isolation: isolate; }
+.vista-toggle button { position: relative; z-index: 1; display: inline-flex; align-items: center; justify-content: center; gap: 8px; height: 34px; padding: 0 16px 0 12px; border-radius: 9px; font-weight: 600; color: var(--texto-3); transition: color .3s; white-space: nowrap; }
+.vista-toggle button[aria-checked="true"] { color: var(--texto); }
+.vista-toggle button:hover .vt-ic { transform: translateY(-1px) rotate(-3deg); }
+.vt-destaque { position: absolute; z-index: 0; top: 3px; bottom: 3px; left: 3px; width: calc(50% - 3px); border-radius: 9px; background: var(--superficie); box-shadow: 0 1px 2px rgba(0, 0, 0, .12), 0 4px 14px color-mix(in srgb, var(--acento) 22%, transparent);
+  transition: transform .45s cubic-bezier(.34, 1.56, .64, 1); }
+.vista-toggle[data-modo="local"] .vt-destaque { transform: translateX(100%); }
+
+.vt-ic { width: 30px; height: 20px; overflow: visible; transition: transform .25s; }
+.vt-ic rect, .vt-ic circle { transform-box: fill-box; transform-origin: center; transition: transform .5s cubic-bezier(.34, 1.56, .64, 1), opacity .35s, fill .3s; }
+.vt-ic rect { fill: var(--linha-forte); }
+.vt-ic .c2 { fill: color-mix(in srgb, var(--linha-forte) 70%, var(--texto-3)); }
+.vt-ic .c3 { fill: var(--texto-3); }
+.vista-toggle button[aria-checked="true"] .vt-ic .c1 { fill: color-mix(in srgb, var(--acento) 35%, var(--superficie)); }
+.vista-toggle button[aria-checked="true"] .vt-ic .c2 { fill: color-mix(in srgb, var(--acento) 65%, var(--superficie)); }
+.vista-toggle button[aria-checked="true"] .vt-ic .c3 { fill: var(--acento); }
+
+/* unificado: separados quando inativo, empilhados quando ativo */
+.vt-ic.unificado .c1 { transform: translate(-1px, 0); }
+.vt-ic.unificado .c3 { transform: translate(1px, 0); }
+.vista-toggle button[aria-checked="true"] .vt-ic.unificado .c1 { transform: translate(8px, -3px) rotate(-6deg); }
+.vista-toggle button[aria-checked="true"] .vt-ic.unificado .c2 { transform: translate(0, 0); }
+.vista-toggle button[aria-checked="true"] .vt-ic.unificado .c3 { transform: translate(-8px, 3px) rotate(6deg); }
+
+/* por origem: juntos quando inativo, separados com um pino em cada quando ativo */
+.vt-ic.origem .c1 { transform: translate(6px, 0); }
+.vt-ic.origem .c3 { transform: translate(-6px, 0); }
+.vt-ic.origem circle { fill: var(--acento); opacity: 0; transform: translateY(-6px) scale(.4); }
+.vista-toggle button[aria-checked="true"] .vt-ic.origem .c1, .vista-toggle button[aria-checked="true"] .vt-ic.origem .c3 { transform: translate(0, 0); }
+.vista-toggle button[aria-checked="true"] .vt-ic.origem circle { opacity: 1; transform: translateY(0) scale(1); }
+.vista-toggle button[aria-checked="true"] .vt-ic.origem .p2 { transition-delay: .08s; }
+.vista-toggle button[aria-checked="true"] .vt-ic.origem .p3 { transition-delay: .16s; }

@@ -115,7 +115,7 @@
         caixa.append(
           h('h4', {}, icone('pasta'), 'Escolher pasta'),
           h('div', { class: 'campo' }, h('label', {}, 'Disco'),
-            suspenso(S.fontes.map(x => ({ valor: x.id, texto: x.nome, icone: iconeDaFonte(x), detalhe: !x.conectado ? 'desligado' : x.tipo === 'gapi' ? 'API do Google' : x.tipo === 'gdrive' ? 'pasta no Mac' : '', desativado: !x.conectado })), st.fonte,
+            suspenso(S.fontes.map(x => ({ valor: x.id, texto: x.nome, icone: iconeDaFonte(x), detalhe: x.removida ? 'removida' : !x.conectado ? 'desligado' : x.tipo === 'gapi' ? 'API do Google' : x.tipo === 'gdrive' ? 'pasta no Mac' : '', desativado: !x.conectado })), st.fonte,
               (val) => { st.fonte = val; st.caminho = ''; st.abertos = new Set(['']); desenhar(); }, { style: { width: '100%' } })),
           h('div', { class: 'arvore', role: 'tree', 'aria-label': 'Pastas do disco' }, linhas.length ? linhas : h('div', { class: 'vazio' }, 'Sem pastas')),
           window.UI.segmento([{ valor: 'usuario', texto: 'Pasta do usuário', dica: 'Cada subpasta com nome de perfil vira o perfil; você escolhe quais' }, { valor: 'perfil', texto: 'Pasta de um perfil', dica: 'A própria pasta é um perfil' }], st.modo, (v) => { st.modo = v; desenhar(); }, 'Tipo de pasta'),
@@ -172,17 +172,31 @@
       h('div', { class: 'ic-caixa ' + (via ? 'ok' : 'erro') }, icone('cadeado')),
       h('div', { class: 'principal' }, h('strong', {}, 'Pasta do sistema', h('code', { class: 'endereco' }, 'Meu Drive/Integris')),
         h('span', { title: 'Prévias, cópias temporárias e enviados ao Drive ficam aqui. Não mexa nesta pasta.' }, 'Prévias ' + fmtBytes(previas) + ' · Temporários ' + fmtBytes(temp) + ' · Enviados ' + S.drive.length + (via ? ' · grava ' + via : ''))),
-      h('div', { class: 'lado' }, window.UI.cabo(via ? 'ok' : 'off', via ? 'Conectada ' + via + ' · só o app mexe nesta pasta' : 'Sem conexão: conecte o Drive no Mac ou a API'), h('span', { style: { width: '30px' } })));
+      h('div', { class: 'lado' }, window.UI.cabo(via ? 'ok' : 'off', via ? 'Conectada ' + via + ' · só o app mexe nesta pasta' : 'Sem conexão: conecte o Drive no Mac ou a API'),
+        h('button', { class: 'btn icone fantasma', disabled: true, title: 'A pasta do sistema não pode ser removida: o app precisa dela para prévias e temporários', 'aria-label': 'Remover (indisponível)' }, icone('x'))));
+  }
+  function confirmarRemoverGoogle(f, nome, n) {
+    folha(fechar => h('div', { style: { display: 'grid', gap: '16px' } },
+      h('h4', {}, icone('x'), 'Remover ' + nome + ' do Integris?'),
+      h('div', { style: { color: 'var(--texto-2)' } }, (n ? 'As ' + n + ' pastas escolhidas nesta conexão saem do Integris, com o catálogo e as prévias. ' : '') +
+        (f.tipo === 'gapi' ? 'A autorização da conta Google é apagada do Keychain. ' : 'O app para de usar a pasta do Drive no Mac. ') + 'Nada é apagado no Google Drive. Para desconectar só por um tempo, use a tomada.'),
+      h('div', { class: 'acoes' }, h('button', { class: 'btn l120', onclick: fechar }, 'Cancelar'),
+        h('button', { class: 'btn perigo cheio l150', onclick: () => { fechar(); A.acoes.removerGoogle(f.id); } }, 'Remover'))));
   }
   function blocoGoogle() {
     const linha = (f, nome, sub) => {
       const n = S.vinculos.filter(v => v.fonte === f.id).length;
-      return h('div', { class: 'linha' },
+      if (f.removida) return h('div', { class: 'linha desligada' },
+        h('div', { class: 'ic-caixa' }, icone(iconeDaFonte(f))),
+        h('div', { class: 'principal' }, h('strong', {}, nome), h('span', {}, 'Removida do Integris')),
+        h('div', { class: 'lado' }, h('span', { style: { width: '30px' } }),
+          h('button', { class: 'btn icone fantasma', title: f.tipo === 'gapi' ? 'Adicionar de novo: autorizar a conta Google' : 'Adicionar de novo: usar o Drive para computador', 'aria-label': 'Adicionar conexão', onclick: () => A.acoes.readicionarGoogle(f.id) }, icone('mais'))));
+      return h('div', { class: 'linha' + (f.conectado ? '' : ' desligada') },
         h('div', { class: 'ic-caixa ' + (f.conectado ? 'acento' : '') }, icone(iconeDaFonte(f))),
         h('div', { class: 'principal' }, h('strong', {}, nome), h('span', { title: f.montagem }, sub + ' · ' + n + (n === 1 ? ' pasta escolhida' : ' pastas escolhidas'))),
         h('div', { class: 'lado' },
           window.UI.cabo(f.conectado ? 'ok' : 'off', f.conectado ? (f.tipo === 'gapi' ? 'Conta autorizada · clique para desconectar' : 'Drive no Mac conectado · clique para desconectar') : 'Desconectado · clique para conectar', () => A.acoes.alternarGoogle(f.id)),
-          h('span', { style: { width: '30px' } })));
+          h('button', { class: 'btn icone fantasma', title: 'Remover do Integris', 'aria-label': 'Remover do Integris', onclick: () => confirmarRemoverGoogle(f, nome, n) }, icone('x'))));
     };
     const fMac = A.fonte('gdrive'), fApi = A.fonte('gapi');
     return h('section', { class: 'secao' },

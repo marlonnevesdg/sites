@@ -483,8 +483,26 @@
       if (saiu.length) registrar('x', (fonte(v.fonte).nome + ' › ' + nomeVinculo(v)) + ' · saiu ' + saiu.map(p => nomePerfil(v.usuario, p)).join(', ') + ' (não é mais lido)');
       emit('estrutura');
     },
+    removerGoogle(id) {
+      const f = fonte(id);
+      S.vinculos.filter(v => v.fonte === id).map(v => v.id).forEach(vid => {
+        const dele = (x) => x === vid || String(x).startsWith(vid + ':');
+        S.fila = S.fila.filter(t => !dele(t.vinculo)); S.cache = S.cache.filter(c => !dele(c.vinculo)); S.drive = S.drive.filter(d => !dele(d.vinculo));
+        S.vinculos.splice(S.vinculos.findIndex(v => v.id === vid), 1);
+      });
+      f.removida = true; f.conectado = false;
+      registrar('x', (f.tipo === 'gapi' ? 'Conta Google (API) removida do Integris · autorização apagada' : 'Drive para computador removido do Integris'), 'aviso');
+      emit('estrutura');
+    },
+    readicionarGoogle(id) {
+      const f = fonte(id);
+      f.removida = false; f.conectado = true;
+      registrar('plus', f.tipo === 'gapi' ? 'Conta Google autorizada de novo · escolha as pastas em Escolher pasta' : 'Drive para computador adicionado de novo · escolha as pastas em Escolher pasta');
+      emit('estrutura');
+    },
     alternarGoogle(id) {
       const f = fonte(id);
+      if (f.removida) return acoes.readicionarGoogle(id);
       f.conectado = !f.conectado;
       if (f.tipo === 'gapi') registrar('nuvem', f.conectado ? 'Conta Google autorizada · token no Keychain' : 'Autorização da conta Google removida', f.conectado ? 'info' : 'aviso');
       else registrar('nuvem', f.conectado ? 'Drive para computador encontrado no Mac' : 'Drive para computador fechado no Mac', f.conectado ? 'info' : 'aviso');
