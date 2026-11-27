@@ -147,7 +147,6 @@
 .cartao-perfil.sem-pasta { opacity: 1; background: none; border-style: dashed; }
 .cartao-perfil.sem-pasta .miniatura { background: none; }
 .cartao-perfil:disabled { opacity: .7; }
-.cabeca h2 .parenteses { color: var(--texto-3); font-weight: 500; }
-.troca-usuario { display: inline-flex; align-items: center; gap: 4px; padding: 0 6px; margin: 0 1px; border-radius: 6px; font: inherit; color: var(--acento); }
-.troca-usuario:hover { background: var(--acento-suave); }
-.troca-usuario svg.ic { width: 16px; height: 16px; }
+.troca-usuario { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px 0 9px; border-radius: 15px; border: 1px solid color-mix(in srgb, var(--acento) 35%, var(--linha)); background: var(--acento-suave); color: var(--acento); font-weight: 650; font-size: 14px; transition: border-color .15s, background .15s; }
+.troca-usuario:hover, .troca-usuario[aria-expanded="true"] { border-color: var(--acento); background: color-mix(in srgb, var(--acento) 18%, var(--superficie)); }
+.troca-usuario svg.ic { width: 15px; height: 15px; }

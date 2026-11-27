@@ -135,9 +135,9 @@
 
   /* Tela inicial: todos os perfis, por usuário. */
   function renderPerfis(el) {
-    const trocar = h('button', { class: 'troca-usuario', 'aria-haspopup': 'menu', title: 'Trocar de usuário' }, A.nomeUsuario(nav.usuario), icone('baixo'));
+    const trocar = h('button', { class: 'troca-usuario', 'aria-haspopup': 'menu', title: 'Trocar de usuário' }, icone('usuario'), A.nomeUsuario(nav.usuario), icone('baixo'));
     trocar.addEventListener('click', () => window.UI.abrirMenu(trocar, S.usuarios.map(u => ({ valor: u.id, texto: u.nome, icone: 'usuario', detalhe: u.perfis.length + (u.perfis.length > 1 ? ' perfis' : ' perfil') })), (v) => { nav.usuario = v; window.App.render(true); }, nav.usuario));
-    el.append(h('div', { class: 'cabeca', style: { '--i': 0 } }, h('h2', {}, 'Perfis ', h('span', { class: 'parenteses' }, '('), trocar, h('span', { class: 'parenteses' }, ')')), h('div', { class: 'espaco' }),
+    el.append(h('div', { class: 'cabeca', style: { '--i': 0 } }, h('h2', {}, 'Perfis'), trocar, h('div', { class: 'espaco' }),
       h('span', { class: 'selo ' + (S.lan ? 'ok' : 'acento'), title: S.lan ? 'Mesma rede do Mac: arquivos vêm direto' : 'Fora de casa: pelo servidor' }, S.lan ? 'Em casa' : 'Internet')));
     S.usuarios.filter(u => u.id === nav.usuario).forEach((u, i) => {
       const cartoes = u.perfis.map((p, j) => {
