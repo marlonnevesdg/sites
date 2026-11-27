@@ -15,7 +15,8 @@
   function lateral() {
     const nav = document.getElementById('lateral');
     const remoto = S.acesso !== 'mac';
-    nav.replaceChildren(...MENU.filter(m => !remoto || m === 'perfil' || (m.grupo === 'Integris')).map(m => {
+    const SO_MAC = ['seguranca', 'ajustes'];
+    nav.replaceChildren(...MENU.filter(m => !remoto || (m.grupo ? m.grupo !== 'Mac' : !SO_MAC.includes(m))).map(m => {
       if (m.grupo) return h('div', { class: 'grupo' }, m.grupo);
       const t = T[m];
       const c = t.contador ? t.contador() : '';
@@ -25,7 +26,7 @@
 
   function render(animar) {
     const el = document.getElementById('conteudo');
-    if (S.acesso !== 'mac' && tela !== 'perfil') tela = 'perfil';
+    if (S.acesso !== 'mac' && ['seguranca', 'ajustes'].includes(tela)) tela = 'perfil';
     // o título da janela diz de onde se está vendo
     const ac = A.acessoAtual();
     const t = document.querySelector('.titulo h1');
