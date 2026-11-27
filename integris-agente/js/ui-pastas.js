@@ -96,7 +96,7 @@
   }
 
   window.Telas.locais = {
-    titulo: 'Locais', icone: 'pasta', escolher,
+    titulo: 'Locais', icone: 'pasta', dica: 'As pastas escolhidas em cada lugar (HDs, Mac, Google Drive) e de qual usuário e perfil elas são', escolher,
     contador: () => S.vinculos.length,
     render(el) {
       el.append(h('div', { class: 'cabeca', style: { '--i': 0 } }, h('h2', {}, 'Locais'), h('div', { class: 'espaco' }),

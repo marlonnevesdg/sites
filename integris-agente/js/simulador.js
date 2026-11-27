@@ -41,7 +41,7 @@
           acao('imagem', 'Foto nova no HD 5TB', () => { A.acoes.novoArquivo(); }),
           acao('globo', 'Explorer abre Vídeos', () => A.acoes.explorerAbriuPasta(v1().id, 'Vídeos')),
           acao('nuvem', 'Alguém altera no Drive', () => { if (!A.drive.alterar()) window.App.aviso('Nada sincronizado no Drive'); else window.App.ir('drive'); }),
-          acao('relogio', 'Passar 3 dias', () => A.acoes.envelhecerCache(3), 'cache')),
+          acao('relogio', 'Passar 3 dias', () => A.acoes.envelhecerCache(3), 'cópias')),
         h('div', { class: 'grupo-sim' }, h('b', {}, 'Pedidos de teste'),
           acao('imagem', 'Abrir foto', () => pedirTeste('Imagens/Lembranças/Inverno 2024.jpg')),
           acao('video', 'Abrir vídeo', () => pedirTeste('Vídeos/Lembranças/Flor no jardim.mp4')),

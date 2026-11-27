@@ -3,7 +3,7 @@
 (function () {
   const { h, icone, suspenso, segmento, folha, fmtBytes, fmtData, iconeDoTipo, iconeDaFonte } = window.UI;
   const A = window.Agente, S = A.S, R = window.Regras;
-  const nav = { usuario: 'marlon', perfil: 'pessoal', modo: 'junto', rel: '', vinculo: null };
+  const nav = { usuario: 'marlon', perfil: null, modo: 'junto', rel: '', vinculo: null };
 
   function origemChip(v) {
     const f = A.fonte(v.fonte);
@@ -112,15 +112,52 @@
     });
   }
 
+  /* Capa do cartão de perfil: a primeira prévia de imagem encontrada nas pastas dele. */
+  function capaDoPerfil(vs) {
+    for (const v of vs) {
+      const raiz = A.noDoVinculo(v);
+      const pilha = raiz ? [A.noDoVinculo(v, 'Imagens') || raiz, raiz] : [];
+      while (pilha.length) {
+        const n = pilha.shift();
+        for (const f of n.filhos || []) {
+          if (R.ehOculto(f.nome) || R.ehArquivado(f.nome)) continue;
+          if (!f.pasta && f.previa && !f.nuvem && R.tipoDoArquivo(f.nome) === 'imagem') return f.previa;
+          if (f.pasta && !f.biblioteca) pilha.push(f);
+        }
+      }
+    }
+    return null;
+  }
+
+  function entrar(u, p) { Object.assign(nav, { usuario: u, perfil: p, rel: '', vinculo: null, modo: 'junto' }); window.App.render(true); }
+
+  /* Tela inicial: todos os perfis, por usuário. */
+  function renderPerfis(el) {
+    el.append(h('div', { class: 'cabeca', style: { '--i': 0 } }, h('h2', {}, 'Perfis'), h('div', { class: 'espaco' }),
+      h('span', { class: 'selo ' + (S.lan ? 'ok' : 'acento'), title: S.lan ? 'Mesma rede do Mac: arquivos vêm direto' : 'Fora de casa: pelo servidor' }, S.lan ? 'Em casa' : 'Internet')));
+    S.usuarios.forEach((u, i) => {
+      const cartoes = u.perfis.map((p, j) => {
+        const vs = A.vinculosDoPerfil(u.id, p.id);
+        const capa = vs.length ? capaDoPerfil(vs) : null;
+        const fontes = [...new Set(vs.map(v => v.fonte))].map(id => A.fonte(id));
+        return h('button', { class: 'cartao-perfil' + (vs.length ? '' : ' sem-pasta'), style: { '--i': j }, disabled: !vs.length, title: vs.length ? fontes.map(f => f.nome).join(' + ') : 'Nenhuma pasta com este perfil nos locais escolhidos', onclick: () => entrar(u.id, p.id) },
+          h('div', { class: 'miniatura' }, capa ? h('img', { src: capa, alt: '', loading: 'lazy' }) : icone('usuario')),
+          h('div', { class: 'nome' }, h('strong', {}, p.nome),
+            h('span', {}, vs.length ? fontes.map(f => h('span', { class: 'origem' + (f.conectado ? '' : ' off') }, icone(iconeDaFonte(f)), f.nome)) : h('em', {}, 'Sem pasta'))));
+      });
+      el.append(h('section', { class: 'secao', style: { '--i': i + 1 } },
+        h('h3', {}, icone('usuario'), u.nome, h('span', { style: { fontWeight: 500, textTransform: 'none', letterSpacing: 0 } }, '· ' + u.perfis.length + (u.perfis.length > 1 ? ' perfis' : ' perfil'))),
+        h('div', { class: 'grade-perfis' }, cartoes)));
+    });
+  }
+
   window.Telas.perfil = {
-    titulo: 'Perfil', icone: 'usuario', nav,
+    titulo: 'Perfis', icone: 'usuario', dica: 'Todos os perfis; ao entrar em um, as pastas dele aparecem juntas', nav,
     render(el) {
-      const u = S.usuarios.find(x => x.id === nav.usuario);
-      if (!u.perfis.some(p => p.id === nav.perfil)) nav.perfil = u.perfis[0].id;
+      if (!nav.perfil) return renderPerfis(el);
       const vs = A.vinculosDoPerfil(nav.usuario, nav.perfil);
       if (nav.modo === 'local' && nav.vinculo && !vs.some(v => v.id === nav.vinculo)) { nav.vinculo = null; nav.rel = ''; }
 
-      const perfisOps = u.perfis.map(p => { const n = A.vinculosDoPerfil(u.id, p.id).length; return { valor: p.id, texto: p.nome, detalhe: n ? n + (n > 1 ? ' pastas' : ' pasta') : 'sem pasta' }; });
       const olho = S.lan ? h('button', { class: 'btn ' + (S.ocultosLiberados ? 'primario' : '') + ' icone', title: S.ocultosLiberados ? 'Esconder ocultos' : 'Mostrar ocultos (só em casa, com senha)', 'aria-label': 'Ocultos',
         onclick: () => S.ocultosLiberados ? A.acoes.definir('ocultosLiberados', false) : pedirSenha() }, icone('olho')) : h('button', { class: 'btn icone', disabled: true, title: 'Ocultos: só na rede de casa', 'aria-label': 'Ocultos indisponíveis' }, icone('cadeado'));
 
@@ -128,8 +165,6 @@
         h('div', { class: 'cabeca', style: { '--i': 0 } }, h('h2', {}, A.nomePerfil(nav.usuario, nav.perfil), h('small', { style: { fontSize: '14px', fontWeight: 500, color: 'var(--texto-3)', marginLeft: '8px' } }, A.nomeUsuario(nav.usuario))), h('div', { class: 'espaco' }),
           h('span', { class: 'selo ' + (S.lan ? 'ok' : 'acento'), title: S.lan ? 'Mesma rede do Mac: arquivos vêm direto' : 'Fora de casa: pelo servidor' }, S.lan ? 'Em casa' : 'Internet')),
         h('div', { class: 'barra-integris', style: { '--i': 1 } },
-          suspenso(S.usuarios.map(x => ({ valor: x.id, texto: x.nome, icone: 'usuario' })), nav.usuario, (v) => { nav.usuario = v; nav.perfil = 'pessoal'; nav.rel = ''; nav.vinculo = null; window.App.render(); }, { style: { minWidth: '130px' } }),
-          suspenso(perfisOps, nav.perfil, (v) => { nav.perfil = v; nav.rel = ''; nav.vinculo = null; window.App.render(); }, { style: { minWidth: '150px' } }),
           segmento([{ valor: 'junto', texto: 'Juntas', icone: 'juntar', dica: 'Pastas do mesmo perfil aparecem juntas' }, { valor: 'local', texto: 'Por local', icone: 'separar', dica: 'Cada pasta onde está no disco' }], nav.modo,
             (v) => { nav.modo = v; nav.rel = ''; nav.vinculo = null; window.App.render(); }, 'Visualização'),
           h('div', { class: 'espaco', style: { flex: 1 } }), olho)
@@ -147,6 +182,7 @@
       const raizNome = nav.modo === 'junto' ? nomePerfil() : (nav.vinculo ? A.fonte(A.vinculo(nav.vinculo).fonte).nome + ' › ' + A.nomeVinculo(A.vinculo(nav.vinculo)) : 'Locais');
       const partes = nav.rel ? nav.rel.split('/') : [];
       const cam = h('nav', { class: 'caminho', 'aria-label': 'Caminho', style: { '--i': 3 } });
+      cam.append(h('button', { onclick: () => { nav.perfil = null; window.App.render(true); } }, 'Perfis'), icone('direita'));
       if (nav.modo === 'local' && nav.vinculo) cam.append(h('button', { onclick: () => { nav.vinculo = null; nav.rel = ''; window.App.render(); } }, 'Locais'), icone('direita'));
       cam.append(h('button', { onclick: () => { nav.rel = ''; window.App.render(); } }, raizNome));
       partes.forEach((p, i) => cam.append(icone('direita'), h('button', { onclick: () => { nav.rel = partes.slice(0, i + 1).join('/'); window.App.render(); } }, p)));

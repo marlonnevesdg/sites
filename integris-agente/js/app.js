@@ -4,7 +4,7 @@
   const A = window.Agente, S = A.S, T = window.Telas;
   const MENU = [
     { grupo: 'Integris' }, 'perfil', 'locais',
-    { grupo: 'Agente' }, 'fila', 'pedidos', 'drive', 'cache',
+    { grupo: 'Atividade' }, 'fila', 'pedidos', 'drive', 'cache',
     { grupo: 'Mac' }, 'seguranca', 'ajustes'
   ];
   let tela = 'perfil';
@@ -18,8 +18,8 @@
       if (m.grupo) return h('div', { class: 'grupo' }, m.grupo);
       const t = T[m];
       const c = t.contador ? t.contador() : '';
-      return h('button', { 'aria-current': m === tela ? 'page' : null, onclick: () => ir(m), title: t.titulo }, icone(t.icone), h('span', { class: 'corta' }, t.titulo), h('span', { class: 'contador num' }, c === '' ? '' : String(c)));
-    }), h('div', { class: 'pe' }, h('span', {}, 'Agente 0.1 · prévia'), h('span', { class: 'mono' }, window.Dados.maquina.ipLocal)));
+      return h('button', { 'aria-current': m === tela ? 'page' : null, onclick: () => ir(m), title: t.dica || t.titulo }, icone(t.icone), h('span', { class: 'corta' }, t.titulo), h('span', { class: 'contador num' }, c === '' ? '' : String(c)));
+    }), h('div', { class: 'pe' }, h('span', {}, 'Integris Drive 0.1 · prévia'), h('span', { class: 'mono' }, window.Dados.maquina.ipLocal)));
   }
 
   function render(animar) {
@@ -34,6 +34,7 @@
   }
 
   function ir(nome) {
+    if (nome === 'perfil' && tela === 'perfil' && T.perfil.nav) T.perfil.nav.perfil = null;
     tela = nome;
     try { history.replaceState(null, '', '#' + nome); } catch (e) { /* sem hash em alguns visualizadores */ }
     mostrarJanela();
@@ -51,7 +52,7 @@
   function aviso(texto) {
     let n = document.getElementById('notificacao');
     if (n) n.remove();
-    n = h('div', { id: 'notificacao', class: 'notificacao', role: 'status' }, h('div', { class: 'ic-caixa' }, icone('integris')), h('div', {}, h('strong', {}, 'Integris'), h('span', {}, texto)));
+    n = h('div', { id: 'notificacao', class: 'notificacao', role: 'status' }, h('div', { class: 'ic-caixa' }, icone('integris')), h('div', {}, h('strong', {}, 'Integris Drive'), h('span', {}, texto)));
     document.body.append(n);
     clearTimeout(avisoTimer);
     avisoTimer = setTimeout(() => { n.classList.add('saindo'); setTimeout(() => n.remove(), 300); }, 4200);
@@ -82,6 +83,6 @@
     render(true);
   }
 
-  window.App = { render: () => render(false), ir, mostrarJanela, tema, aviso };
+  window.App = { render: (animar) => render(!!animar), ir, mostrarJanela, tema, aviso };
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
 })();

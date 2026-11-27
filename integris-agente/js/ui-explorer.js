@@ -52,7 +52,7 @@
     const ext = R.extensao(n.nome);
     const noCache = S.cache.some(c => c.no === n);
     const estados = [f.conectado ? 'No disco' : 'Disco desligado'];
-    if (noCache) estados.push('no cache');
+    if (noCache) estados.push('com cópia temporária');
     if (n.emEdicao) estados.push('em edição');
     m.ficha.replaceChildren(
       h('h5', {}, n.nome),
@@ -147,9 +147,9 @@
     const lista = item.entrega === 'streaming' ? ['Pedido', 'Agente', 'ffmpeg → HLS', 'Tocando']
       : item.entrega === 'direto' ? ['Pedido', 'Mac na rede de casa', 'Pronto']
       : item.entrega === 'google' ? ['Pedido', 'Agente', 'HD → Google Drive', 'Pronto']
-      : item.doCache ? ['Pedido', 'Cache', 'Pronto']
-      : item.entrega === 'nuvem' ? ['Pedido', 'Agente', 'Baixa do Drive', 'Cache', 'Pronto']
-      : ['Pedido', 'Agente', 'Lendo do disco', acao === 'baixar' ? 'Enviando' : 'Enviando ao cache', 'Pronto'];
+      : item.doCache ? ['Pedido', 'Cópia temporária', 'Pronto']
+      : item.entrega === 'nuvem' ? ['Pedido', 'Agente', 'Baixa do Drive', 'Servidor', 'Pronto']
+      : ['Pedido', 'Agente', 'Lendo do disco', acao === 'baixar' ? 'Enviando' : 'Enviando ao servidor', 'Pronto'];
     const real = item.segundos || 0;
     m.tempo.textContent = (n.pasta ? 'ZIP' : fmtBytes(n.tamanho)) + ' · ' + (item.entrega === 'streaming' ? 'começa em ~2 s' : item.entrega === 'direto' ? 'rede local' : fmtSegundos(real) + ' a ' + window.Dados.maquina.upload + ' Mb/s');
     m.tempo.title = 'Tempo real estimado pelo upload da internet de casa';

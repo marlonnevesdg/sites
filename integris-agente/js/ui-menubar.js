@@ -15,7 +15,7 @@
     b.dataset.estado = S.conexao;
     const ativo = S.conexao === 'online' && S.fila.some(t => t.estado === 'rodando');
     b.querySelector('svg').classList.toggle('giro', ativo);
-    b.title = 'Integris · ' + ({ online: 'online', pausado: 'pausado', panico: 'conexão cortada' }[S.conexao]);
+    b.title = 'Integris Drive · ' + ({ online: 'online', pausado: 'pausado', panico: 'conexão cortada' }[S.conexao]);
   }
 
   function montar() {
@@ -24,12 +24,12 @@
     const estado = { online: ['ok', 'Online'], pausado: ['aviso', 'Pausado'], panico: ['erro', 'Pânico'] }[S.conexao];
     const it = (ic, texto, lado, acao, extra) => h(acao ? 'button' : 'div', Object.assign({ class: 'item' + (acao ? ' botao' : ''), onclick: acao ? () => { fechar(); acao(); } : null }, extra || {}), ic, h('span', {}, texto), lado ? h('small', { class: 'num' }, lado) : h('span'));
     return [
-      h('div', { class: 'topo' }, icone('integris'), h('strong', {}, 'Integris'), h('span', { class: 'selo ' + estado[0] }, estado[1])),
+      h('div', { class: 'topo' }, icone('integris'), h('strong', {}, 'Integris Drive'), h('span', { class: 'selo ' + estado[0] }, estado[1])),
       h('div', { class: 'bloco' },
         it(icone('mac'), window.Dados.maquina.nome, 'acordado'),
         it(icone('pasta'), 'Locais', String(S.vinculos.length), () => window.App.ir('locais')),
         it(icone('fila'), pend.length ? pend[0].titulo + ' · ' + pend[0].detalhe : 'Tarefas em dia', pend.length ? String(pend.length) : '', () => window.App.ir('fila')),
-        alterados ? it(icone('nuvem'), 'Alterado no Google Drive', String(alterados), () => window.App.ir('drive')) : null,
+        alterados ? it(icone('nuvem'), 'Alterado no Drive', String(alterados), () => window.App.ir('drive')) : null,
         it(icone('upload'), 'Enviado hoje', fmtBytes(S.enviadoHoje))),
       h('div', { class: 'bloco' },
         it(icone('usuario'), 'Abrir o agente', '', () => window.App.mostrarJanela()),

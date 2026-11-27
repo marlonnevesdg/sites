@@ -1,10 +1,10 @@
-/* Janela do agente: barra de título, lateral e conteúdo */
+/* Janela do Integris Drive: barra de título, lateral e conteúdo */
 .janela { width: min(1080px, 100%); height: min(700px, 100%); display: grid; grid-template-rows: 44px 1fr; background: var(--janela); border-radius: 12px;
   box-shadow: var(--sombra); border: 1px solid color-mix(in srgb, var(--linha-forte) 70%, transparent); overflow: hidden; animation: subir .45s cubic-bezier(.2, .8, .2, 1) both; min-width: 0; }
 @keyframes subir { from { opacity: 0; transform: translateY(18px) scale(.985); } }
 .janela.fechada { display: none; }
 
-.titulo { display: grid; grid-template-columns: 220px 1fr auto; align-items: center; border-bottom: 1px solid var(--linha); background: var(--janela); }
+.titulo { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; gap: 18px; align-items: center; border-bottom: 1px solid var(--linha); background: var(--janela); }
 .semaforo { display: flex; gap: 8px; padding-left: 14px; }
 .semaforo span { width: 12px; height: 12px; border-radius: 50%; background: #ff5f57; box-shadow: inset 0 0 0 .5px rgba(0, 0, 0, .18); }
 .semaforo span:nth-child(2) { background: #febc2e; }
@@ -36,7 +36,6 @@
 
 @media (max-width: 760px) {
   .janela { height: 100%; border-radius: 10px; }
-  .titulo { grid-template-columns: 70px 1fr auto; }
   .corpo { grid-template-columns: 1fr; grid-template-rows: auto 1fr; }
   .lateral { flex-direction: row; overflow-x: auto; overflow-y: hidden; padding: 6px; border-right: 0; border-bottom: 1px solid var(--linha); gap: 4px; }
   .lateral .grupo, .lateral .pe { display: none; }

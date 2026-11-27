@@ -14,10 +14,10 @@
   }
 
   window.Telas.drive = {
-    titulo: 'Google Drive', icone: 'nuvem',
+    titulo: 'Enviados ao Drive', icone: 'nuvem', dica: 'Arquivos e projetos mandados ao seu Google Drive para outras pessoas verem; quando alguém altera lá, você escolhe aplicar no PC',
     contador: () => S.drive.filter(d => d.estado === 'alterado').length || '',
     render(el) {
-      el.append(h('div', { class: 'cabeca', style: { '--i': 0 } }, h('h2', {}, 'Enviados ao Google Drive'), h('div', { class: 'espaco' }),
+      el.append(h('div', { class: 'cabeca', style: { '--i': 0 } }, h('h2', {}, 'Enviados ao Drive'), h('div', { class: 'espaco' }),
         h('span', { class: 'selo sem-ponto', title: 'O agente manda direto do disco para o seu Drive. O servidor do Integris não guarda nada.' }, 'Direto do disco')));
       if (!S.drive.length) { el.append(h('div', { class: 'lista vazio', style: { '--i': 1 } }, 'Nada enviado ainda')); return; }
       el.append(h('div', { class: 'lista', style: { '--i': 1 } }, S.drive.map(d => {

@@ -256,7 +256,7 @@
     'limite': 'Passou do limite por vez', 'drive-offline': 'HD desconectado', 'panico': 'Agente desligado (pânico)',
     'caminho-invalido': 'Caminho inválido', 'pausado': 'Agente pausado', 'nao-existe': 'Arquivo não existe'
   };
-  const ENTREGAS = { cache: 'Cache', streaming: 'Streaming HLS', direto: 'Direto do Mac', lixeira: 'Lixeira', 'nova-versao': 'Nova versão', nuvem: 'Drive → cache', download: 'Download', google: 'Google Drive' };
+  const ENTREGAS = { cache: 'Cópia temporária', streaming: 'Streaming HLS', direto: 'Direto do Mac', lixeira: 'Lixeira', 'nova-versao': 'Nova versão', nuvem: 'Drive → cópia', download: 'Download', google: 'Google Drive' };
 
   function tempoDeEnvio(bytes, via) {
     if (via === 'direto') return bytes * 8 / (600 * 1e6);
@@ -499,14 +499,14 @@
     },
     limparCache(id) {
       S.cache = id ? S.cache.filter(c => c.id !== id) : [];
-      registrar('database', id ? 'Item tirado do cache' : 'Cache esvaziado');
+      registrar('database', id ? 'Cópia temporária apagada' : 'Cópias temporárias apagadas');
       emit('estrutura');
     },
     envelhecerCache(dias) {
       S.cache.forEach(c => { c.uso = new Date(c.uso.getTime() - dias * 864e5); });
       const antes = S.cache.length;
       S.cache = S.cache.filter(c => diasRestantes(c) > 0);
-      if (antes !== S.cache.length) registrar('database', (antes - S.cache.length) + ' arquivo(s) apagados do cache por validade');
+      if (antes !== S.cache.length) registrar('database', (antes - S.cache.length) + ' cópia(s) temporária(s) apagada(s) por validade');
       emit('estrutura');
     },
     definir(chave, valor) {
@@ -533,7 +533,7 @@
     enfileirar({ vinculo: camera.id, titulo: 'Metadados e hash', detalhe: 'CameraLife › Imagens › Estoque', total: 20, feito: 2, prioridade: 'baixa' });
     enfileirar({ vinculo: design.id, titulo: 'Prévias', detalhe: 'Design › Mockups', total: 8, prioridade: 'baixa' });
     const liven = vinculo('v4');
-    S.pedidos.push({ id: novoId('pd'), hora: new Date(Date.now() - 36e5), aparelho: 'Edge · DELL16', acao: 'abrir', arquivo: 'Apresentação comercial.pptx', caminho: 'Apresentação comercial.pptx', vinculo: liven.id, ok: true, via: 'Cache', entrega: 'cache', bytes: 18e6 });
+    S.pedidos.push({ id: novoId('pd'), hora: new Date(Date.now() - 36e5), aparelho: 'Edge · DELL16', acao: 'abrir', arquivo: 'Apresentação comercial.pptx', caminho: 'Apresentação comercial.pptx', vinculo: liven.id, ok: true, via: 'Cópia temporária', entrega: 'cache', bytes: 18e6 });
     const ppt = noDoVinculo(liven, 'Apresentação comercial.pptx');
     S.cache.push({ id: novoId('c'), no: ppt, nome: ppt.nome, vinculo: liven.id, bytes: ppt.tamanho, uso: new Date(Date.now() - 2 * 864e5) });
     // projeto que já foi para o Drive e voltou com ajustes de terceiros

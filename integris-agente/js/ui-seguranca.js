@@ -8,7 +8,7 @@
   }
 
   window.Telas.seguranca = {
-    titulo: 'Segurança', icone: 'escudo',
+    titulo: 'Segurança', icone: 'escudo', dica: 'Botão de pânico, aparelhos autorizados, regras fixas e alertas',
     contador: () => S.alertas.filter(a => a.nivel === 'alto').length || '',
     render(el) {
       el.append(h('div', { class: 'cabeca', style: { '--i': 0 } }, h('h2', {}, 'Segurança')));
@@ -25,7 +25,7 @@
       el.append(h('section', { class: 'secao', style: { '--i': 3 } }, h('h3', {}, 'Regras fixas'), h('div', { class: 'lista' },
         [['cadeado', 'Ocultos nunca saem pela internet', '.env  .git  .DS_Store  ._arquivo  Thumbs.db  flag de oculto'],
           ['cadeado', '#Arquivados: bloqueio total', 'Não lê, não cataloga, não envia e não registra, nem em casa'],
-          ['casa', 'Ocultos em casa só com senha', 'Nunca no histórico, nos recentes ou no cache'],
+          ['casa', 'Ocultos em casa só com senha', 'Nunca no histórico, nos recentes ou nas cópias temporárias'],
           ['pasta', 'Só as pastas escolhidas', 'Recusa .., caminho absoluto e link que sai da pasta'],
           ['upload', 'Só conexões de saída', 'Nenhuma porta aberta no roteador'],
           ['lixeira', 'Nada se apaga e nada se move', 'Apagar vai para a Lixeira no mesmo lugar'],
@@ -51,7 +51,7 @@
   }
 
   window.Telas.ajustes = {
-    titulo: 'Ajustes', icone: 'ajustes',
+    titulo: 'Ajustes', icone: 'ajustes', dica: 'Abrir com o Mac, manter acordado, conexão, limite, tema e conta',
     render(el) {
       const T = window.Telas.util.TRANSPORTES;
       el.append(h('div', { class: 'cabeca', style: { '--i': 0 } }, h('h2', {}, 'Ajustes')));

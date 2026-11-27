@@ -1,6 +1,6 @@
-# Agente do Integris (prévia web)
+# Integris Drive (prévia web)
 
-Prévia, no navegador, do app de macOS que coloca no Integris as pastas escolhidas do Mac, dos HDs externos e do Google Drive. Simula a mesa do macOS: o ícone na barra de menus, a janela do agente e o Explorer de quem abre o arquivo de fora. O painel **Simulador** à direita dispara eventos e pedidos de teste. Ele não existe no app de verdade.
+Prévia, no navegador, do **Integris Drive**, o app de macOS que coloca no Integris as pastas escolhidas do Mac, dos HDs externos e do Google Drive. Simula a mesa do macOS: o ícone na barra de menus, a janela do app e o Explorer de quem abre o arquivo de fora. O painel **Simulador** à direita dispara eventos e pedidos de teste. Ele não existe no app de verdade.
 
 **Como abrir:** sirva a pasta (`python3 -m http.server`) e abra `index.html`. Para ir direto a uma tela, use `#perfil` (inicial), `#locais`, `#drive` etc.
 
@@ -8,7 +8,17 @@ Prévia, no navegador, do app de macOS que coloca no Integris as pastas escolhid
 
 Fotos e vídeos de exemplo vieram da internet: fotos do Picsum (picsum.photos), vídeo e áudio de exemplo do MDN. As miniaturas leves em `midia/previas/` foram geradas com ffmpeg do mesmo jeito que o agente fará (WebP de 200 px, WebP animado para vídeo, forma de onda para áudio).
 
-## Como o agente funciona (o que a prévia mostra)
+## Abas
+
+- **Perfis** (inicial): cartões de todos os perfis, por usuário. Ao entrar em um, as pastas dele aparecem juntas (ou por local).
+- **Locais:** as pastas escolhidas em cada lugar e de qual usuário e perfil elas são.
+- **Tarefas:** o que o Integris Drive está fazendo no Mac (listar pastas, gerar prévias, enviar ao Drive).
+- **Histórico:** o que foi aberto, baixado ou salvo pelo Integris, de qual aparelho, e o que foi recusado.
+- **Enviados ao Drive:** arquivos e projetos mandados ao seu Google Drive; quando alguém altera lá, você escolhe aplicar no PC.
+- **Cópias temporárias:** cópia no servidor do original aberto de fora, para abrir rápido de novo; some sozinha depois de alguns dias sem uso.
+- **Segurança** e **Ajustes**.
+
+## Como o Integris Drive funciona (o que a prévia mostra)
 
 - **Só pastas escolhidas.** O Mac e os HDs nunca vão inteiros. Você escolhe a **pasta do usuário** num local (HD 5TB, HD 1TB, disco do Hackintosh, Google Drive); cada subpasta com o nome de um perfil vira aquele perfil. Subpasta sem perfil com esse nome não sobe. Também dá para ligar uma pasta a um perfil só.
 - **Hierarquia:** Usuário › Perfil › Imagens (Inspirações, Estoque, Lembranças, Conteúdos) · Vídeos (as mesmas e Tutoriais) · Projetos · Documentos · Design · Desenvolvedor · Áudios · Diário. O Integris mostra nessa ordem.
