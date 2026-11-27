@@ -332,7 +332,7 @@
     if (item.entrega === 'cache' || item.entrega === 'nuvem' || item.entrega === 'api') {
       const ja = S.cache.find(c => c.no === alvo);
       if (ja) { ja.uso = agora(); item.doCache = true; item.segundos = 0.2; }
-      else S.cache.unshift({ id: novoId('c'), no: alvo, nome: alvo.nome, vinculo: v.id, bytes: alvo.tamanho, uso: agora() });
+      else S.cache.unshift({ id: novoId('c'), no: alvo, nome: alvo.nome, vinculo: v.id, caminho: item.caminho, bytes: alvo.tamanho, uso: agora() });
       if (alvo.nuvem && item.entrega === 'nuvem') { alvo.nuvem = false; }
       S.enviadoHoje += item.doCache ? 0 : alvo.tamanho;
     }
@@ -651,7 +651,7 @@
     const liven = vinculo('v4');
     S.pedidos.push({ id: novoId('pd'), hora: new Date(Date.now() - 36e5), aparelho: 'DELL16 · Edge', acao: 'abrir', arquivo: 'Apresentação comercial.pptx', caminho: 'Documentos/Apresentação comercial.pptx', vinculo: liven.id, ok: true, via: 'Cópia temporária', entrega: 'cache', bytes: 18e6 });
     const ppt = noDoVinculo(liven, 'Documentos/Apresentação comercial.pptx');
-    S.cache.push({ id: novoId('c'), no: ppt, nome: ppt.nome, vinculo: liven.id, bytes: ppt.tamanho, uso: new Date(Date.now() - 2 * 864e5) });
+    S.cache.push({ id: novoId('c'), no: ppt, nome: ppt.nome, vinculo: liven.id, caminho: 'Documentos/Apresentação comercial.pptx', bytes: ppt.tamanho, uso: new Date(Date.now() - 2 * 864e5) });
     // projeto que já foi para o Drive e voltou com ajustes de terceiros
     const cam = 'Projetos/2025.04.23 Casamento Ana';
     const proj = noDoVinculo(studio, cam);

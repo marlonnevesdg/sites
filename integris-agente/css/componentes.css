@@ -154,3 +154,6 @@ button.origem:hover { outline: 1px solid var(--acento); }
 button.cabo:hover { background: color-mix(in srgb, var(--texto) 7%, transparent); }
 @keyframes pulsar { 50% { opacity: .45; } }
 .linha.desligada .principal, .linha.desligada .uso-espaco, .linha.desligada + .locais { opacity: .5; }
+.resumo-num { display: grid; justify-items: end; line-height: 1.15; min-width: 64px; }
+.resumo-num b { font-size: 15px; font-weight: 700; }
+.resumo-num span { font-size: 11px; color: var(--texto-3); }

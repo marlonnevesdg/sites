@@ -60,21 +60,37 @@
   };
 
   window.Telas.cache = {
-    intro: 'Quando você abre um arquivo de fora de casa, o app copia o original para Meu Drive/Integris/Temporários para você conseguir ver. A cópia fica lá alguns dias para abrir rápido de novo e depois é apagada sozinha. O original continua no disco.',
+    intro: 'Quando você abre um arquivo de fora de casa, o app copia o original para uma pasta do sistema no seu Google Drive, para você conseguir ver. A cópia fica lá alguns dias para abrir rápido de novo e depois é apagada sozinha. O original continua no disco.',
     titulo: 'Cópias temporárias', icone: 'banco', dica: 'Originais abertos de fora ficam uma cópia em Meu Drive/Integris/Temporários para abrir rápido de novo; somem sozinhas depois de alguns dias sem uso',
     contador: () => S.cache.length || '',
     render(el) {
       const total = S.cache.reduce((s, c) => s + (c.bytes || 0), 0);
-      el.append(h('div', { class: 'cabeca', style: { '--i': 0 } }, h('h2', {}, 'Cópias temporárias'), h('span', { class: 'selo sem-ponto num' }, fmtBytes(total)), h('code', { class: 'endereco', title: 'Pasta do sistema no Google Drive: só o app mexe' }, 'Meu Drive/Integris/Temporários'), h('div', { class: 'espaco' }),
-        suspenso([3, 7, 14, 30].map(d => ({ valor: d, texto: d + ' dias sem uso' })), S.cacheDias, (v) => A.acoes.definir('cacheDias', v), { title: 'Depois disso a cópia é apagada' }),
+      const fApi = A.fonte('gapi'), fMac = A.fonte('gdrive');
+      const via = fApi.conectado ? 'Google Drive (API)' : fMac.conectado ? 'Google Drive (no Mac)' : null;
+      const PASTA = 'Meu Drive/Integris/Temporários';
+      el.append(h('div', { class: 'cabeca', style: { '--i': 0 } }, h('h2', {}, 'Cópias temporárias'), h('div', { class: 'espaco' }),
+        suspenso([3, 7, 14, 30].map(d => ({ valor: d, texto: 'Apagar após ' + d + ' dias sem uso' })), S.cacheDias, (v) => A.acoes.definir('cacheDias', v), { title: 'Depois desse prazo sem ninguém abrir, a cópia é apagada sozinha', style: { minWidth: '230px' } }),
         h('button', { class: 'btn l120', disabled: !S.cache.length, onclick: () => A.acoes.limparCache() }, icone('lixeira'), 'Esvaziar')));
-      el.append(h('div', { class: 'lista', style: { '--i': 1 } }, S.cache.length ? S.cache.map(c => {
+      // onde ficam
+      el.append(h('div', { class: 'lista', style: { '--i': 1 } }, h('div', { class: 'linha' },
+        h('div', { class: 'ic-caixa acento' }, icone('gdrive')),
+        h('div', { class: 'principal' }, h('strong', {}, 'Onde ficam', h('code', { class: 'endereco' }, PASTA)),
+          h('span', {}, 'Pasta do sistema no seu Google Drive · só o app mexe · ' + (via ? 'grava pelo ' + via : 'sem conexão com o Google Drive'))),
+        h('div', { class: 'lado' },
+          h('div', { class: 'resumo-num' }, h('b', { class: 'num' }, String(S.cache.length)), h('span', {}, S.cache.length === 1 ? 'cópia' : 'cópias')),
+          h('div', { class: 'resumo-num' }, h('b', { class: 'num' }, fmtBytes(total)), h('span', {}, 'ocupado')),
+          h('button', { class: 'btn icone fantasma', disabled: !via, title: 'Abrir no Google Drive: ' + PASTA, 'aria-label': 'Abrir a pasta', onclick: () => window.App.aviso('Abrindo no navegador: drive.google.com › ' + PASTA) }, icone('globo'))))));
+      el.append(h('div', { class: 'lista', style: { '--i': 2 } }, S.cache.length ? S.cache.map(c => {
         const d = A.diasRestantes(c);
+        const v = A.vinculo(c.vinculo);
+        const f = v && A.fonte(v.fonte);
+        const original = v ? A.raizAbsoluta(v) + '/' + (c.caminho || c.nome) : c.nome;
         return h('div', { class: 'linha' }, h('div', { class: 'ic-caixa' }, icone(window.UI.iconeDoTipo(c.nome))),
-          h('div', { class: 'principal' }, h('strong', {}, c.nome), h('span', {}, 'Usado ' + fmtRelativo(c.uso) + ' · ' + A.nomeVinculo(A.vinculo(c.vinculo) || { caminho: '?', fonte: 'hd5' }))),
+          h('div', { class: 'principal' }, h('strong', { title: PASTA + '/' + c.nome }, c.nome),
+            h('span', { title: 'Original: ' + original }, 'Usada ' + fmtRelativo(c.uso) + ' · original em ' + (f ? f.nome + (f.tipo === 'gapi' ? ' (API)' : f.tipo === 'gdrive' ? ' (no Mac)' : '') + ' › ' + A.nomePerfil(v.usuario, v.perfil) + ' › ' + (c.caminho || c.nome) : '?'))),
           h('div', { class: 'lado' }, h('span', { class: 'num', style: { fontSize: '12px', color: 'var(--texto-3)', minWidth: '64px', textAlign: 'right' } }, fmtBytes(c.bytes)),
-            h('span', { class: 'selo num ' + (d <= 1 ? 'aviso' : ''), style: { minWidth: '92px' } }, d + (d === 1 ? ' dia' : ' dias')),
-            h('button', { class: 'btn icone fantasma', title: 'Apagar esta cópia', 'aria-label': 'Apagar esta cópia', onclick: () => A.acoes.limparCache(c.id) }, icone('x'))));
+            h('span', { class: 'selo num ' + (d <= 1 ? 'aviso' : ''), style: { minWidth: '112px' }, title: 'Tempo até ser apagada se ninguém abrir' }, 'apaga em ' + d + (d === 1 ? ' dia' : ' dias')),
+            h('button', { class: 'btn icone fantasma', title: 'Apagar esta cópia agora (o original continua no disco)', 'aria-label': 'Apagar esta cópia', onclick: () => A.acoes.limparCache(c.id) }, icone('x'))));
       }) : h('div', { class: 'vazio' }, 'Nenhuma cópia temporária')));
     }
   };
