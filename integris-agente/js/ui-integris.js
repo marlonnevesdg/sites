@@ -135,9 +135,11 @@
 
   /* Tela inicial: todos os perfis, por usuário. */
   function renderPerfis(el) {
-    el.append(h('div', { class: 'cabeca', style: { '--i': 0 } }, h('h2', {}, 'Perfis'), h('div', { class: 'espaco' }),
+    const trocar = h('button', { class: 'troca-usuario', 'aria-haspopup': 'menu', title: 'Trocar de usuário' }, A.nomeUsuario(nav.usuario), icone('baixo'));
+    trocar.addEventListener('click', () => window.UI.abrirMenu(trocar, S.usuarios.map(u => ({ valor: u.id, texto: u.nome, icone: 'usuario', detalhe: u.perfis.length + (u.perfis.length > 1 ? ' perfis' : ' perfil') })), (v) => { nav.usuario = v; window.App.render(true); }, nav.usuario));
+    el.append(h('div', { class: 'cabeca', style: { '--i': 0 } }, h('h2', {}, 'Perfis ', h('span', { class: 'parenteses' }, '('), trocar, h('span', { class: 'parenteses' }, ')')), h('div', { class: 'espaco' }),
       h('span', { class: 'selo ' + (S.lan ? 'ok' : 'acento'), title: S.lan ? 'Mesma rede do Mac: arquivos vêm direto' : 'Fora de casa: pelo servidor' }, S.lan ? 'Em casa' : 'Internet')));
-    S.usuarios.forEach((u, i) => {
+    S.usuarios.filter(u => u.id === nav.usuario).forEach((u, i) => {
       const cartoes = u.perfis.map((p, j) => {
         const vs = A.vinculosDoPerfil(u.id, p.id);
         const capa = vs.length ? capaDoPerfil(vs) : null;
@@ -147,16 +149,14 @@
           h('div', { class: 'nome' }, h('strong', {}, p.nome),
             h('span', {}, vs.length ? fontes.map(f => h('span', { class: 'origem' + (f.conectado ? '' : ' off') }, icone(iconeDaFonte(f)), f.nome)) : h('em', {}, 'Sem pasta'))));
       });
-      el.append(h('section', { class: 'secao', style: { '--i': i + 1 } },
-        h('h3', {}, icone('usuario'), u.nome, h('span', { style: { fontWeight: 500, textTransform: 'none', letterSpacing: 0 } }, '· ' + u.perfis.length + (u.perfis.length > 1 ? ' perfis' : ' perfil'))),
-        h('div', { class: 'grade-perfis' }, cartoes)));
+      el.append(h('div', { class: 'grade-perfis', style: { '--i': i + 1 } }, cartoes));
     });
   }
 
   window.Telas.perfil = {
     intro: () => nav.perfil
       ? 'Juntas mostra as pastas deste perfil que estão em lugares diferentes como se fossem uma só. Por local separa do jeito que está em cada disco. O selo em cada item diz onde o arquivo está de verdade.'
-      : 'Cada cartão é um perfil. Ao entrar, você vê tudo o que é desse perfil junto, venha do HD 5TB, do HD 1TB, do Mac ou do Google Drive. É assim que aparece no Integris.',
+      : 'Cada cartão é um perfil do usuário escolhido (clique no nome para trocar). Ao entrar, você vê tudo o que é desse perfil junto, venha do HD 5TB, do HD 1TB, do Mac ou do Google Drive. É assim que aparece no Integris.',
     titulo: 'Perfis', icone: 'usuario', dica: 'Todos os perfis; ao entrar em um, as pastas dele aparecem juntas', nav,
     render(el) {
       if (!nav.perfil) return renderPerfis(el);

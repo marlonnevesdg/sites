@@ -147,3 +147,7 @@
 .cartao-perfil.sem-pasta { opacity: 1; background: none; border-style: dashed; }
 .cartao-perfil.sem-pasta .miniatura { background: none; }
 .cartao-perfil:disabled { opacity: .7; }
+.cabeca h2 .parenteses { color: var(--texto-3); font-weight: 500; }
+.troca-usuario { display: inline-flex; align-items: center; gap: 4px; padding: 0 6px; margin: 0 1px; border-radius: 6px; font: inherit; color: var(--acento); }
+.troca-usuario:hover { background: var(--acento-suave); }
+.troca-usuario svg.ic { width: 16px; height: 16px; }

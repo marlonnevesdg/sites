@@ -34,7 +34,7 @@
       h('div', { class: 'bloco' },
         it(icone('usuario'), 'Abrir o agente', '', () => window.App.mostrarJanela()),
         S.conexao === 'panico' ? it(icone('ligar'), 'Religar', '', () => A.acoes.religar()) : it(icone(S.conexao === 'pausado' ? 'play' : 'pausa'), S.conexao === 'pausado' ? 'Retomar' : 'Pausar', '', () => A.acoes.pausar()),
-        S.conexao !== 'panico' ? it(icone('raio'), 'Pânico', '', () => A.acoes.panico(), { style: { color: 'var(--erro)' } }) : null)
+        S.conexao !== 'panico' ? it(icone('raio'), 'Pânico', '', () => window.Telas.util.confirmarPanico(), { style: { color: 'var(--erro)' } }) : null)
     ];
   }
 

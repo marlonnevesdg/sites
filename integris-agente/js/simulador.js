@@ -94,7 +94,7 @@
           acao('x', 'Mover um arquivo', () => { const it = A.pedir({ vinculo: v1().id, caminho: 'Imagens/Lembranças/Lago.jpg', acao: 'mover' }); window.App.aviso(it.motivo || 'Movido'); })),
         h('div', { class: 'grupo-sim' }, h('b', {}, 'Conferir'),
           acao('frasco', 'Rodar testes das regras', rodarTestes, window.CasosDeTeste(window.Regras).length + ''),
-          S.conexao === 'panico' ? acao('ligar', 'Religar no Mac', () => A.acoes.religar()) : acao('raio', 'Pânico pelo Integris', () => A.acoes.panico(), '', true)))
+          S.conexao === 'panico' ? acao('ligar', 'Religar no Mac', () => A.acoes.religar()) : acao('raio', 'Pânico pelo Integris', () => window.Telas.util.confirmarPanico(), '', true)))
     );
   }
 

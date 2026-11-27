@@ -16,7 +16,7 @@
       el.append(h('div', { class: 'lista', style: { '--i': 1 } },
         S.conexao === 'panico'
           ? ajuste('Conexão cortada', 'Só volta religando aqui no Mac', h('button', { class: 'btn primario l150', onclick: () => A.acoes.religar() }, icone('ligar'), 'Religar'))
-          : ajuste('Botão de pânico', 'Corta a conexão na hora', h('button', { class: 'btn perigo cheio l150', onclick: () => A.acoes.panico() }, icone('raio'), 'Pânico'), 'Também existe no Integris. Depois de acionado, só volta religando no próprio Mac.')));
+          : ajuste('Botão de pânico', 'Corta a conexão na hora', h('button', { class: 'btn perigo cheio l150', onclick: () => window.Telas.util.confirmarPanico() }, icone('raio'), 'Pânico'), 'Também existe no Integris. Depois de acionado, só volta religando no próprio Mac.')));
 
       el.append(h('section', { class: 'secao', style: { '--i': 2 } }, h('h3', {}, 'Aparelhos autorizados'), h('div', { class: 'lista' }, S.aparelhos.map(a => h('div', { class: 'linha' },
         h('div', { class: 'ic-caixa ' + (a.agente ? 'acento' : '') }, icone(a.agente ? 'integris' : 'globo')),
