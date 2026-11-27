@@ -185,7 +185,7 @@
   }
 
   window.Telas.locais = {
-    intro: 'As pastas que o app coloca no Integris. Em cada local você escolhe a pasta do usuário, e só as subpastas com nome de perfil marcado são lidas; o que está riscado fica de fora (clique para incluir ou tirar). Nada é apagado nem movido nos discos.',
+    intro: 'As pastas que o app coloca no Integris. Em cada local você escolhe a pasta do usuário, e só as subpastas com nome de perfil marcado são lidas; o que está riscado fica de fora.',
     titulo: 'Locais', icone: 'pasta', dica: 'As pastas escolhidas em cada lugar (HDs, Mac, Google Drive) e de qual usuário e perfil elas são', escolher,
     contador: () => S.vinculos.length,
     render(el) {
