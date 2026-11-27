@@ -153,3 +153,4 @@ button.origem:hover { outline: 1px solid var(--acento); }
 .cabo.indexando { color: var(--acento); animation: pulsar 1.4s ease-in-out infinite; }
 button.cabo:hover { background: color-mix(in srgb, var(--texto) 7%, transparent); }
 @keyframes pulsar { 50% { opacity: .45; } }
+.linha.desligada .principal, .linha.desligada .uso-espaco, .linha.desligada + .locais { opacity: .5; }

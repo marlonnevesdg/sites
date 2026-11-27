@@ -7,7 +7,16 @@
 
   function origemChip(v) {
     const f = A.fonte(v.fonte);
-    return h('span', { class: 'origem' + (f.conectado ? '' : ' off'), title: f.nome + (f.papel && f.tipo !== 'hd' ? ' · ' + f.papel : '') + (f.conectado ? '' : ' desligado: só a prévia') }, icone(iconeDaFonte(f)), f.nome);
+    return h('span', { class: 'origem compacta' + (f.conectado ? '' : ' off'), title: f.nome + (f.papel && f.tipo !== 'hd' ? ' · ' + f.papel : '') + (f.conectado ? '' : ' · desligado: só a prévia') }, icone(iconeDaFonte(f)), f.curto ? h('span', {}, f.curto) : null);
+  }
+  /* Vários locais num espaço fixo: até 3 selos curtos e "+N" com a lista completa na dica. */
+  function origens(vs, max) {
+    const unicos = [...new Map(vs.map(v => [v.fonte, v])).values()];
+    max = max || 3;
+    const mostrar = unicos.length > max ? unicos.slice(0, max - 1) : unicos;
+    const resto = unicos.slice(mostrar.length);
+    return h('span', { class: 'origens', title: unicos.map(v => A.fonte(v.fonte).nome + (A.fonte(v.fonte).papel && A.fonte(v.fonte).tipo !== 'hd' ? ' (' + A.fonte(v.fonte).papel + ')' : '')).join(' + ') },
+      mostrar.map(origemChip), resto.length ? h('span', { class: 'origem compacta mais' }, '+' + resto.length) : null);
   }
 
   function miniatura(e) {
@@ -39,18 +48,14 @@
     const n = e.no;
     const c = e.classe || 'pasta';
     const projeto = c === 'projeto';
-    const detalhe = e.pasta && !n ? (e.origens.length > 1 ? e.origens.length + ' locais' : '') :
+    const detalhe = e.pasta && !n ? '' :
       c === 'dev' ? 'Pacote ' + (R.lerPacoteDev(n.filhos).tipo) : c === 'fontes' ? (n.familias || 0).toLocaleString('pt-BR') + ' famílias' :
       c === 'oculto' ? 'Só em casa' : n.pasta ? (n.filhos || []).length + ' itens' : fmtBytes(n.tamanho);
-    const chips = [];
-    if (nav.modo === 'junto') {
-      const vs = e.origens ? e.origens.map(o => o.vinculo) : [e.vinculo];
-      new Set(vs).forEach(v => chips.push(origemChip(v)));
-    }
+    const chips = nav.modo === 'junto' ? origens(e.origens ? e.origens.map(o => o.vinculo) : [e.vinculo]) : null;
     const b = h('button', { class: 'item-arq' + (projeto ? ' largo projeto-capa' : ''), style: { '--i': i }, title: e.nome, onclick: () => abrir(e) },
       miniatura(e),
       projeto ? h('div', { class: 'nome' }, h('span', {}, chips, h('em', {}, (n.filhos || []).length + ' itens'))) :
-        h('div', { class: 'nome' }, h('strong', {}, e.nome), h('span', {}, chips.slice(0, 2), h('em', {}, detalhe))));
+        h('div', { class: 'nome' }, h('strong', {}, e.nome), h('span', {}, chips, h('em', {}, detalhe))));
     if (c === 'pasta' && !n) b.querySelector('.miniatura').title = e.origens.map(o => A.fonte(o.vinculo.fonte).nome).join(' + ');
     return b;
   }
@@ -147,7 +152,7 @@
         return h('button', { class: 'cartao-perfil' + (vs.length ? '' : ' sem-pasta'), style: { '--i': j }, disabled: !vs.length, title: vs.length ? fontes.map(f => f.nome).join(' + ') : 'Nenhuma pasta com este perfil nos locais escolhidos', onclick: () => entrar(u.id, p.id) },
           h('div', { class: 'miniatura' }, capa ? h('img', { src: capa, alt: '', loading: 'lazy' }) : icone('usuario')),
           h('div', { class: 'nome' }, h('strong', {}, p.nome),
-            h('span', {}, vs.length ? fontes.map(f => h('span', { class: 'origem' + (f.conectado ? '' : ' off') }, icone(iconeDaFonte(f)), f.nome)) : h('em', {}, 'Sem pasta'))));
+            h('span', {}, vs.length ? origens(vs, 4) : h('em', {}, 'Sem pasta'))));
       });
       el.append(h('div', { class: 'grade-perfis', style: { '--i': i + 1 } }, cartoes));
     });
@@ -180,7 +185,7 @@
       // locais que compõem o perfil
       el.append(h('div', { class: 'locais', style: { '--i': 2 } }, vs.map(v => {
         const f = A.fonte(v.fonte);
-        return h('button', { class: 'origem' + (f.conectado ? '' : ' off'), title: A.raizAbsoluta(v), onclick: () => { nav.modo = 'local'; nav.vinculo = v.id; nav.rel = ''; window.App.render(); } }, icone(iconeDaFonte(f)), f.nome + ' › ' + A.nomeVinculo(v));
+        return h('button', { class: 'origem' + (f.conectado ? '' : ' off'), title: f.nome + (f.papel && f.tipo !== 'hd' ? ' (' + f.papel + ')' : '') + ' · ' + A.raizAbsoluta(v) + ' · ver só este local', onclick: () => { nav.modo = 'local'; nav.vinculo = v.id; nav.rel = ''; window.App.render(); } }, icone(iconeDaFonte(f)), f.curto);
       })));
 
       // caminho

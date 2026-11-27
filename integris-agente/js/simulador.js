@@ -69,7 +69,7 @@
         h('div', { class: 'grupo-sim' }, h('b', {}, 'Google Drive'),
           S.fontes.filter(f => f.tipo === 'gdrive' || f.tipo === 'gapi').map(f => acao('nuvem', (f.conectado ? 'Desconectar ' : 'Conectar ') + f.nome + (f.tipo === 'gapi' ? ' (API)' : ' (no Mac)'), () => A.acoes.alternarGoogle(f.id), f.conectado ? 'ligado' : 'desligado')),
           acao('imagem', 'Abrir foto do Google Drive (API)', () => pedirTeste('Evento ProLife.jpg', null, 'v5')),
-          acao('documento', 'Abrir PDF só na nuvem (no Mac)', () => pedirTeste('Relatório Q3.pdf', null, 'v4'))),
+          acao('documento', 'Abrir PDF só na nuvem (no Mac)', () => pedirTeste('Documentos/Relatório Q3.pdf', null, 'v4'))),
         h('div', { class: 'grupo-sim' }, h('b', {}, 'Atividade'),
           roteiro ? acao('pausa', 'Parar o dia simulado', pararDia, 'rodando') : acao('play', 'Simular um dia', simularDia, '30 s'),
           acao('globo', 'Thinkpad abre 3 arquivos', () => { silencioso('v1:pessoal', 'Imagens/Lembranças/Lago.jpg', 'Thinkpad · Chrome'); silencioso('v1:lifestudio', 'Projetos/2025.04.23 Casamento Ana/Álbum.pdf', 'Thinkpad · Chrome'); silencioso('v2:cameralife', 'Imagens/Estoque/DSC_0412.jpg', 'Thinkpad · Chrome'); window.App.ir('pedidos'); window.App.aviso('3 arquivos abertos pelo Thinkpad: veja o Histórico e as Cópias'); }),

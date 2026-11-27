@@ -50,7 +50,8 @@
     const f = (raiz.filhos || []).find(x => x.pasta && norm(x.nome) === norm(p.nome) && !R.ehArquivado(x.nome) && !R.ehOculto(x.nome));
     return f ? f.nome : null;
   }
-  function virtualDe(v, perfilId) {
+  function virtualDe(v, perfilId, mesmoDesligado) {
+    if (v.desligado && !mesmoDesligado) return null;
     if (v.perfil !== '*' || !(v.perfis || []).includes(perfilId)) return null;
     const sub = subpastaDoPerfil(v, perfilId);
     if (!sub) return null;
@@ -119,7 +120,7 @@
   function resumo(v) {
     if (v.perfil === '*') {
       const total = { itens: 0, pastas: 0, previas: 0, bytesPrevias: 0, ocultos: 0, arquivados: 0, ignorados: 0, devs: 0, projetos: 0, fontes: 0, nuvem: 0, bytes: 0 };
-      perfisDaPasta(v).perfis.forEach(p => { const r = resumo(virtualDe(v, p)); for (const k in total) total[k] += r[k]; });
+      perfisDaPasta(v).perfis.forEach(p => { const vv = virtualDe(v, p, true); if (!vv) return; const r = resumo(vv); for (const k in total) total[k] += r[k] || 0; });
       const raiz = noDoVinculo(v);
       (raiz.filhos || []).forEach(f => { if (R.ehArquivado(f.nome)) total.arquivados++; else if (R.ehOculto(f.nome)) total.ocultos++; });
       return total;
@@ -158,7 +159,7 @@
   function vinculosDoPerfil(u, p) {
     const out = [];
     for (const v of S.vinculos) {
-      if (v.usuario !== u) continue;
+      if (v.usuario !== u || v.desligado) continue;
       if (v.perfil === p) out.push(v);
       else if (v.perfil === '*') { const vv = virtualDe(v, p); if (vv) out.push(vv); }
     }
@@ -233,6 +234,8 @@
     if (S.conexao !== 'online') return;
     const t = proximaTarefa();
     if (!t) return;
+    const vT = t.vinculo && (S.vinculos.find(x => x.id === String(t.vinculo).split(':')[0]));
+    if (vT && vT.desligado) { const outra = S.fila.find(x => x.estado !== 'pronto' && x !== t && !(S.vinculos.find(y => y.id === String(x.vinculo).split(':')[0]) || {}).desligado); if (!outra) return; t.prioridade = 'baixa'; S.fila.push(S.fila.splice(S.fila.indexOf(t), 1)[0]); return; }
     const fonteT = t.vinculo && fonte(vinculo(t.vinculo)?.fonte || '');
     if (fonteT && !fonteT.conectado) { t.estado = 'espera'; return; }
     t.estado = 'rodando';
@@ -261,7 +264,7 @@
 
   /* ---------- pedidos do Integris ---------- */
   const MOTIVOS = {
-    'arquivado': 'Bloqueado: #Arquivados', 'sem-perfil': 'Fora dos perfis escolhidos: não é lido', 'oculto': 'Oculto: não sai do Mac', 'senha': 'Oculto: senha errada', 'fora-da-pasta': 'Fora da pasta escolhida',
+    'arquivado': 'Bloqueado: #Arquivados', 'sem-perfil': 'Fora dos perfis escolhidos: não é lido', 'local-desligado': 'Local desconectado do Integris', 'oculto': 'Oculto: não sai do Mac', 'senha': 'Oculto: senha errada', 'fora-da-pasta': 'Fora da pasta escolhida',
     'link-para-fora': 'Link aponta para fora', 'ignorado': 'Pasta ignorada', 'mover-proibido': 'Mover não é permitido',
     'limite': 'Passou do limite por vez', 'drive-offline': 'HD desconectado', 'panico': 'Agente desligado (pânico)',
     'caminho-invalido': 'Caminho inválido', 'pausado': 'Agente pausado', 'nao-existe': 'Arquivo não existe'
@@ -282,7 +285,9 @@
     const pedidoTxt = p.caminho;
     let res;
     const forados = v.perfil === '*' && !perfisDaPasta(v).perfis.some(pid => subpastaDoPerfil(v, pid) === p.caminho.split('/').filter(Boolean)[0]);
+    const raizV = v.pai ? S.vinculos.find(x => x.id === v.pai) : v;
     if (S.conexao === 'pausado') res = { ok: false, motivo: 'pausado' };
+    else if (raizV && raizV.desligado) res = { ok: false, motivo: 'local-desligado' };
     else if (forados && !p.caminho.split('/').some(x => x === '..' || R.ehOculto(x) || R.ehArquivado(x))) res = { ok: false, motivo: 'sem-perfil' };
     else res = R.avaliarPedido({ caminho: p.caminho, origem: p.origem || (S.lan ? 'lan' : 'internet'), senhaOk: p.senhaOk, acao: p.acao || 'abrir', quantidade: p.quantidade },
       { panico: S.conexao === 'panico', driveConectado: f.conectado, raiz: raizAbsoluta(v), links: p.links, limiteDownload: S.limiteDownload });
@@ -356,7 +361,7 @@
   function tamanhoDe(n) { return n.tamanhoTotal || (n.pasta ? (n.filhos || []).reduce((s, f) => s + tamanhoDe(f), 0) : (n.tamanho || 0)); }
   /* Quanto uma pasta escolhida ocupa no disco (só os perfis escolhidos contam). */
   function ocupaIntegris(v) {
-    if (v.perfil === '*') return perfisDaPasta(v).perfis.reduce((s, p) => { const vv = virtualDe(v, p); return s + (vv ? tamanhoDe(noDoVinculo(vv)) : 0); }, 0);
+    if (v.perfil === '*') return perfisDaPasta(v).perfis.reduce((s, p) => { const vv = virtualDe(v, p, true); return s + (vv ? tamanhoDe(noDoVinculo(vv)) : 0); }, 0);
     const n = noDoVinculo(v);
     return n ? tamanhoDe(n) : 0;
   }
@@ -451,7 +456,14 @@
       S.fila = S.fila.filter(t => !dele(t.vinculo));
       S.cache = S.cache.filter(c => !dele(c.vinculo));
       S.drive = S.drive.filter(d => !dele(d.vinculo));
-      registrar('x', 'Local desconectado do Integris · ' + nomeVinculo(v));
+      registrar('x', 'Local removido do Integris · ' + nomeVinculo(v));
+      emit('estrutura');
+    },
+    alternarLocal(id) {
+      const v = S.vinculos.find(x => x.id === id);
+      v.desligado = !v.desligado;
+      registrar(v.desligado ? 'x' : 'plus', (v.desligado ? 'Local desconectado do Integris · ' : 'Local conectado de novo · ') + fonte(v.fonte).nome + ' › ' + nomeVinculo(v), v.desligado ? 'aviso' : 'info');
+      if (!v.desligado) enfileirar({ vinculo: v.id, titulo: 'Comparar mudanças', detalhe: nomeVinculo(v), total: 4, prioridade: 'alta' });
       emit('estrutura');
     },
     mudarPerfil(id, usuario, perfil) {

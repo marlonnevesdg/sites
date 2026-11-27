@@ -150,3 +150,9 @@
 .troca-usuario { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px 0 9px; border-radius: 15px; border: 1px solid color-mix(in srgb, var(--acento) 35%, var(--linha)); background: var(--acento-suave); color: var(--acento); font-weight: 650; font-size: 14px; transition: border-color .15s, background .15s; }
 .troca-usuario:hover, .troca-usuario[aria-expanded="true"] { border-color: var(--acento); background: color-mix(in srgb, var(--acento) 18%, var(--superficie)); }
 .troca-usuario svg.ic { width: 15px; height: 15px; }
+
+/* selos de local compactos: ícone + nome curto, até 3 e "+N" */
+.origens { display: inline-flex; gap: 3px; flex: none; }
+.origem.compacta { gap: 3px; padding: 0 4px; height: 16px; font-size: 10.5px; }
+.origem.compacta svg.ic { width: 12px; height: 12px; }
+.origem.compacta.mais { color: var(--texto-2); font-weight: 650; }

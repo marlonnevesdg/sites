@@ -53,6 +53,8 @@
     sair: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/>',
     plugado: '<path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/>',
     desplugado: '<path d="m19 5 3-3"/><path d="m2 22 3-3"/><path d="M6.3 20.3a2.4 2.4 0 0 0 3.4 0L12 18l-6-6-2.3 2.3a2.4 2.4 0 0 0 0 3.4Z"/><path d="M7.5 13.5 10 11"/><path d="M10.5 16.5 13 14"/><path d="m12 6 6 6 2.3-2.3a2.4 2.4 0 0 0 0-3.4l-2.6-2.6a2.4 2.4 0 0 0-3.4 0Z"/>',
+    gdrive: '<path d="M8.2 3h7.6l7 12h-7.6z" fill="#FFBA00" stroke="none"/><path d="M8.2 3 1.2 15l3.8 6.5 7-12z" fill="#00AC47" stroke="none"/><path d="M5 21.5h14l3.8-6.5H8.8z" fill="#2684FC" stroke="none"/>',
+    'gdrive-pc': '<g transform="translate(0 -1) scale(.82)"><path d="M8.2 3h7.6l7 12h-7.6z" fill="#FFBA00" stroke="none"/><path d="M8.2 3 1.2 15l3.8 6.5 7-12z" fill="#00AC47" stroke="none"/><path d="M5 21.5h14l3.8-6.5H8.8z" fill="#2684FC" stroke="none"/></g><rect x="12.6" y="12.8" width="10.4" height="7.4" rx="1.4" style="fill:var(--superficie)" stroke="currentColor" stroke-width="1.6"/><path d="M16 23h3.6" stroke="currentColor" stroke-width="1.6"/>',
     integris: '<circle cx="12" cy="12" r="9"/><path d="M12 7v10"/><path d="M8.5 9.5 12 7l3.5 2.5"/><path d="M8.5 14.5 12 17l3.5-2.5"/>'
   };
 
@@ -208,7 +210,7 @@
     const props = { class: 'cabo ' + estado, title: dica, 'aria-label': dica };
     return aoClicar ? h('button', Object.assign(props, { onclick: aoClicar }), icone(ic)) : h('span', Object.assign(props, { role: 'img' }), icone(ic));
   }
-  function iconeDaFonte(f) { return f.tipo === 'gdrive' || f.tipo === 'gapi' ? 'nuvem' : f.tipo === 'interno' ? 'mac' : 'hd'; }
+  function iconeDaFonte(f) { return f.tipo === 'gapi' ? 'gdrive' : f.tipo === 'gdrive' ? 'gdrive-pc' : f.tipo === 'interno' ? 'mac' : 'hd'; }
 
   window.UI = { cabo, abrirMenuMulti, h, icone, abrirMenu, fecharMenu, suspenso, interruptor, segmento, folha, fmtBytes, fmtHora, fmtData, fmtRelativo, fmtSegundos, iconeDoTipo, iconeDaFonte };
 })();
