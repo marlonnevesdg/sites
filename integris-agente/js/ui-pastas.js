@@ -62,8 +62,8 @@
     const integris = A.ocupaIntegris(v);
     const pI = f.capacidade ? Math.min(1, integris / f.capacidade) : 0, pU = f.capacidade ? Math.min(1, f.usado / f.capacidade) : 0;
     const nPerfis = v.perfil === '*' ? pp.perfis.length : 1;
+    const barrinha = !f.capacidade ? h('span', { class: 'vazio-barra' }) : h('div', { class: 'barra-uso mini', title: fmtBytes(integris) + ' do Integris · ' + fmtBytes(f.usado) + ' ocupado de ' + fmtBytes(f.capacidade) }, h('i', { class: 'integris', style: { width: (pI * 100).toFixed(2) + '%' } }), h('i', { class: 'outros', style: { width: (Math.max(0, pU - pI) * 100).toFixed(2) + '%' } }));
     const resumoFechado = h('div', { class: 'lc-resumo' },
-      !f.capacidade ? h('span', { class: 'vazio-barra' }) : h('div', { class: 'barra-uso mini', title: fmtBytes(integris) + ' do Integris · ' + fmtBytes(f.usado) + ' ocupado de ' + fmtBytes(f.capacidade) }, h('i', { class: 'integris', style: { width: (pI * 100).toFixed(2) + '%' } }), h('i', { class: 'outros', style: { width: (Math.max(0, pU - pI) * 100).toFixed(2) + '%' } })),
       h('span', { class: 'num' }, h('b', {}, fmtBytes(integris)), ' Integris'),
       h('span', { class: 'num' }, nPerfis + (nPerfis === 1 ? ' perfil' : ' perfis') + (fora.length ? ' · ' + fora.length + ' fora' : '')));
     const aberto = abertos.has(v.id);
@@ -76,12 +76,13 @@
     };
     const cab = h('button', { class: 'lc-cabeca', 'aria-expanded': String(aberto), title: aberto ? 'Recolher' : 'Ver detalhes', onclick: alternar },
       h('div', { class: 'ic-caixa ' + (f.conectado && !v.desligado ? 'acento' : '') }, icone(iconeDaFonte(f))),
-      h('div', { class: 'lc-titulo' }, h('strong', {}, f.nome), h('span', {}, papel)),
+      h('div', { class: 'lc-titulo' }, h('strong', {}, f.nome, h('span', { class: 'lc-pasta', title: A.raizAbsoluta(v) }, A.nomeVinculo(v))), barrinha),
       resumoFechado,
       icone('baixo', 'lc-seta'));
     card.append(
       h('div', { class: 'lc-topo' }, cab, h('div', { class: 'lc-acoes' }, estado, abrir, remover)),
       h('div', { class: 'lc-detalhe' }, h('div', { class: 'lc-detalhe-in' },
+        h('div', { class: 'lc-tipo' }, papel),
         h('div', { class: 'lc-endereco' }, h('code', { class: 'endereco', title: A.raizAbsoluta(v) + (f.uuid ? ' · reconhecido pelo UUID ' + f.uuid : '') }, A.raizAbsoluta(v)),
           f.enderecoAjustado ? h('span', { class: 'etiqueta projeto', title: 'O HD voltou em outro endereço e foi achado pelo UUID' }, 'Endereço ajustado') : null),
         espaco(f, integris),
