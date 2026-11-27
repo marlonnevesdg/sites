@@ -7,7 +7,7 @@
 
   function origemChip(v) {
     const f = A.fonte(v.fonte);
-    return h('span', { class: 'origem' + (f.conectado ? '' : ' off'), title: f.nome + (f.conectado ? '' : ' desligado: só a prévia') }, icone(iconeDaFonte(f)), f.nome);
+    return h('span', { class: 'origem' + (f.conectado ? '' : ' off'), title: f.nome + (f.papel && f.tipo !== 'hd' ? ' · ' + f.papel : '') + (f.conectado ? '' : ' desligado: só a prévia') }, icone(iconeDaFonte(f)), f.nome);
   }
 
   function miniatura(e) {

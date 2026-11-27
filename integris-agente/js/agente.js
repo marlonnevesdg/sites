@@ -266,7 +266,7 @@
     'limite': 'Passou do limite por vez', 'drive-offline': 'HD desconectado', 'panico': 'Agente desligado (pânico)',
     'caminho-invalido': 'Caminho inválido', 'pausado': 'Agente pausado', 'nao-existe': 'Arquivo não existe'
   };
-  const ENTREGAS = { cache: 'Cópia temporária', streaming: 'Streaming HLS', direto: 'Direto do Mac', lixeira: 'Lixeira', 'nova-versao': 'Nova versão', nuvem: 'Drive no Mac → cópia', api: 'API do Google → cópia', download: 'Download', google: 'Google Drive' };
+  const ENTREGAS = { cache: 'Cópia temporária', streaming: 'Streaming HLS', direto: 'Direto do Mac', lixeira: 'Lixeira', 'nova-versao': 'Nova versão', nuvem: 'Google Drive (Mac) → cópia', api: 'Google Drive (API) → cópia', download: 'Download', google: 'Google Drive' };
 
   function tempoDeEnvio(bytes, via) {
     if (via === 'direto') return bytes * 8 / (600 * 1e6);

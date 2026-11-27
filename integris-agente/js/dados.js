@@ -166,8 +166,8 @@
       smart: { estado: 'atencao', temperatura: 44, horas: 31207, realocados: 12 }, raiz: hd1 },
     { id: 'hack', maquina: 'hackintosh', nome: 'Hackintosh', papel: 'Disco do sistema', tipo: 'interno', formato: 'APFS', capacidade: 1 * TB, usado: 0.61 * TB, conectado: true, montagem: '/',
       smart: { estado: 'ok', temperatura: 33, horas: 9120, realocados: 0 }, raiz: hackintosh },
-    { id: 'gdrive', maquina: 'hackintosh', nome: 'Drive no Mac', papel: 'Drive para computador', tipo: 'gdrive', conta: 'conta pessoal', modo: 'streaming', conectado: true, capacidade: 2 * TB, usado: 0.93 * TB, montagem: '~/Library/CloudStorage/GoogleDrive-…/Meu Drive', raiz: gdrive },
-    { id: 'gapi', maquina: 'hackintosh', nome: 'Drive pela API', papel: 'Conta Google (API)', tipo: 'gapi', conta: 'conta pessoal', conectado: true, capacidade: 2 * TB, usado: 0.93 * TB, montagem: 'drive.google.com/Meu Drive', raiz: gapi }
+    { id: 'gdrive', maquina: 'hackintosh', nome: 'Google Drive', papel: 'Drive para computador', tipo: 'gdrive', conta: 'conta pessoal', modo: 'streaming', conectado: true, capacidade: 2 * TB, usado: 0.93 * TB, montagem: '~/Library/CloudStorage/GoogleDrive-…/Meu Drive', raiz: gdrive },
+    { id: 'gapi', maquina: 'hackintosh', nome: 'Google Drive', papel: 'Conta Google (API)', tipo: 'gapi', conta: 'conta pessoal', conectado: true, capacidade: 2 * TB, usado: 0.93 * TB, montagem: 'drive.google.com/Meu Drive', raiz: gapi }
   ];
 
   /* perfil '*': pasta do usuário. Cada subpasta com o nome de um dos perfis escolhidos (perfis) vira aquele perfil.
