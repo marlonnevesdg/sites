@@ -223,8 +223,6 @@
 /* unificado: pilha de ícones sobrepostos */
 .vista-wrap[data-modo="junto"] .chips-locais .loc { margin-left: -6px; padding: 0 7px; border-color: var(--linha); box-shadow: 0 0 0 2.5px var(--janela); }
 .vista-wrap[data-modo="junto"] .chips-locais .loc:first-child { margin-left: 0; }
-.vista-wrap[data-modo="junto"] .chips-locais .loc:nth-child(2n) { transform: rotate(-4deg); }
-.vista-wrap[data-modo="junto"] .chips-locais .loc:nth-child(3n) { transform: rotate(4deg); }
 .vista-wrap[data-modo="junto"] .chips-locais .loc .rot { max-width: 0; margin-left: 0; opacity: 0; }
 .vista-wrap[data-modo="junto"] .chips-legenda { max-width: 90px; opacity: 1; }
 .vista-wrap[data-modo="junto"] .chips-locais .loc:hover { transform: translateY(-3px); }
