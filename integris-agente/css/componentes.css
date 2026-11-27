@@ -171,7 +171,9 @@ button.cabo:hover { background: color-mix(in srgb, var(--texto) 7%, transparent)
 .lc-titulo { display: grid; gap: 1px; min-width: 0; }
 .lc-titulo strong { font-size: 14.5px; font-weight: 700; }
 .lc-titulo span { font-size: 12px; color: var(--texto-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
-.lc-resumo { display: flex; align-items: center; gap: 12px; font-size: 12px; color: var(--texto-3); white-space: nowrap; }
+.lc-resumo { display: grid; grid-template-columns: 90px 112px 118px; align-items: center; gap: 12px; font-size: 12px; color: var(--texto-3); white-space: nowrap; }
+.lc-resumo > span { overflow: hidden; text-overflow: ellipsis; }
+.lc-resumo .vazio-barra { width: 90px; }
 .lc-resumo b { color: var(--acento); font-weight: 650; }
 .barra-uso.mini { width: 90px; height: 6px; }
 .lc-seta { color: var(--texto-3); transition: transform .35s cubic-bezier(.34, 1.56, .64, 1); }
