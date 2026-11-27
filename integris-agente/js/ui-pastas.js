@@ -25,7 +25,8 @@
     window.UI.abrirMenuMulti(botao, u.perfis.map(p => ({ valor: p.id, texto: p.nome, desativado: !tem.has(p.id), detalhe: tem.has(p.id) ? '' : 'sem pasta aqui', dica: tem.has(p.id) ? '' : 'Não existe subpasta ' + p.nome + ' neste local' })), marcados, aoMudar);
   }
 
-  /* Cartão de um local: cada informação na sua linha. */
+  /* Cartão de um local: fechado mostra o essencial; clicando, expande com o resto. */
+  const abertos = new Set();
   function linhaVinculo(v) {
     const f = A.fonte(v.fonte);
     const r = A.resumo(v);
@@ -57,17 +58,37 @@
     if (r.ocultos) rodape.push(r.ocultos + ' ocultos ficam no Mac');
     if (r.arquivados) rodape.push(r.arquivados + ' #Arquivados bloqueados');
 
-    return h('article', { class: 'local-card' + (v.desligado ? ' desligada' : '') },
-      h('div', { class: 'lc-topo' },
-        h('div', { class: 'ic-caixa ' + (f.conectado && !v.desligado ? 'acento' : '') }, icone(iconeDaFonte(f))),
-        h('div', { class: 'lc-titulo' }, h('strong', {}, f.nome), h('span', {}, papel)),
-        h('div', { class: 'lc-acoes' }, estado, abrir, remover)),
-      h('div', { class: 'lc-endereco' }, h('code', { class: 'endereco', title: A.raizAbsoluta(v) + (f.uuid ? ' · reconhecido pelo UUID ' + f.uuid : '') }, A.raizAbsoluta(v)),
-        f.enderecoAjustado ? h('span', { class: 'etiqueta projeto', title: 'O HD voltou em outro endereço e foi achado pelo UUID' }, 'Endereço ajustado') : null),
-      espaco(f, A.ocupaIntegris(v)),
-      h('div', { class: 'lc-perfis' }, h('span', { class: 'lc-rotulo' }, 'Perfis'), h('div', { class: 'locais' }, dentro.length ? dentro : h('em', {}, 'Nenhum marcado'))),
-      fora.length ? h('div', { class: 'lc-perfis' }, h('span', { class: 'lc-rotulo' }, 'Fora'), h('div', { class: 'locais' }, fora)) : null,
-      h('div', { class: 'lc-rodape' }, rodape.join(' · ')));
+    // resumo que aparece com o cartão fechado
+    const integris = A.ocupaIntegris(v);
+    const pI = f.capacidade ? Math.min(1, integris / f.capacidade) : 0, pU = f.capacidade ? Math.min(1, f.usado / f.capacidade) : 0;
+    const nPerfis = v.perfil === '*' ? pp.perfis.length : 1;
+    const resumoFechado = h('div', { class: 'lc-resumo' },
+      f.capacidade ? h('div', { class: 'barra-uso mini', title: fmtBytes(integris) + ' do Integris · ' + fmtBytes(f.usado) + ' ocupado de ' + fmtBytes(f.capacidade) }, h('i', { class: 'integris', style: { width: (pI * 100).toFixed(2) + '%' } }), h('i', { class: 'outros', style: { width: (Math.max(0, pU - pI) * 100).toFixed(2) + '%' } })) : null,
+      h('span', { class: 'num' }, h('b', {}, fmtBytes(integris)), ' Integris'),
+      h('span', { class: 'num' }, nPerfis + (nPerfis === 1 ? ' perfil' : ' perfis') + (fora.length ? ' · ' + fora.length + ' fora' : '')));
+    const aberto = abertos.has(v.id);
+    const card = h('article', { class: 'local-card' + (v.desligado ? ' desligada' : '') + (aberto ? ' aberto' : '') });
+    const alternar = () => {
+      const agora = !card.classList.contains('aberto');
+      card.classList.toggle('aberto', agora);
+      cab.setAttribute('aria-expanded', String(agora));
+      agora ? abertos.add(v.id) : abertos.delete(v.id);
+    };
+    const cab = h('button', { class: 'lc-cabeca', 'aria-expanded': String(aberto), title: aberto ? 'Recolher' : 'Ver detalhes', onclick: alternar },
+      h('div', { class: 'ic-caixa ' + (f.conectado && !v.desligado ? 'acento' : '') }, icone(iconeDaFonte(f))),
+      h('div', { class: 'lc-titulo' }, h('strong', {}, f.nome), h('span', {}, papel)),
+      resumoFechado,
+      icone('baixo', 'lc-seta'));
+    card.append(
+      h('div', { class: 'lc-topo' }, cab, h('div', { class: 'lc-acoes' }, estado, abrir, remover)),
+      h('div', { class: 'lc-detalhe' }, h('div', { class: 'lc-detalhe-in' },
+        h('div', { class: 'lc-endereco' }, h('code', { class: 'endereco', title: A.raizAbsoluta(v) + (f.uuid ? ' · reconhecido pelo UUID ' + f.uuid : '') }, A.raizAbsoluta(v)),
+          f.enderecoAjustado ? h('span', { class: 'etiqueta projeto', title: 'O HD voltou em outro endereço e foi achado pelo UUID' }, 'Endereço ajustado') : null),
+        espaco(f, integris),
+        h('div', { class: 'lc-perfis' }, h('span', { class: 'lc-rotulo' }, 'Perfis'), h('div', { class: 'locais' }, dentro.length ? dentro : h('em', {}, 'Nenhum marcado'))),
+        fora.length ? h('div', { class: 'lc-perfis' }, h('span', { class: 'lc-rotulo' }, 'Fora'), h('div', { class: 'locais' }, fora)) : null,
+        h('div', { class: 'lc-rodape' }, rodape.join(' · ')))));
+    return card;
   }
   function espaco(f, integris) {
     if (!f.capacidade) return null;
@@ -186,7 +207,7 @@
     return h('div', { class: 'linha' },
       h('div', { class: 'ic-caixa ' + (via ? 'ok' : 'erro') }, icone('cadeado')),
       h('div', { class: 'principal' }, h('strong', {}, 'Pasta do sistema', h('code', { class: 'endereco' }, 'Meu Drive/Integris')),
-        h('span', { title: 'Prévias, cópias temporárias e enviados ao Drive ficam aqui. Não mexa nesta pasta.' }, 'Prévias ' + fmtBytes(previas) + ' · Temporários ' + fmtBytes(temp) + ' · Enviados ' + S.drive.length + (via ? ' · grava ' + via : ''))),
+        h('span', { title: 'Prévias, cópias temporárias e arquivos online (pasta Enviados) ficam aqui. Não mexa nesta pasta.' }, 'Prévias ' + fmtBytes(previas) + ' · Temporários ' + fmtBytes(temp) + ' · Arquivos Online ' + S.drive.length + (via ? ' · grava ' + via : ''))),
       h('div', { class: 'lado' }, window.UI.cabo(via ? 'ok' : 'off', via ? 'Conectada ' + via + ' · só o app mexe nesta pasta' : 'Sem conexão: conecte o Drive no Mac ou a API'),
         h('button', { class: 'btn icone fantasma', disabled: true, title: 'A pasta do sistema não pode ser removida: o app precisa dela para prévias e temporários', 'aria-label': 'Remover (indisponível)' }, icone('x'))));
   }

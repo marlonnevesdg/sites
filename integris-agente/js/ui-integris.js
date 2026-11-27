@@ -142,8 +142,7 @@
   function renderPerfis(el) {
     const trocar = h('button', { class: 'troca-usuario', 'aria-haspopup': 'menu', title: 'Trocar de usuário' }, icone('usuario'), A.nomeUsuario(nav.usuario), icone('baixo'));
     trocar.addEventListener('click', () => window.UI.abrirMenu(trocar, S.usuarios.map(u => ({ valor: u.id, texto: u.nome, icone: 'usuario', detalhe: u.perfis.length + (u.perfis.length > 1 ? ' perfis' : ' perfil') })), (v) => { nav.usuario = v; window.App.render(true); }, nav.usuario));
-    el.append(h('div', { class: 'cabeca', style: { '--i': 0 } }, h('h2', {}, 'Perfis'), trocar, h('div', { class: 'espaco' }),
-      h('span', { class: 'selo ' + (S.lan ? 'ok' : 'acento'), title: S.lan ? 'Mesma rede do Mac: arquivos vêm direto' : 'Fora de casa: pelo servidor' }, S.lan ? 'Em casa' : 'Internet')));
+    el.append(h('div', { class: 'cabeca', style: { '--i': 0 } }, h('h2', {}, 'Perfis'), trocar));
     S.usuarios.filter(u => u.id === nav.usuario).forEach((u, i) => {
       const cartoes = u.perfis.map((p, j) => {
         const vs = A.vinculosDoPerfil(u.id, p.id);
@@ -173,12 +172,9 @@
         onclick: () => S.ocultosLiberados ? A.acoes.definir('ocultosLiberados', false) : pedirSenha() }, icone('olho')) : h('button', { class: 'btn icone', disabled: true, title: 'Ocultos: só na rede de casa', 'aria-label': 'Ocultos indisponíveis' }, icone('cadeado'));
 
       el.append(
-        h('div', { class: 'cabeca', style: { '--i': 0 } }, h('h2', {}, A.nomePerfil(nav.usuario, nav.perfil), h('small', { style: { fontSize: '14px', fontWeight: 500, color: 'var(--texto-3)', marginLeft: '8px' } }, A.nomeUsuario(nav.usuario))), h('div', { class: 'espaco' }),
-          h('span', { class: 'selo ' + (S.lan ? 'ok' : 'acento'), title: S.lan ? 'Mesma rede do Mac: arquivos vêm direto' : 'Fora de casa: pelo servidor' }, S.lan ? 'Em casa' : 'Internet')),
-        h('div', { class: 'barra-integris', style: { '--i': 1 } },
-          vs.length > 1 ? linhaVista(vs) : null,
-          h('div', { class: 'espaco', style: { flex: 1 } }), olho)
+        h('div', { class: 'cabeca', style: { '--i': 0 } }, h('h2', {}, A.nomePerfil(nav.usuario, nav.perfil), h('small', { style: { fontSize: '14px', fontWeight: 500, color: 'var(--texto-3)', marginLeft: '8px' } }, A.nomeUsuario(nav.usuario))), h('div', { class: 'espaco' }), olho),
       );
+      if (vs.length > 1) el.append(h('div', { class: 'barra-integris', style: { '--i': 1 } }, linhaVista(vs)));
 
       if (!vs.length) { el.append(h('div', { class: 'lista vazio', style: { '--i': 2 } }, 'Nenhuma pasta neste perfil')); return; }
 

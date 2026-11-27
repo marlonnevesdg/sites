@@ -14,7 +14,7 @@ Fotos e vídeos de exemplo vieram da internet: fotos do Picsum (picsum.photos), 
 - **Locais:** as pastas escolhidas em cada lugar e de qual usuário e perfil elas são.
 - **Tarefas:** o que o Integris Drive está fazendo no Mac (listar pastas, gerar prévias, enviar ao Drive).
 - **Histórico:** o que foi aberto, baixado ou salvo pelo Integris, de qual aparelho, e o que foi recusado.
-- **Enviados ao Drive:** arquivos e projetos mandados ao seu Google Drive; quando alguém altera lá, você escolhe aplicar no PC.
+- **Arquivos Online:** arquivos e projetos mandados ao seu Google Drive; quando alguém altera lá, você escolhe aplicar no PC.
 - **Cópias temporárias:** cópia no servidor do original aberto de fora, para abrir rápido de novo; some sozinha depois de alguns dias sem uso.
 - **Segurança** e **Ajustes**.
 
