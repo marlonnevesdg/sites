@@ -142,8 +142,7 @@
         const fontes = [...new Set(vs.map(v => v.fonte))].map(id => A.fonte(id));
         return h('button', { class: 'cartao-perfil' + (vs.length ? '' : ' sem-pasta'), style: { '--i': j }, disabled: !vs.length, title: vs.length ? fontes.map(f => f.nome).join(' + ') : 'Nenhuma pasta com este perfil nos locais escolhidos', onclick: () => entrar(u.id, p.id) },
           h('div', { class: 'miniatura capa-perfil', style: capa ? null : { '--matiz': String(matiz(p.nome)) } },
-            capa ? h('img', { src: capa, alt: '', loading: 'lazy' }) : h('span', { class: 'iniciais' }, iniciais(p.nome)),
-            vs.length ? h('span', { class: 'abrir-perfil' }, 'Abrir', icone('direita')) : null),
+            capa ? h('img', { src: capa, alt: '', loading: 'lazy' }) : h('span', { class: 'iniciais' }, iniciais(p.nome))),
           h('div', { class: 'nome' }, h('strong', {}, p.nome),
             h('span', {}, vs.length ? origens(vs, 3) : h('em', {}, 'Sem pasta'))));
       });
