@@ -1,0 +1,73 @@
+/* Telas: Fila, Pedidos e Cache */
+(function () {
+  const { h, icone, suspenso, fmtBytes, fmtHora, fmtRelativo } = window.UI;
+  const A = window.Agente, S = A.S;
+
+  function seloTarefa(t) {
+    const f = t.vinculo && A.vinculo(t.vinculo) && A.fonte(A.vinculo(t.vinculo).fonte);
+    if (t.estado === 'pronto') return h('span', { class: 'selo ok' }, 'Pronto');
+    if (f && !f.conectado) return h('span', { class: 'selo', title: 'Volta quando o disco for conectado' }, 'Esperando HD');
+    if (S.conexao !== 'online') return h('span', { class: 'selo aviso' }, 'Parado');
+    if (t.estado === 'rodando') return h('span', { class: 'selo acento' }, 'Rodando');
+    return h('span', { class: 'selo' }, 'Na fila');
+  }
+
+  window.Telas.fila = {
+    titulo: 'Fila', icone: 'fila',
+    contador: () => S.fila.filter(t => t.estado !== 'pronto').length || '',
+    render(el) {
+      el.append(h('div', { class: 'cabeca', style: { '--i': 0 } }, h('h2', {}, 'Fila'), h('span', { class: 'selo sem-ponto', title: 'Baixa prioridade: não trava o Mac. A pasta aberta no Explorer passa na frente.' }, 'Baixa prioridade')));
+      const vivas = S.fila.filter(t => t.estado !== 'pronto').sort((a, b) => (a.prioridade === 'alta' ? 0 : 1) - (b.prioridade === 'alta' ? 0 : 1));
+      const prontas = S.fila.filter(t => t.estado === 'pronto').reverse();
+      const linha = (t) => h('div', { class: 'linha', 'data-tarefa': t.id },
+        h('div', { class: 'ic-caixa ' + (t.estado === 'pronto' ? 'ok' : t.prioridade === 'alta' ? 'acento' : '') }, icone(t.estado === 'pronto' ? 'check' : /Prévia/.test(t.titulo) ? 'imagem' : /Pasta aberta/.test(t.titulo) ? 'globo' : 'fila')),
+        h('div', { class: 'principal' }, h('strong', {}, t.titulo), h('span', {}, t.detalhe + (t.prioridade === 'alta' && t.estado !== 'pronto' ? ' · na frente' : ''))),
+        h('div', { class: 'lado' }, h('span', { class: 'num', 'data-cont': '', style: { fontSize: '12px', color: 'var(--texto-3)', minWidth: '52px', textAlign: 'right' } }, t.feito + '/' + t.total),
+          h('div', { class: 'barra-prog' + (t.estado === 'pronto' ? ' ok' : '') }, h('i', { style: { width: (t.feito / t.total * 100) + '%' } })), seloTarefa(t)));
+      el.append(h('section', { class: 'secao', style: { '--i': 1 } }, h('h3', {}, 'Agora'), h('div', { class: 'lista' }, vivas.length ? vivas.map(linha) : h('div', { class: 'vazio' }, 'Tudo em dia'))));
+      if (prontas.length) el.append(h('section', { class: 'secao', style: { '--i': 2 } }, h('h3', {}, 'Concluídas'), h('div', { class: 'lista' }, prontas.map(linha))));
+    },
+    progresso(t) {
+      const l = document.querySelector('[data-tarefa="' + t.id + '"]');
+      if (!l) return false;
+      l.querySelector('.barra-prog > i').style.width = (t.feito / t.total * 100) + '%';
+      l.querySelector('[data-cont]').textContent = t.feito + '/' + t.total;
+      const s = l.querySelector('.selo');
+      if (s && t.estado === 'rodando' && !s.classList.contains('acento')) s.replaceWith(seloTarefa(t));
+      return true;
+    }
+  };
+
+  window.Telas.pedidos = {
+    titulo: 'Pedidos', icone: 'globo',
+    render(el) {
+      el.append(h('div', { class: 'cabeca', style: { '--i': 0 } }, h('h2', {}, 'Pedidos do Integris'), h('div', { class: 'espaco' }),
+        S.recusadosSemRegistro ? h('span', { class: 'selo erro num', title: 'Pedidos de arquivos ocultos: recusados e nunca registrados no histórico' }, S.recusadosSemRegistro + ' ocultos recusados') : null));
+      el.append(h('div', { class: 'lista', style: { '--i': 1 } }, S.pedidos.length ? S.pedidos.map(p => h('div', { class: 'linha' },
+        h('div', { class: 'ic-caixa ' + (p.ok ? 'ok' : 'erro') }, icone(p.ok ? ({ apagar: 'lixeira', gravar: 'disquete', baixar: 'download', google: 'nuvem' }[p.acao] || 'olho') : 'x')),
+        h('div', { class: 'principal' }, h('strong', { title: p.caminho }, p.arquivo), h('span', {}, p.aparelho + ' · ' + fmtHora(p.hora) + (p.destino ? ' · ' + p.destino : '') + (p.anterior ? ' · anterior guardada' : ''))),
+        h('div', { class: 'lado' }, p.bytes ? h('span', { class: 'num', style: { fontSize: '12px', color: 'var(--texto-3)', minWidth: '64px', textAlign: 'right' } }, fmtBytes(p.bytes)) : null,
+          p.ok ? h('span', { class: 'selo ok', style: { minWidth: '120px' } }, p.via) : h('span', { class: 'selo erro', style: { minWidth: '120px' }, title: p.motivo }, h('span', { class: 'corta', style: { maxWidth: '150px' } }, p.motivo)))))
+        : h('div', { class: 'vazio' }, 'Nenhum pedido')));
+    }
+  };
+
+  window.Telas.cache = {
+    titulo: 'Cache', icone: 'banco',
+    contador: () => S.cache.length || '',
+    render(el) {
+      const total = S.cache.reduce((s, c) => s + (c.bytes || 0), 0);
+      el.append(h('div', { class: 'cabeca', style: { '--i': 0 } }, h('h2', {}, 'Cache no servidor'), h('span', { class: 'selo sem-ponto num' }, fmtBytes(total)), h('div', { class: 'espaco' }),
+        suspenso([3, 7, 14, 30].map(d => ({ valor: d, texto: d + ' dias sem uso' })), S.cacheDias, (v) => A.acoes.definir('cacheDias', v), { title: 'Depois disso a cópia é apagada' }),
+        h('button', { class: 'btn l120', disabled: !S.cache.length, onclick: () => A.acoes.limparCache() }, icone('lixeira'), 'Esvaziar')));
+      el.append(h('div', { class: 'lista', style: { '--i': 1 } }, S.cache.length ? S.cache.map(c => {
+        const d = A.diasRestantes(c);
+        return h('div', { class: 'linha' }, h('div', { class: 'ic-caixa' }, icone(window.UI.iconeDoTipo(c.nome))),
+          h('div', { class: 'principal' }, h('strong', {}, c.nome), h('span', {}, 'Usado ' + fmtRelativo(c.uso) + ' · ' + A.nomeVinculo(A.vinculo(c.vinculo) || { caminho: '?', fonte: 'acervo' }))),
+          h('div', { class: 'lado' }, h('span', { class: 'num', style: { fontSize: '12px', color: 'var(--texto-3)', minWidth: '64px', textAlign: 'right' } }, fmtBytes(c.bytes)),
+            h('span', { class: 'selo num ' + (d <= 1 ? 'aviso' : ''), style: { minWidth: '92px' } }, d + (d === 1 ? ' dia' : ' dias')),
+            h('button', { class: 'btn icone fantasma', title: 'Tirar do cache', 'aria-label': 'Tirar do cache', onclick: () => A.acoes.limparCache(c.id) }, icone('x'))));
+      }) : h('div', { class: 'vazio' }, 'Cache vazio')));
+    }
+  };
+})();

@@ -1,0 +1,54 @@
+/* Casos de teste das regras do agente, com arquivos fictícios.
+   Rodam no simulador (botão Testes) e no terminal: node test/regras.test.js */
+(function (raiz) {
+  function casos(R) {
+    const ctx = { raiz: '/Volumes/Acervo', driveConectado: true, limiteDownload: 20, links: { 'Atalhos/Mac': '/Users/marlon' } };
+    const ped = (caminho, extra) => R.avaliarPedido(Object.assign({ caminho, origem: 'internet', acao: 'abrir' }, extra), Object.assign({}, ctx, extra && extra.ctx));
+    return [
+      ['.env é oculto', () => R.ehOculto('.env') === true],
+      ['.DS_Store é oculto', () => R.ehOculto('.DS_Store') === true],
+      ['._IMG_2041.jpg (AppleDouble) é oculto', () => R.ehOculto('._IMG_2041.jpg') === true],
+      ['Thumbs.db é oculto', () => R.ehOculto('Thumbs.db') === true],
+      ['flag de oculto do macOS conta', () => R.ehOculto('Senhas.pdf', { oculto: true }) === true],
+      ['IMG_2041.jpg não é oculto', () => R.ehOculto('IMG_2041.jpg') === false],
+      ['node_modules é ignorado', () => R.ehIgnorado('node_modules') === true],
+      ['2025.04.23 Casamento Ana é projeto', () => (R.lerProjeto('2025.04.23 Casamento Ana') || {}).data === '2025-04-23'],
+      ['2026-03-10 Site Igreja é projeto', () => (R.lerProjeto('2026-03-10 Site Igreja') || {}).titulo === 'Site Igreja'],
+      ['2025.13.40 não é projeto', () => R.lerProjeto('2025.13.40 Teste') === null],
+      ['Fotos 2025 não é projeto', () => R.lerProjeto('Fotos 2025') === null],
+      ['package.json + index.html = DEV que abre', () => { const d = R.lerPacoteDev([{ nome: 'package.json' }, { nome: 'index.html' }]); return d && d.abrir === true; }],
+      ['tema WordPress = DEV só download', () => { const d = R.lerPacoteDev([{ nome: 'style.css', conteudo: '/* Theme Name: Liven */' }, { nome: 'functions.php' }]); return d && d.tipo === 'wordpress' && d.abrir === false; }],
+      ['composer.json = DEV só download', () => { const d = R.lerPacoteDev([{ nome: 'composer.json' }, { nome: 'index.html' }]); return d && d.abrir === false; }],
+      ['pasta de fotos não é DEV', () => R.lerPacoteDev([{ nome: 'IMG_1.jpg' }, { nome: 'IMG_2.jpg' }]) === null],
+      ['pasta com 95% de fontes vira biblioteca', () => R.sugerirBibliotecaFontes(Array.from({ length: 40 }, (_, i) => ({ nome: i < 38 ? `Fonte${i}.otf` : `leia-me${i}.txt` })))],
+      ['prévia de foto é WebP', () => R.previaPara('IMG_2041.JPG') === 'webp'],
+      ['prévia de vídeo é WebP animado', () => R.previaPara('Reels.mov') === 'webp-animado'],
+      ['código não tem prévia', () => R.previaPara('app.js') === 'nenhuma'],
+      ['foto pela internet vai para o cache', () => ped('Imagens/Lembranças/IMG_2041.jpg').entrega === 'cache'],
+      ['vídeo pela internet vai em streaming', () => ped('Vídeos/Lembranças/Praia.mp4').entrega === 'streaming'],
+      ['na rede local vem direto do PC', () => ped('Imagens/Lembranças/IMG_2041.jpg', { origem: 'lan' }).entrega === 'direto'],
+      ['.env pela internet é recusado', () => ped('Desenvolvedor/site/.env').motivo === 'oculto'],
+      ['oculto recusado não entra no histórico', () => ped('Documentos/.senhas.txt').registrar === false],
+      ['oculto na rede local sem senha é recusado', () => ped('Documentos/.senhas.txt', { origem: 'lan' }).motivo === 'senha'],
+      ['oculto na rede local com senha abre e não registra', () => { const r = ped('Documentos/.senhas.txt', { origem: 'lan', senhaOk: true }); return r.ok && r.registrar === false; }],
+      ['../ é recusado (path traversal)', () => ped('Imagens/../../Users/marlon/.ssh/id_rsa').motivo === 'fora-da-pasta'],
+      ['caminho absoluto é recusado', () => ped('/etc/passwd').motivo === 'fora-da-pasta'],
+      ['link simbólico para fora é recusado', () => ped('Atalhos/Mac/Documents/banco.pdf').motivo === 'link-para-fora'],
+      ['dentro de node_modules é recusado', () => ped('Desenvolvedor/site/node_modules/react/index.js').motivo === 'ignorado'],
+      ['mover é proibido', () => ped('Imagens/IMG_1.jpg', { acao: 'mover' }).motivo === 'mover-proibido'],
+      ['apagar vai para a Lixeira', () => ped('Imagens/IMG_1.jpg', { acao: 'apagar' }).entrega === 'lixeira'],
+      ['Lixeira fica no mesmo lugar', () => R.caminhoLixeira('Imagens/Estoque/IMG_1.jpg') === 'Imagens/Estoque/Lixeira/IMG_1.jpg'],
+      ['salvar grava nova versão', () => ped('Design/Cartaz.psd', { acao: 'gravar' }).entrega === 'nova-versao'],
+      ['versão anterior ganha data no nome', () => R.nomeVersaoAnterior('Cartaz.psd', new Date('2026-11-27T14:05:00Z')) === 'Cartaz (versão 2026-11-27 14h05).psd'],
+      ['baixar 40 de uma vez passa do limite', () => ped('Imagens/Estoque', { acao: 'baixar', quantidade: 40 }).motivo === 'limite'],
+      ['HD desligado avisa offline', () => ped('Imagens/IMG_1.jpg', { ctx: { driveConectado: false } }).motivo === 'drive-offline'],
+      ['#Arquivados é bloqueado', () => R.ehArquivado('#Arquivados') && R.ehArquivado('2019 #Arquivados')],
+      ['dentro de #Arquivados pela internet é recusado', () => ped('#Arquivados/Contrato antigo.pdf').motivo === 'arquivado'],
+      ['#Arquivados em casa com senha continua recusado', () => ped('Documentos/#Arquivados/extrato.pdf', { origem: 'lan', senhaOk: true }).motivo === 'arquivado'],
+      ['pedido em #Arquivados não entra no histórico', () => ped('#Arquivados/foto.jpg').registrar === false],
+      ['pânico recusa tudo', () => ped('Imagens/IMG_1.jpg', { ctx: { panico: true } }).motivo === 'panico']
+    ];
+  }
+  if (typeof module !== 'undefined' && module.exports) module.exports = casos;
+  else raiz.CasosDeTeste = casos;
+})(typeof window !== 'undefined' ? window : globalThis);

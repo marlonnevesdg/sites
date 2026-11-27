@@ -1,0 +1,187 @@
+/* Tela Integris: como o Explorer enxerga as pastas de um perfil.
+   Juntas (padrão): pastas de lugares diferentes aparecem como uma só. Por local: separadas como estão no disco. */
+(function () {
+  const { h, icone, suspenso, segmento, folha, fmtBytes, fmtData, iconeDoTipo, iconeDaFonte } = window.UI;
+  const A = window.Agente, S = A.S, R = window.Regras;
+  const nav = { usuario: 'marlon', perfil: 'pessoal', modo: 'junto', rel: '', vinculo: null };
+
+  function origemChip(v) {
+    const f = A.fonte(v.fonte);
+    return h('span', { class: 'origem' + (f.conectado ? '' : ' off'), title: f.nome + (f.conectado ? '' : ' desligado: só a prévia') }, icone(iconeDaFonte(f)), f.nome);
+  }
+
+  function miniatura(e) {
+    const n = e.no, c = e.classe;
+    const capaDev = c === 'dev' && (n.filhos || []).find(x => /^capa\.(jpe?g|png|webp)$/i.test(x.nome));
+    if (c === 'oculto') return h('div', { class: 'miniatura oculto-mini' }, icone('cadeado'));
+    if (c === 'pasta') return h('div', { class: 'miniatura pasta-mini' }, icone('pasta'));
+    if (n.nuvem) return h('div', { class: 'miniatura nuvem', title: 'Só na nuvem: sem prévia para não baixar o arquivo' }, icone('nuvem'));
+    const src = c === 'projeto' ? n.capa : capaDev ? capaDev.previa : n.previa;
+    const m = h('div', { class: 'miniatura' }, src ? h('img', { src, alt: '', loading: 'lazy', decoding: 'async' }) : icone(iconeDoTipo(n.nome, c)));
+    const canto = h('div', { class: 'canto' });
+    if (c === 'dev') canto.append(h('span', { class: 'etiqueta dev', title: 'Pacote DEV: nada dentro é listado' }, 'DEV'));
+    if (c === 'fontes') canto.append(h('span', { class: 'etiqueta' }, 'Fontes'));
+    if (e.duplicado) canto.append(h('span', { class: 'etiqueta dup', title: 'Mesmo hash em outro local' }, 'Duplicado'));
+    if (n.emEdicao) canto.append(h('span', { class: 'etiqueta projeto', title: 'Em edição · ' + n.emEdicao.onde }, 'Em edição'));
+    if (n.novo) canto.append(h('span', { class: 'etiqueta projeto' }, 'Novo'));
+    if (canto.childNodes.length) m.append(canto);
+    if (n.duracao) m.append(h('div', { class: 'canto-d' }, h('span', { class: 'duracao num' }, n.duracao)));
+    if (c === 'projeto') {
+      const p = R.lerProjeto(n.nome);
+      m.append(h('div', { class: 'sobre' }, h('strong', { class: 'corta' }, p.titulo), h('span', {}, fmtData(p.data + 'T12:00:00') + ' · ' + (n.cliente || ''))));
+    }
+    return m;
+  }
+
+  function item(e, i) {
+    const n = e.no;
+    const c = e.classe || 'pasta';
+    const projeto = c === 'projeto';
+    const detalhe = e.pasta && !n ? (e.origens.length > 1 ? e.origens.length + ' locais' : '') :
+      c === 'dev' ? 'Pacote ' + (R.lerPacoteDev(n.filhos).tipo) : c === 'fontes' ? (n.familias || 0).toLocaleString('pt-BR') + ' famílias' :
+      c === 'oculto' ? 'Só em casa' : n.pasta ? (n.filhos || []).length + ' itens' : fmtBytes(n.tamanho);
+    const chips = [];
+    if (nav.modo === 'junto') {
+      const vs = e.origens ? e.origens.map(o => o.vinculo) : [e.vinculo];
+      new Set(vs).forEach(v => chips.push(origemChip(v)));
+    }
+    const b = h('button', { class: 'item-arq' + (projeto ? ' largo projeto-capa' : ''), style: { '--i': i }, title: e.nome, onclick: () => abrir(e) },
+      miniatura(e),
+      projeto ? h('div', { class: 'nome' }, h('span', {}, chips, h('em', {}, (n.filhos || []).length + ' itens'))) :
+        h('div', { class: 'nome' }, h('strong', {}, e.nome), h('span', {}, chips.slice(0, 2), h('em', {}, detalhe))));
+    if (c === 'pasta' && !n) b.querySelector('.miniatura').title = e.origens.map(o => A.fonte(o.vinculo.fonte).nome).join(' + ');
+    return b;
+  }
+
+  function abrir(e) {
+    const ehPasta = e.pasta || (e.no && e.no.pasta);
+    if (ehPasta && ['pasta', 'oculto', undefined].includes(e.classe)) { nav.rel = e.caminho; window.App.render(); return; }
+    if (e.classe === 'projeto') { nav.rel = e.caminho; if (nav.modo === 'local') nav.vinculo = e.vinculo.id; window.App.render(); return; }
+    if (e.classe === 'dev') return abrirDev(e);
+    if (e.classe === 'fontes') return abrirFontes(e);
+    window.Explorer.abrir(e);
+  }
+
+  function abrirDev(e) {
+    const d = R.lerPacoteDev(e.no.filhos);
+    const f = A.fonte(e.vinculo.fonte);
+    folha(fechar => h('div', { style: { display: 'grid', gap: '14px' } },
+      h('h4', {}, icone('codigo'), e.nome, h('span', { class: 'etiqueta dev' }, 'DEV')),
+      h('dl', { style: { display: 'grid', gridTemplateColumns: 'auto 1fr', gap: '6px 14px', margin: 0, fontSize: '12.5px' } },
+        h('dt', { style: { color: 'var(--texto-3)' } }, 'Tipo'), h('dd', { style: { margin: 0 } }, { node: 'Node', git: 'Git', estatico: 'Site estático', wordpress: 'Tema WordPress', php: 'PHP' }[d.tipo]),
+        h('dt', { style: { color: 'var(--texto-3)' } }, 'Detectado por'), h('dd', { class: 'mono', style: { margin: 0 } }, d.marca),
+        h('dt', { style: { color: 'var(--texto-3)' } }, 'Local'), h('dd', { style: { margin: 0 } }, f.nome + ' › ' + e.caminho)),
+      h('div', { style: { color: 'var(--texto-3)', fontSize: '12px' }, title: 'Ocultos e pastas ignoradas não vão no ZIP' }, '.env, .git, .htaccess, node_modules e dist não vêm junto'),
+      h('div', { class: 'acoes' },
+        h('button', { class: 'btn l120', onclick: fechar }, 'Fechar'),
+        h('button', { class: 'btn l150', disabled: !d.abrir, title: d.abrir ? 'O agente entrega cada arquivo quando a página pede' : 'PHP e WordPress: só download', onclick: () => { fechar(); window.Explorer.abrirSite(e); } }, icone('globo'), 'Abrir site'),
+        h('button', { class: 'btn primario l150', disabled: !f.conectado, title: f.conectado ? 'O agente compacta e envia' : 'HD desligado', onclick: () => { fechar(); window.Explorer.abrir(e, { acao: 'baixar' }); } }, icone('download'), 'Baixar ZIP'))));
+  }
+
+  function abrirFontes(e) {
+    const familias = [['Onest', 'var(--fonte)', 'Sem serifa'], ['Georgia', 'Georgia, serif', 'Serifada'], ['Courier', '"Courier New", monospace', 'Mono'], ['Palatino', '"Palatino Linotype", Palatino, serif', 'Serifada'], ['Trebuchet', '"Trebuchet MS", sans-serif', 'Sem serifa'], ['Brush', '"Brush Script MT", cursive', 'Manuscrita']];
+    const st = { frase: 'Integris guarda tudo no lugar', filtro: 'Todas' };
+    folha(fechar => {
+      const caixa = h('div', { style: { display: 'grid', gap: '14px' } });
+      const desenhar = () => {
+        const lista = familias.filter(x => st.filtro === 'Todas' || x[2] === st.filtro);
+        caixa.replaceChildren(
+          h('h4', {}, icone('fonte'), e.nome, h('span', { class: 'selo sem-ponto num' }, (e.no.familias || 0).toLocaleString('pt-BR') + ' famílias')),
+          h('input', { type: 'text', id: 'frase-fontes', value: st.frase, 'aria-label': 'Frase de teste', oninput: (ev) => { st.frase = ev.target.value; caixa.querySelectorAll('.amostra').forEach(a => { a.textContent = st.frase || 'Aa'; }); } }),
+          segmento(['Todas', 'Sem serifa', 'Serifada', 'Manuscrita', 'Mono'].map(x => ({ valor: x, texto: x })), st.filtro, (v) => { st.filtro = v; desenhar(); }, 'Estilo'),
+          h('div', { class: 'lista' }, lista.map(x => h('div', { class: 'linha', style: { gridTemplateColumns: 'minmax(0,1fr) auto' } },
+            h('div', { class: 'principal' }, h('span', {}, x[0] + ' · ' + x[2]), h('strong', { class: 'amostra', style: { fontFamily: x[1], fontSize: '19px', fontWeight: 400 } }, st.frase || 'Aa')),
+            h('button', { class: 'btn l120', title: 'Ativa só esta família no Mac', onclick: (ev) => { ev.currentTarget.replaceChildren(icone('check'), 'Ativa'); ev.currentTarget.disabled = true; } }, 'Ativar')))),
+          h('div', { class: 'acoes' }, h('button', { class: 'btn l120', onclick: fechar }, 'Fechar')));
+        const inp = caixa.querySelector('input'); if (inp) inp.style.cssText = 'height:34px;border-radius:7px;border:1px solid var(--linha-forte);background:var(--superficie);color:var(--texto);padding:0 11px;font:inherit';
+      };
+      desenhar();
+      return caixa;
+    }, true);
+  }
+
+  function pedirSenha() {
+    folha(fechar => {
+      const erro = h('div', { class: 'erro-campo' });
+      const inp = h('input', { type: 'password', id: 'senha-ocultos', autocomplete: 'off', 'aria-label': 'Senha dos ocultos' });
+      const enviar = (ev) => { ev.preventDefault(); if (inp.value === S.senhaOcultos) { fechar(); A.acoes.definir('ocultosLiberados', true); } else { erro.textContent = 'Senha errada'; inp.select(); } };
+      return h('form', { style: { display: 'grid', gap: '14px' }, onsubmit: enviar },
+        h('h4', {}, icone('cadeado'), 'Mostrar ocultos'),
+        h('div', { class: 'campo' }, h('label', { for: 'senha-ocultos', title: 'Na demonstração: 2026' }, 'Senha'), inp, erro),
+        h('div', { class: 'acoes' }, h('button', { type: 'button', class: 'btn l120', onclick: fechar }, 'Cancelar'), h('button', { type: 'submit', class: 'btn primario l120' }, 'Mostrar')));
+    });
+  }
+
+  window.Telas.integris = {
+    titulo: 'Como fica no Integris', icone: 'integris', nav,
+    render(el) {
+      const u = S.usuarios.find(x => x.id === nav.usuario);
+      if (!u.perfis.some(p => p.id === nav.perfil)) nav.perfil = u.perfis[0].id;
+      const vs = A.vinculosDoPerfil(nav.usuario, nav.perfil);
+      if (nav.modo === 'local' && nav.vinculo && !vs.some(v => v.id === nav.vinculo)) { nav.vinculo = null; nav.rel = ''; }
+
+      const perfisOps = u.perfis.map(p => { const n = A.vinculosDoPerfil(u.id, p.id).length; return { valor: p.id, texto: p.nome, detalhe: n ? n + (n > 1 ? ' pastas' : ' pasta') : 'sem pasta' }; });
+      const olho = S.lan ? h('button', { class: 'btn ' + (S.ocultosLiberados ? 'primario' : '') + ' icone', title: S.ocultosLiberados ? 'Esconder ocultos' : 'Mostrar ocultos (só em casa, com senha)', 'aria-label': 'Ocultos',
+        onclick: () => S.ocultosLiberados ? A.acoes.definir('ocultosLiberados', false) : pedirSenha() }, icone('olho')) : h('button', { class: 'btn icone', disabled: true, title: 'Ocultos: só na rede de casa', 'aria-label': 'Ocultos indisponíveis' }, icone('cadeado'));
+
+      el.append(
+        h('div', { class: 'cabeca', style: { '--i': 0 } }, h('h2', {}, 'Como fica no Integris'), h('div', { class: 'espaco' }),
+          h('span', { class: 'selo ' + (S.lan ? 'ok' : 'acento'), title: S.lan ? 'Mesma rede do Mac: arquivos vêm direto' : 'Fora de casa: pelo servidor' }, S.lan ? 'Em casa' : 'Internet')),
+        h('div', { class: 'barra-integris', style: { '--i': 1 } },
+          suspenso(S.usuarios.map(x => ({ valor: x.id, texto: x.nome, icone: 'usuario' })), nav.usuario, (v) => { nav.usuario = v; nav.perfil = 'pessoal'; nav.rel = ''; nav.vinculo = null; window.App.render(); }, { style: { minWidth: '130px' } }),
+          suspenso(perfisOps, nav.perfil, (v) => { nav.perfil = v; nav.rel = ''; nav.vinculo = null; window.App.render(); }, { style: { minWidth: '150px' } }),
+          segmento([{ valor: 'junto', texto: 'Juntas', icone: 'juntar', dica: 'Pastas do mesmo perfil aparecem juntas' }, { valor: 'local', texto: 'Por local', icone: 'separar', dica: 'Cada pasta onde está no disco' }], nav.modo,
+            (v) => { nav.modo = v; nav.rel = ''; nav.vinculo = null; window.App.render(); }, 'Visualização'),
+          h('div', { class: 'espaco', style: { flex: 1 } }), olho)
+      );
+
+      if (!vs.length) { el.append(h('div', { class: 'lista vazio', style: { '--i': 2 } }, 'Nenhuma pasta neste perfil')); return; }
+
+      // locais que compõem o perfil
+      el.append(h('div', { class: 'locais', style: { '--i': 2 } }, vs.map(v => {
+        const f = A.fonte(v.fonte);
+        return h('button', { class: 'origem' + (f.conectado ? '' : ' off'), title: A.raizAbsoluta(v), onclick: () => { nav.modo = 'local'; nav.vinculo = v.id; nav.rel = ''; window.App.render(); } }, icone(iconeDaFonte(f)), f.nome + ' › ' + A.nomeVinculo(v));
+      })));
+
+      // caminho
+      const raizNome = nav.modo === 'junto' ? nomePerfil() : (nav.vinculo ? A.fonte(A.vinculo(nav.vinculo).fonte).nome + ' › ' + A.nomeVinculo(A.vinculo(nav.vinculo)) : 'Locais');
+      const partes = nav.rel ? nav.rel.split('/') : [];
+      const cam = h('nav', { class: 'caminho', 'aria-label': 'Caminho', style: { '--i': 3 } });
+      if (nav.modo === 'local' && nav.vinculo) cam.append(h('button', { onclick: () => { nav.vinculo = null; nav.rel = ''; window.App.render(); } }, 'Locais'), icone('direita'));
+      cam.append(h('button', { onclick: () => { nav.rel = ''; window.App.render(); } }, raizNome));
+      partes.forEach((p, i) => cam.append(icone('direita'), h('button', { onclick: () => { nav.rel = partes.slice(0, i + 1).join('/'); window.App.render(); } }, p)));
+      el.append(cam);
+      // dentro de um projeto: enviar o projeto inteiro ao Google Drive
+      const projeto = partes.length && R.lerProjeto(partes[partes.length - 1]);
+      if (projeto) {
+        const vsDoProj = nav.modo === 'local' && nav.vinculo ? [A.vinculo(nav.vinculo)] : vs;
+        const v = vsDoProj.find(x => A.noDoVinculo(x, nav.rel));
+        const no = v && A.noDoVinculo(v, nav.rel);
+        const d = no && S.drive.find(x => x.no === no);
+        el.append(h('div', { class: 'lista', style: { '--i': 3 } }, h('div', { class: 'linha' },
+          h('div', { class: 'ic-caixa acento' }, icone('calendario')),
+          h('div', { class: 'principal' }, h('strong', {}, projeto.titulo), h('span', {}, fmtData(projeto.data + 'T12:00:00') + ' · ' + (no.cliente || '') + ' · ' + fmtBytes(A.tamanhoDe(no)))),
+          h('div', { class: 'lado' }, d
+            ? h('button', { class: 'btn l170', onclick: () => window.App.ir('drive') }, icone('nuvem'), d.estado === 'alterado' ? 'Alterado no Drive' : 'No Google Drive')
+            : h('button', { class: 'btn primario l170', disabled: !A.fonte(v.fonte).conectado, title: 'Envia o projeto direto do disco para o seu Drive, ligado ao original', onclick: () => window.Explorer.enviarDrive({ no, vinculo: v, caminho: nav.rel, nome: no.nome, classe: 'projeto' }) }, icone('nuvem'), 'Enviar ao Drive')))));
+      }
+
+      let itens;
+      if (nav.modo === 'local' && !nav.vinculo) {
+        itens = vs.map(v => ({ nome: A.nomeVinculo(v), pasta: true, classe: 'pasta', vinculoRaiz: v, origens: [{ vinculo: v }] }));
+      } else if (nav.modo === 'local') itens = A.listarLocal(A.vinculo(nav.vinculo), nav.rel);
+      else itens = A.listarJunto(nav.usuario, nav.perfil, nav.rel);
+
+      const grade = h('div', { class: 'grade', style: { '--i': 4 } });
+      itens.forEach((e, i) => {
+        if (e.vinculoRaiz) {
+          const v = e.vinculoRaiz, f = A.fonte(v.fonte);
+          grade.append(h('button', { class: 'item-arq', style: { '--i': i }, onclick: () => { nav.vinculo = v.id; nav.rel = ''; window.App.render(); } },
+            h('div', { class: 'miniatura pasta-mini' }, icone(iconeDaFonte(f))), h('div', { class: 'nome' }, h('strong', {}, e.nome), h('span', {}, origemChip(v)))));
+        } else grade.append(item(e, i));
+      });
+      el.append(itens.length ? grade : h('div', { class: 'lista vazio', style: { '--i': 4 } }, 'Pasta vazia'));
+    }
+  };
+  function nomePerfil() { return A.nomeUsuario(nav.usuario) + ' · ' + A.nomePerfil(nav.usuario, nav.perfil); }
+})();

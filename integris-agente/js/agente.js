@@ -1,0 +1,489 @@
+/* Motor simulado do agente: estado, fila de indexação, pedidos do Integris,
+   cache, alertas e pânico. Tudo em memória; as regras vêm de regras.js. */
+(function () {
+  const R = window.Regras, D = window.Dados;
+  const ouvintes = [];
+  let uid = 0;
+  const novoId = (p) => (p || 'x') + (++uid);
+  const agora = () => new Date();
+
+  const S = {
+    conexao: 'online',          // online | pausado | panico
+    transporte: 'polling',      // a decidir: polling | realtime | websocket
+    lan: false,                 // o aparelho do Explorer está na mesma rede do Mac
+    manterAcordado: true,
+    iniciarComMac: true,
+    cacheDias: 7,
+    limiteDownload: 20,
+    tema: 'sistema',
+    ocultosLiberados: false,    // só em casa, depois da senha
+    senhaOcultos: '2026',
+    usuarios: D.usuarios,
+    fontes: D.fontesDeArquivos,
+    vinculos: D.vinculos.map(v => Object.assign({ estado: 'pronto' }, v)),
+    aparelhos: D.aparelhos.slice(),
+    fila: [],
+    pedidos: [],
+    cache: [],
+    drive: [],                  // arquivos e projetos enviados ao Google Drive, ligados ao original
+    alertas: [],
+    atividade: [],
+    recusadosSemRegistro: 0,
+    enviadoHoje: 0,
+    inicio: agora()
+  };
+
+  function on(fn) { ouvintes.push(fn); }
+  function emit(tipo, dado) { ouvintes.forEach(fn => { try { fn(tipo, dado); } catch (e) { console.error(e); } }); }
+
+  /* ---------- árvore ---------- */
+  const fonte = (id) => S.fontes.find(f => f.id === id);
+  const vinculo = (id) => S.vinculos.find(v => v.id === id);
+  function no(raiz, caminho) {
+    let atual = raiz;
+    for (const p of (caminho || '').split('/').filter(Boolean)) {
+      atual = (atual.filhos || []).find(f => f.nome === p);
+      if (!atual) return null;
+    }
+    return atual;
+  }
+  const noDoVinculo = (v, rel) => no(no(fonte(v.fonte).raiz, v.caminho), rel || '');
+  function raizAbsoluta(v) {
+    const f = fonte(v.fonte);
+    const base = f.tipo === 'interno' ? '' : f.montagem;
+    return (base + '/' + v.caminho).replace(/\/+$/, '').replace(/\/\/+/g, '/') || '/';
+  }
+  function nomeUsuario(uId) { const u = S.usuarios.find(u => u.id === uId); return u ? u.nome : uId; }
+  function nomePerfil(uId, pId) {
+    const u = S.usuarios.find(u => u.id === uId);
+    const p = u && u.perfis.find(p => p.id === pId);
+    return p ? p.nome : pId;
+  }
+  function nomeVinculo(v) { return v.caminho ? v.caminho.split('/').pop() : fonte(v.fonte).nome; }
+
+  /* Classifica um nó: oculto, ignorado, projeto, dev, fontes, pasta, arquivo. */
+  function classe(n) {
+    if (R.ehArquivado(n.nome)) return 'arquivado';
+    if (R.ehOculto(n.nome, n.flags)) return 'oculto';
+    if (n.pasta && R.ehIgnorado(n.nome)) return 'ignorado';
+    if (n.pasta && n.biblioteca) return 'fontes';
+    if (n.pasta && R.lerPacoteDev(n.filhos)) return 'dev';
+    if (n.pasta && R.lerProjeto(n.nome)) return 'projeto';
+    return n.pasta ? 'pasta' : 'arquivo';
+  }
+
+  /* O que o agente manda ao servidor para uma pasta escolhida. */
+  function resumo(v) {
+    const r = { itens: 0, pastas: 0, previas: 0, bytesPrevias: 0, ocultos: 0, arquivados: 0, ignorados: 0, devs: 0, projetos: 0, fontes: 0, nuvem: 0, bytes: 0 };
+    const raiz = noDoVinculo(v);
+    if (!raiz) return r;
+    (function andar(n) {
+      for (const f of n.filhos || []) {
+        const c = classe(f);
+        if (c === 'arquivado') { r.arquivados++; continue; }
+        if (c === 'oculto') { r.ocultos++; continue; }
+        if (c === 'ignorado') { r.ignorados++; continue; }
+        r.itens++;
+        if (c === 'dev') { r.devs++; continue; }
+        if (c === 'fontes') { r.fontes += f.familias || 0; continue; }
+        if (c === 'projeto') r.projetos++;
+        if (f.pasta) { r.pastas++; andar(f); continue; }
+        r.bytes += f.tamanho || 0;
+        if (f.nuvem) { r.nuvem++; continue; }
+        const tp = R.previaPara(f.nome);
+        if (tp !== 'nenhuma' && tp !== 'icone') { r.previas++; r.bytesPrevias += tp === 'webp-animado' ? 30e3 : tp === 'carrossel' ? 60e3 : 8e3; }
+      }
+    })(raiz);
+    return r;
+  }
+
+  /* ---------- visão do Integris: pastas do mesmo perfil juntas ---------- */
+  function vinculosDoPerfil(u, p) { return S.vinculos.filter(v => v.usuario === u && v.perfil === p); }
+
+  /* Junta, pelo caminho relativo, todas as pastas escolhidas de um perfil.
+     Pastas com o mesmo nome viram uma só; arquivos mostram de onde vêm. */
+  function listarJunto(u, p, rel) {
+    const pastas = new Map(), arquivos = [];
+    for (const v of vinculosDoPerfil(u, p)) {
+      const n = noDoVinculo(v, rel);
+      if (!n || !n.pasta) continue;
+      for (const f of n.filhos || []) {
+        const c = classe(f);
+        if (c === 'arquivado') continue;
+        if (c === 'oculto' && !(S.lan && S.ocultosLiberados)) continue;
+        if (c === 'ignorado') continue;
+        const entrada = { no: f, vinculo: v, classe: c, caminho: (rel ? rel + '/' : '') + f.nome };
+        if (f.pasta && c === 'pasta') {
+          const k = f.nome.toLowerCase();
+          if (!pastas.has(k)) pastas.set(k, { nome: f.nome, pasta: true, classe: 'pasta', origens: [], caminho: entrada.caminho });
+          pastas.get(k).origens.push(entrada);
+        } else arquivos.push(entrada);
+      }
+    }
+    const hashes = new Map();
+    arquivos.forEach(a => { if (!a.no.pasta) hashes.set(a.no.hash, (hashes.get(a.no.hash) || 0) + 1); });
+    arquivos.forEach(a => { a.duplicado = !a.no.pasta && hashes.get(a.no.hash) > 1; });
+    const ordem = (a, b) => a.nome.localeCompare(b.nome, 'pt');
+    return [...[...pastas.values()].sort(ordem), ...arquivos.map(a => Object.assign(a, { nome: a.no.nome })).sort((a, b) => {
+      const pa = a.no.pasta ? 0 : 1, pb = b.no.pasta ? 0 : 1;
+      return pa - pb || ordem(a, b);
+    })];
+  }
+
+  /* Visão por local: uma pasta escolhida de cada vez. */
+  function listarLocal(v, rel) {
+    const n = noDoVinculo(v, rel);
+    if (!n) return [];
+    return (n.filhos || []).map(f => ({ no: f, nome: f.nome, vinculo: v, classe: classe(f), caminho: (rel ? rel + '/' : '') + f.nome, pasta: f.pasta, origens: f.pasta ? [{ vinculo: v, no: f }] : null }))
+      .filter(e => e.classe !== 'ignorado' && e.classe !== 'arquivado' && (e.classe !== 'oculto' || (S.lan && S.ocultosLiberados)))
+      .sort((a, b) => (a.pasta ? 0 : 1) - (b.pasta ? 0 : 1) || a.nome.localeCompare(b.nome, 'pt'));
+  }
+
+  /* ---------- registro ---------- */
+  function registrar(icone, texto, nivel) {
+    S.atividade.unshift({ id: novoId('at'), hora: agora(), icone, texto, nivel: nivel || 'info' });
+    S.atividade.length = Math.min(S.atividade.length, 60);
+  }
+  function alertar(nivel, texto) {
+    S.alertas.unshift({ id: novoId('al'), hora: agora(), nivel, texto });
+    S.alertas.length = Math.min(S.alertas.length, 30);
+  }
+
+  /* ---------- fila ---------- */
+  function enfileirar(t) {
+    S.fila.push(Object.assign({ id: novoId('f'), feito: 0, estado: 'espera', prioridade: 'baixa', criado: agora() }, t));
+  }
+  function proximaTarefa() {
+    const vivas = S.fila.filter(t => t.estado !== 'pronto');
+    return vivas.find(t => t.prioridade === 'alta') || vivas[0];
+  }
+  function tick() {
+    if (S.conexao !== 'online') return;
+    const t = proximaTarefa();
+    if (!t) return;
+    const fonteT = t.vinculo && fonte(vinculo(t.vinculo)?.fonte || '');
+    if (fonteT && !fonteT.conectado) { t.estado = 'espera'; return; }
+    t.estado = 'rodando';
+    const passo = Math.max(1, Math.round(t.total * (t.prioridade === 'alta' ? 0.22 : 0.12)));
+    t.feito = Math.min(t.total, t.feito + passo);
+    if (t.feito >= t.total) {
+      t.estado = 'pronto';
+      t.fim = agora();
+      if (t.aoTerminar) t.aoTerminar(t);
+      registrar('check', t.titulo + ' · ' + t.detalhe);
+      const prontas = S.fila.filter(x => x.estado === 'pronto');
+      if (prontas.length > 8) S.fila.splice(S.fila.indexOf(prontas[0]), 1);
+      emit('estrutura');
+    } else emit('progresso', t);
+  }
+
+  function indexarVinculo(v, prioridade) {
+    const r = resumo(v);
+    const nome = nomeVinculo(v);
+    v.estado = 'indexando';
+    enfileirar({ vinculo: v.id, titulo: 'Primeiro nível', detalhe: nome, total: Math.max(3, (noDoVinculo(v)?.filhos || []).length), prioridade: prioridade || 'alta' });
+    enfileirar({ vinculo: v.id, titulo: 'Metadados e hash', detalhe: nome, total: Math.max(4, r.itens), prioridade: prioridade || 'baixa' });
+    enfileirar({ vinculo: v.id, titulo: 'Prévias', detalhe: nome, total: Math.max(2, r.previas), prioridade: prioridade || 'baixa',
+      aoTerminar: () => { v.estado = 'pronto'; S.enviadoHoje += r.bytesPrevias; } });
+  }
+
+  /* ---------- pedidos do Integris ---------- */
+  const MOTIVOS = {
+    'arquivado': 'Bloqueado: #Arquivados', 'oculto': 'Oculto: não sai do Mac', 'senha': 'Oculto: senha errada', 'fora-da-pasta': 'Fora da pasta escolhida',
+    'link-para-fora': 'Link aponta para fora', 'ignorado': 'Pasta ignorada', 'mover-proibido': 'Mover não é permitido',
+    'limite': 'Passou do limite por vez', 'drive-offline': 'HD desconectado', 'panico': 'Agente desligado (pânico)',
+    'caminho-invalido': 'Caminho inválido', 'pausado': 'Agente pausado', 'nao-existe': 'Arquivo não existe'
+  };
+  const ENTREGAS = { cache: 'Cache', streaming: 'Streaming HLS', direto: 'Direto do Mac', lixeira: 'Lixeira', 'nova-versao': 'Nova versão', nuvem: 'Drive → cache', download: 'Download', google: 'Google Drive' };
+
+  function tempoDeEnvio(bytes, via) {
+    if (via === 'direto') return bytes * 8 / (600 * 1e6);
+    if (via === 'streaming') return 2.5;
+    return bytes * 8 / (D.maquina.upload * 1e6);
+  }
+
+  /* p: { vinculo, caminho (relativo à pasta escolhida), acao, origem, senhaOk, aparelho, quantidade } */
+  function pedir(p) {
+    const v = vinculo(p.vinculo);
+    const f = fonte(v.fonte);
+    const pedidoTxt = p.caminho;
+    let res;
+    if (S.conexao === 'pausado') res = { ok: false, motivo: 'pausado' };
+    else res = R.avaliarPedido({ caminho: p.caminho, origem: p.origem || (S.lan ? 'lan' : 'internet'), senhaOk: p.senhaOk, acao: p.acao || 'abrir', quantidade: p.quantidade },
+      { panico: S.conexao === 'panico', driveConectado: f.conectado, raiz: raizAbsoluta(v), links: p.links, limiteDownload: S.limiteDownload });
+    const alvo = res.ok ? noDoVinculo(v, p.caminho) : null;
+    if (res.ok && !alvo && p.acao !== 'baixar') res = { ok: false, motivo: 'nao-existe' };
+    if (res.ok && alvo && alvo.nuvem && res.entrega === 'cache') res.entrega = 'nuvem';
+    if (res.ok && p.acao === 'baixar' && ['cache', 'direto'].includes(res.entrega)) res.entrega = res.entrega === 'direto' ? 'direto' : 'download';
+    if (res.ok && p.acao === 'google') res.entrega = 'google';
+
+    const oculto = p.caminho.split('/').some(x => R.ehOculto(x) || R.ehArquivado(x));
+    const item = {
+      id: novoId('pd'), hora: agora(), aparelho: p.aparelho || (S.lan ? 'Chrome · Notebook (casa)' : 'Chrome · Notebook'),
+      acao: p.acao || 'abrir', arquivo: pedidoTxt.split('/').pop() || nomeVinculo(v), caminho: pedidoTxt, vinculo: v.id,
+      ok: res.ok, via: res.ok ? ENTREGAS[res.entrega] : null, entrega: res.entrega, motivo: res.ok ? null : MOTIVOS[res.motivo] || res.motivo,
+      bytes: alvo ? alvo.tamanho : 0, no: alvo, editar: !!p.editar, comFontes: !!p.comFontes
+    };
+    if (res.ok && alvo) item.segundos = tempoDeEnvio(alvo.tamanho || 0, res.entrega);
+
+    if (oculto) {
+      S.recusadosSemRegistro += res.ok ? 0 : 1;
+      if (!res.ok) alertar('alto', 'Pedido de arquivo oculto recusado');
+    } else {
+      S.pedidos.unshift(item);
+      S.pedidos.length = Math.min(S.pedidos.length, 80);
+      if (!res.ok && ['fora-da-pasta', 'link-para-fora'].includes(res.motivo)) alertar('alto', 'Tentativa de sair da pasta escolhida');
+      if (res.ok && (alvo?.tamanho || 0) > 1e9) alertar('medio', 'Download grande: ' + item.arquivo);
+    }
+
+    if (res.ok && alvo) aplicar(item, v, alvo);
+    registrar(res.ok ? 'download' : 'x', (res.ok ? item.via : item.motivo) + ' · ' + (oculto ? '•••••' : item.arquivo), res.ok ? 'info' : 'erro');
+    emit('estrutura');
+    emit('pedido', item);
+    return item;
+  }
+
+  function aplicar(item, v, alvo) {
+    if (item.acao === 'baixar' || item.acao === 'google') {
+      if (item.editar) { alvo.emEdicao = { onde: item.acao === 'google' ? 'Google Drive' : 'Download', desde: agora() }; }
+      if (item.acao === 'google') { item.segundos = tempoDeEnvio(alvo.tamanho || 0, 'cache'); return; }
+    }
+    if (item.entrega === 'cache' || item.entrega === 'nuvem') {
+      const ja = S.cache.find(c => c.no === alvo);
+      if (ja) { ja.uso = agora(); item.doCache = true; item.segundos = 0.2; }
+      else S.cache.unshift({ id: novoId('c'), no: alvo, nome: alvo.nome, vinculo: v.id, bytes: alvo.tamanho, uso: agora() });
+      if (alvo.nuvem) { alvo.nuvem = false; }
+      S.enviadoHoje += item.doCache ? 0 : alvo.tamanho;
+    }
+    if (item.entrega === 'streaming') S.enviadoHoje += 40e6;
+    if (item.entrega === 'lixeira') {
+      const pai = noDoVinculo(v, item.caminho.split('/').slice(0, -1).join('/'));
+      let lix = pai.filhos.find(x => x.nome === 'Lixeira' && x.pasta);
+      if (!lix) { lix = D.P('Lixeira', [], { lixeira: true }); pai.filhos.push(lix); }
+      pai.filhos.splice(pai.filhos.indexOf(alvo), 1);
+      lix.filhos.push(alvo);
+      item.destino = R.caminhoLixeira(item.caminho);
+    }
+    if (item.entrega === 'nova-versao') {
+      const pai = noDoVinculo(v, item.caminho.split('/').slice(0, -1).join('/'));
+      const anterior = Object.assign({}, alvo, { id: novoId('a'), nome: R.nomeVersaoAnterior(alvo.nome, agora()) });
+      pai.filhos.splice(pai.filhos.indexOf(alvo) + 1, 0, anterior);
+      alvo.mod = agora().toISOString();
+      alvo.hash = D.hash(alvo.nome + Date.now());
+      item.anterior = anterior.nome;
+      delete anterior.emEdicao; delete alvo.emEdicao;
+      enfileirar({ vinculo: v.id, titulo: 'Prévia nova', detalhe: alvo.nome, total: 3, prioridade: 'alta' });
+    }
+  }
+
+  /* ---------- Google Drive ligado ao original ---------- */
+  function tamanhoDe(n) { return n.pasta ? (n.filhos || []).reduce((s, f) => s + tamanhoDe(f), 0) : (n.tamanho || 0); }
+  const QUEM = ['Ana (cliente)', 'Gráfica Lumen', 'Equipe Liven', 'Pastor Rui'];
+  const MUDANCAS = ['Cores ajustadas', 'Texto corrigido na página 2', 'Logo trocado', 'Aprovado com comentário', 'Foto da capa trocada', 'Planilha com valores novos'];
+
+  const drive = {
+    enviar(vId, caminho, editar) {
+      const v = vinculo(vId);
+      const n = noDoVinculo(v, caminho);
+      const f = fonte(v.fonte);
+      const r = R.avaliarPedido({ caminho, origem: 'internet', acao: 'abrir' }, { panico: S.conexao === 'panico', driveConectado: f.conectado, raiz: raizAbsoluta(v) });
+      if (!r.ok || !n) return { ok: false, motivo: MOTIVOS[r.motivo] || 'Arquivo não existe' };
+      if (S.conexao === 'pausado') return { ok: false, motivo: MOTIVOS.pausado };
+      const ja = S.drive.find(d => d.no === n);
+      if (ja) return Object.assign({ ok: true, ja: true }, ja);
+      const d = { id: novoId('gd'), ok: true, no: n, vinculo: v.id, caminho, nome: n.nome, pasta: !!n.pasta, bytes: tamanhoDe(n), estado: 'enviando', alteracoes: [], destino: 'Meu Drive › Integris › ' + n.nome, criado: agora(), editar: !!editar };
+      S.drive.unshift(d);
+      if (editar && !n.pasta) n.emEdicao = { onde: 'Google Drive', desde: agora() };
+      enfileirar({ vinculo: v.id, titulo: 'Enviando ao Google Drive', detalhe: n.nome, total: Math.max(4, Math.min(14, Math.round(d.bytes / 60e6))), prioridade: 'alta', drive: d.id,
+        aoTerminar: () => { d.estado = 'sincronizado'; d.enviado = agora(); S.enviadoHoje += d.bytes; alertar('baixo', 'Envio ao Google Drive concluído: ' + n.nome); emit('aviso', 'No Google Drive: ' + n.nome); } });
+      registrar('nuvem', 'Google Drive · enviando ' + n.nome + ' direto do disco');
+      emit('estrutura');
+      return d;
+    },
+    alterar(id) {
+      const d = id ? S.drive.find(x => x.id === id) : S.drive.find(x => x.estado === 'sincronizado');
+      if (!d) return null;
+      d.estado = 'alterado';
+      d.alteracoes.push({ quem: QUEM[(uid + d.alteracoes.length) % QUEM.length], quando: agora(), resumo: MUDANCAS[(uid * 3 + d.alteracoes.length) % MUDANCAS.length] });
+      alertar('medio', 'Alterado no Google Drive: ' + d.nome);
+      registrar('nuvem', 'Google Drive · ' + d.nome + ' foi alterado por ' + d.alteracoes[d.alteracoes.length - 1].quem, 'aviso');
+      emit('estrutura');
+      emit('aviso', 'Alterado no Drive: ' + d.nome);
+      return d;
+    },
+    aplicar(id) {
+      const d = S.drive.find(x => x.id === id);
+      const v = vinculo(d.vinculo);
+      if (!fonte(v.fonte).conectado) { emit('aviso', 'Conecte o ' + fonte(v.fonte).nome + ' para aplicar'); return; }
+      d.estado = 'aplicando';
+      enfileirar({ vinculo: v.id, titulo: 'Aplicando no PC', detalhe: d.nome, total: 5, prioridade: 'alta', drive: d.id,
+        aoTerminar: () => {
+          const pai = noDoVinculo(v, d.caminho.split('/').slice(0, -1).join('/'));
+          if (!d.pasta && pai) {
+            const anterior = Object.assign({}, d.no, { id: novoId('a'), nome: R.nomeVersaoAnterior(d.no.nome, agora()) });
+            delete anterior.emEdicao;
+            pai.filhos.splice(pai.filhos.indexOf(d.no) + 1, 0, anterior);
+            d.anterior = anterior.nome;
+          } else d.anterior = 'arquivos alterados guardados com data';
+          d.no.mod = agora().toISOString();
+          d.no.hash = D.hash(d.nome + Date.now());
+          delete d.no.emEdicao;
+          d.aplicadas = (d.aplicadas || 0) + d.alteracoes.length;
+          d.alteracoes = [];
+          d.estado = 'sincronizado';
+          d.aplicadoEm = agora();
+          registrar('check', 'Alterações do Drive aplicadas no disco · ' + d.nome);
+        } });
+      registrar('download', 'Google Drive → disco · ' + d.nome);
+      emit('estrutura');
+    },
+    manterPc(id) {
+      const d = S.drive.find(x => x.id === id);
+      d.estado = 'enviando';
+      enfileirar({ vinculo: d.vinculo, titulo: 'Reenviando versão do PC', detalhe: d.nome, total: 4, prioridade: 'alta', drive: d.id, aoTerminar: () => { d.estado = 'sincronizado'; d.alteracoes = []; } });
+      emit('estrutura');
+    },
+    desligar(id) {
+      const d = S.drive.find(x => x.id === id);
+      S.drive.splice(S.drive.indexOf(d), 1);
+      if (d.no.emEdicao && d.no.emEdicao.onde === 'Google Drive') delete d.no.emEdicao;
+      registrar('x', 'Ligação com o Drive desfeita · ' + d.nome + ' (a cópia fica no Drive)');
+      emit('estrutura');
+    }
+  };
+
+  /* ---------- ações do simulador e do app ---------- */
+  const acoes = {
+    adicionarVinculo(fonteId, caminho, usuario, perfil) {
+      const v = { id: novoId('v'), fonte: fonteId, caminho, usuario, perfil, estado: 'indexando' };
+      S.vinculos.push(v);
+      indexarVinculo(v, 'alta');
+      registrar('plus', 'Pasta escolhida · ' + nomeVinculo(v) + ' → ' + nomeUsuario(usuario) + ' · ' + nomePerfil(usuario, perfil));
+      emit('estrutura');
+      return v;
+    },
+    removerVinculo(id) {
+      const v = vinculo(id);
+      S.vinculos.splice(S.vinculos.indexOf(v), 1);
+      S.fila = S.fila.filter(t => t.vinculo !== id);
+      S.cache = S.cache.filter(c => c.vinculo !== id);
+      registrar('x', 'Pasta tirada do Integris · ' + nomeVinculo(v));
+      emit('estrutura');
+    },
+    mudarPerfil(id, usuario, perfil) {
+      const v = vinculo(id);
+      v.usuario = usuario; v.perfil = perfil;
+      registrar('users', nomeVinculo(v) + ' → ' + nomeUsuario(usuario) + ' · ' + nomePerfil(usuario, perfil));
+      emit('estrutura');
+    },
+    alternarHd(id) {
+      const f = fonte(id);
+      f.conectado = !f.conectado;
+      if (f.conectado) {
+        registrar('hd', f.nome + ' conectado · comparando mudanças');
+        S.vinculos.filter(v => v.fonte === id).forEach(v => enfileirar({ vinculo: v.id, titulo: 'Comparar mudanças', detalhe: nomeVinculo(v), total: 6, prioridade: 'alta' }));
+        if (f.smart && f.smart.estado === 'atencao') alertar('medio', 'SMART: ' + f.nome + ' com ' + f.smart.realocados + ' setores realocados');
+      } else {
+        f.vistoEm = agora().toISOString();
+        registrar('hd', f.nome + ' desconectado · catálogo segue online', 'aviso');
+      }
+      emit('estrutura');
+    },
+    novoArquivo() {
+      const v = S.vinculos.find(x => x.fonte === 'acervo' && x.caminho === 'Marlon') || S.vinculos[0];
+      const pasta = noDoVinculo(v, 'Imagens/Inspirações') || noDoVinculo(v);
+      const ids = [1050, 1062, 211, 237, 177, 249, 103];
+      const id = ids[uid % ids.length];
+      const n = (pasta.filhos.filter(x => /^Nova foto/.test(x.nome)).length + 1);
+      const arq = D.A(`Nova foto ${String(n).padStart(2, '0')}.jpg`, 5.4e6, { midia: `midia/foto-${id}.jpg`, previa: `midia/previas/foto-${id}.webp`, dims: '6000 × 4000', novo: true });
+      arq.mod = agora().toISOString();
+      pasta.filhos.unshift(arq);
+      registrar('image', 'FSEvents · arquivo novo · ' + arq.nome);
+      enfileirar({ vinculo: v.id, titulo: 'Prévia', detalhe: arq.nome, total: 3, prioridade: 'alta' });
+      emit('estrutura');
+      return arq;
+    },
+    explorerAbriuPasta(vId, rel) {
+      const v = vinculo(vId);
+      enfileirar({ vinculo: v.id, titulo: 'Pasta aberta no Explorer', detalhe: (rel || nomeVinculo(v)), total: 5, prioridade: 'alta' });
+      registrar('globe', 'Explorer abriu ' + (rel || nomeVinculo(v)) + ' · passa na frente');
+      emit('estrutura');
+    },
+    panico() {
+      S.conexao = 'panico';
+      S.fila.forEach(t => { if (t.estado === 'rodando') t.estado = 'espera'; });
+      alertar('alto', 'Botão de pânico acionado · conexão cortada');
+      registrar('zap', 'Pânico · conexão cortada até religar neste Mac', 'erro');
+      emit('estrutura');
+    },
+    religar() {
+      S.conexao = 'online';
+      registrar('power', 'Agente religado neste Mac');
+      emit('estrutura');
+    },
+    pausar() {
+      if (S.conexao === 'panico') return;
+      S.conexao = S.conexao === 'pausado' ? 'online' : 'pausado';
+      registrar(S.conexao === 'pausado' ? 'pause' : 'play', S.conexao === 'pausado' ? 'Agente pausado' : 'Agente retomado');
+      emit('estrutura');
+    },
+    desconectarAparelho(id) {
+      const a = S.aparelhos.find(a => a.id === id);
+      S.aparelhos.splice(S.aparelhos.indexOf(a), 1);
+      alertar('medio', 'Aparelho desconectado: ' + a.nome);
+      emit('estrutura');
+    },
+    limparCache(id) {
+      S.cache = id ? S.cache.filter(c => c.id !== id) : [];
+      registrar('database', id ? 'Item tirado do cache' : 'Cache esvaziado');
+      emit('estrutura');
+    },
+    envelhecerCache(dias) {
+      S.cache.forEach(c => { c.uso = new Date(c.uso.getTime() - dias * 864e5); });
+      const antes = S.cache.length;
+      S.cache = S.cache.filter(c => diasRestantes(c) > 0);
+      if (antes !== S.cache.length) registrar('database', (antes - S.cache.length) + ' arquivo(s) apagados do cache por validade');
+      emit('estrutura');
+    },
+    definir(chave, valor) {
+      S[chave] = valor;
+      if (chave === 'lan' && !valor) S.ocultosLiberados = false;
+      emit('estrutura');
+    }
+  };
+
+  function diasRestantes(c) {
+    return Math.max(0, S.cacheDias - Math.floor((agora() - c.uso) / 864e5));
+  }
+
+  /* Estado inicial: as pastas já escolhidas estão catalogadas, com algum trabalho na fila. */
+  (function inicio() {
+    registrar('power', 'Agente iniciado pelo launchd');
+    registrar('hd', 'Acervo montado · UUID A3F2C1D8…D904');
+    registrar('hd', 'Projetos 2TB desconectado', 'aviso');
+    alertar('medio', 'SMART: Projetos 2TB com 12 setores realocados');
+    alertar('baixo', 'Login novo · Chrome · Notebook');
+    S.vinculos.forEach(v => { v.estado = 'pronto'; });
+    const v1 = S.vinculos[0];
+    enfileirar({ vinculo: v1.id, titulo: 'Prévias', detalhe: 'Vídeos/Lembranças', total: 12, feito: 7, prioridade: 'baixa' });
+    enfileirar({ vinculo: 'v4', titulo: 'Comparar mudanças', detalhe: 'Projetos 2TB', total: 6, prioridade: 'baixa' });
+    enfileirar({ vinculo: v1.id, titulo: 'Metadados e hash', detalhe: 'Design/Mockups', total: 20, feito: 2, prioridade: 'baixa' });
+    const vv = S.vinculos.find(v => v.id === 'v5');
+    S.pedidos.push({ id: novoId('pd'), hora: new Date(Date.now() - 36e5), aparelho: 'Edge · PC Liven', acao: 'abrir', arquivo: 'Apresentação comercial.pptx', caminho: 'Apresentação comercial.pptx', vinculo: vv.id, ok: true, via: 'Cache', entrega: 'cache', bytes: 18e6 });
+    const ppt = noDoVinculo(vv, 'Apresentação comercial.pptx');
+    S.cache.push({ id: novoId('c'), no: ppt, nome: ppt.nome, vinculo: vv.id, bytes: ppt.tamanho, uso: new Date(Date.now() - 2 * 864e5) });
+    // projeto que já foi para o Drive e voltou com ajustes de terceiros
+    const cam = 'Projetos/2025.04.23 Casamento Ana';
+    const proj = noDoVinculo(v1, cam);
+    S.drive.push({ id: novoId('gd'), ok: true, no: proj, vinculo: v1.id, caminho: cam, nome: proj.nome, pasta: true, bytes: tamanhoDe(proj), estado: 'alterado', destino: 'Meu Drive › Integris › ' + proj.nome,
+      criado: new Date(Date.now() - 3 * 864e5), enviado: new Date(Date.now() - 3 * 864e5),
+      alteracoes: [{ quem: 'Ana (cliente)', quando: new Date(Date.now() - 5 * 36e5), resumo: 'Convite.ai · cores ajustadas' }, { quem: 'Gráfica Lumen', quando: new Date(Date.now() - 2 * 36e5), resumo: 'Álbum.pdf · aprovado com comentário' }] });
+    const pp = noDoVinculo(v1, 'Design/Mockups/Cartão de visita.ai');
+    S.drive.push({ id: novoId('gd'), ok: true, no: pp, vinculo: v1.id, caminho: 'Design/Mockups/Cartão de visita.ai', nome: pp.nome, pasta: false, bytes: pp.tamanho, estado: 'sincronizado', destino: 'Meu Drive › Integris › ' + pp.nome,
+      criado: new Date(Date.now() - 864e5), enviado: new Date(Date.now() - 864e5), alteracoes: [] });
+  })();
+
+  setInterval(tick, 650);
+
+  window.Agente = { drive, tamanhoDe, S, on, vinculosDoPerfil, listarJunto, listarLocal, emit, acoes, pedir, fonte, vinculo, no, noDoVinculo, classe, resumo, raizAbsoluta, nomeUsuario, nomePerfil, nomeVinculo, diasRestantes, MOTIVOS, ENTREGAS, tempoDeEnvio };
+})();

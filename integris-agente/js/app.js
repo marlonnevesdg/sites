@@ -1,0 +1,87 @@
+/* Liga tudo: navegação da janela, redesenho quando o agente muda, tema e notificações. */
+(function () {
+  const { h, icone } = window.UI;
+  const A = window.Agente, S = A.S, T = window.Telas;
+  const MENU = [
+    { grupo: 'Agente' }, 'visao', 'pastas', 'discos', 'integris',
+    { grupo: 'Trabalho' }, 'fila', 'pedidos', 'drive', 'cache',
+    { grupo: 'Mac' }, 'seguranca', 'ajustes'
+  ];
+  let tela = 'visao';
+  let pendente = false;
+
+  function lerHash() { const x = (location.hash || '').slice(1); return T[x] && x !== 'util' ? x : null; }
+
+  function lateral() {
+    const nav = document.getElementById('lateral');
+    nav.replaceChildren(...MENU.map(m => {
+      if (m.grupo) return h('div', { class: 'grupo' }, m.grupo);
+      const t = T[m];
+      const c = t.contador ? t.contador() : '';
+      return h('button', { 'aria-current': m === tela ? 'page' : null, onclick: () => ir(m), title: t.titulo }, icone(t.icone), h('span', { class: 'corta' }, m === 'integris' ? 'No Integris' : t.titulo), h('span', { class: 'contador num' }, c === '' ? '' : String(c)));
+    }), h('div', { class: 'pe' }, h('span', {}, 'Agente 0.1 · prévia'), h('span', { class: 'mono' }, window.Dados.maquina.ipLocal)));
+  }
+
+  function render(animar) {
+    const el = document.getElementById('conteudo');
+    const rolagem = el.scrollTop;
+    el.classList.toggle('sem-anim', !animar);
+    el.replaceChildren();
+    T[tela].render(el);
+    el.scrollTop = animar ? 0 : rolagem;
+    lateral();
+    document.getElementById('titulo-selo').replaceChildren(T.util.seloConexao());
+  }
+
+  function ir(nome) {
+    tela = nome;
+    try { history.replaceState(null, '', '#' + nome); } catch (e) { /* sem hash em alguns visualizadores */ }
+    mostrarJanela();
+    render(true);
+  }
+
+  function mostrarJanela() { document.getElementById('janela').classList.remove('fechada'); }
+
+  function tema() {
+    const r = document.documentElement;
+    if (S.tema === 'sistema') r.removeAttribute('data-theme'); else r.setAttribute('data-theme', S.tema);
+  }
+
+  let avisoTimer = null;
+  function aviso(texto) {
+    let n = document.getElementById('notificacao');
+    if (n) n.remove();
+    n = h('div', { id: 'notificacao', class: 'notificacao', role: 'status' }, h('div', { class: 'ic-caixa' }, icone('integris')), h('div', {}, h('strong', {}, 'Integris'), h('span', {}, texto)));
+    document.body.append(n);
+    clearTimeout(avisoTimer);
+    avisoTimer = setTimeout(() => { n.classList.add('saindo'); setTimeout(() => n.remove(), 300); }, 4200);
+  }
+
+  A.on((tipo, dado) => {
+    if (tipo === 'progresso') {
+      const t = T[tela];
+      if (!(t.progresso && t.progresso(dado))) { /* nada visível para atualizar */ }
+      window.Barra.atualizar();
+      return;
+    }
+    if (tipo === 'aviso') { aviso(dado); return; }
+    if (tipo === 'estrutura' && !pendente) {
+      pendente = true;
+      requestAnimationFrame(() => { pendente = false; render(false); window.Barra.atualizar(); window.Simulador.render(); });
+    }
+  });
+
+  function iniciar() {
+    tela = lerHash() || 'visao';
+    window.Barra.iniciar();
+    window.Simulador.render();
+    if (window.matchMedia('(max-width: 1180px)').matches) { document.getElementById('simulador').classList.add('recolhido'); window.Simulador.render(); }
+    document.getElementById('fechar-janela').addEventListener('click', () => { document.getElementById('janela').classList.add('fechada'); aviso('O agente continua na barra de menus'); });
+    window.addEventListener('hashchange', () => { const x = lerHash(); if (x && x !== tela) ir(x); });
+    tema();
+    render(true);
+  }
+
+  window.App = { render: () => render(false), ir, mostrarJanela, tema, aviso };
+  if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', iniciar); else iniciar();
+})();

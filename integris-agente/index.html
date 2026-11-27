@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Agente do Integris</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="css/base.css">
+<link rel="stylesheet" href="css/componentes.css">
+<link rel="stylesheet" href="css/janela.css">
+<link rel="stylesheet" href="css/telas.css">
+
+</head>
+<body>
+<div class="mesa">
+  <header class="barra-menus">
+    <span class="menu app">Agente do Integris</span>
+    <span class="menu">Arquivo</span>
+    <span class="menu">Editar</span>
+    <span class="menu">Janela</span>
+    <span class="menu">Ajuda</span>
+    <span class="espaco"></span>
+    <button class="extra item-integris" id="item-integris" aria-haspopup="menu" aria-expanded="false" aria-label="Menu do Integris">
+      <svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 7v10"/><path d="M8.5 9.5 12 7l3.5 2.5"/><path d="M8.5 14.5 12 17l3.5-2.5"/></svg>
+      <span class="ponto"></span>
+    </button>
+    <span class="extra" title="Wi-Fi"><svg class="ic" viewBox="0 0 24 24" aria-hidden="true"><path d="M5 13a10 10 0 0 1 14 0"/><path d="M8.5 16.5a5 5 0 0 1 7 0"/><path d="M2 8.82a15 15 0 0 1 20 0"/><line x1="12" x2="12.01" y1="20" y2="20"/></svg></span>
+    <span class="extra relogio num" id="relogio"></span>
+  </header>
+
+  <div class="area">
+    <section class="janela" id="janela" aria-label="Agente do Integris">
+      <div class="titulo">
+        <div class="semaforo"><button id="fechar-janela" title="Fechar janela (o agente continua na barra de menus)" aria-label="Fechar janela"></button><span></span><span></span></div>
+        <h1><span class="corta">Agente do Integris</span> <small>Hackintosh</small></h1>
+        <div class="direita" id="titulo-selo"></div>
+      </div>
+      <div class="corpo">
+        <nav class="lateral" id="lateral" aria-label="Seções"></nav>
+        <main class="conteudo" id="conteudo"></main>
+      </div>
+    </section>
+    <aside class="simulador" id="simulador" aria-label="Simulador de testes"></aside>
+  </div>
+</div>
+
+<script src="js/regras.js"></script>
+<script src="js/casos.js"></script>
+<script src="js/dados.js"></script>
+<script src="js/agente.js"></script>
+<script src="js/ui-base.js"></script>
+<script src="js/ui-visao.js"></script>
+<script src="js/ui-pastas.js"></script>
+<script src="js/ui-integris.js"></script>
+<script src="js/ui-atividade.js"></script>
+<script src="js/ui-drive.js"></script>
+<script src="js/ui-seguranca.js"></script>
+<script src="js/ui-explorer.js"></script>
+<script src="js/ui-menubar.js"></script>
+<script src="js/simulador.js"></script>
+<script src="js/app.js"></script>
+</body>
+</html>

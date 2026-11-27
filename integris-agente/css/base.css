@@ -1,0 +1,101 @@
+/* Agente do Integris · prévia web
+   Layout: mesa do macOS com barra de menus, janela do agente ao centro e o simulador de testes à direita. */
+:root {
+  --mesa: #c9d0dc;
+  --janela: #f6f7fa;
+  --lateral: #eceef4;
+  --superficie: #ffffff;
+  --superficie-2: #f1f3f8;
+  --linha: #dfe3ec;
+  --linha-forte: #c9cfdc;
+  --texto: #1a1f2e;
+  --texto-2: #586179;
+  --texto-3: #8b93a7;
+  --acento: #3454e0;
+  --acento-texto: #ffffff;
+  --acento-suave: #e6ebfd;
+  --ok: #188a58;
+  --ok-suave: #e2f4ec;
+  --aviso: #a86f05;
+  --aviso-suave: #fbf0d9;
+  --erro: #cc3b33;
+  --erro-suave: #fbe6e4;
+  --barra: rgba(246, 247, 250, .72);
+  --vidro: rgba(250, 251, 253, .86);
+  --sombra: 0 24px 60px rgba(20, 27, 45, .28), 0 2px 8px rgba(20, 27, 45, .12);
+  --sombra-leve: 0 8px 24px rgba(20, 27, 45, .14);
+  --fonte: "Onest", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif;
+  --mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+  --raio: 10px;
+  --raio-p: 6px;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --mesa: #0d1017; --janela: #171a22; --lateral: #12151c; --superficie: #1d212b; --superficie-2: #232835;
+    --linha: #2a303d; --linha-forte: #394052; --texto: #e7eaf2; --texto-2: #a2aabd; --texto-3: #6e778b;
+    --acento: #7d93ff; --acento-texto: #0d1017; --acento-suave: #232b4a;
+    --ok: #3fcf8e; --ok-suave: #173327; --aviso: #f0b440; --aviso-suave: #3a2e14; --erro: #ff6f66; --erro-suave: #3d1c1b;
+    --barra: rgba(23, 26, 34, .7); --vidro: rgba(29, 33, 43, .88);
+    --sombra: 0 24px 60px rgba(0, 0, 0, .55), 0 2px 8px rgba(0, 0, 0, .4); --sombra-leve: 0 8px 24px rgba(0, 0, 0, .45);
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --mesa: #0d1017; --janela: #171a22; --lateral: #12151c; --superficie: #1d212b; --superficie-2: #232835;
+  --linha: #2a303d; --linha-forte: #394052; --texto: #e7eaf2; --texto-2: #a2aabd; --texto-3: #6e778b;
+  --acento: #7d93ff; --acento-texto: #0d1017; --acento-suave: #232b4a;
+  --ok: #3fcf8e; --ok-suave: #173327; --aviso: #f0b440; --aviso-suave: #3a2e14; --erro: #ff6f66; --erro-suave: #3d1c1b;
+  --barra: rgba(23, 26, 34, .7); --vidro: rgba(29, 33, 43, .88);
+  --sombra: 0 24px 60px rgba(0, 0, 0, .55), 0 2px 8px rgba(0, 0, 0, .4); --sombra-leve: 0 8px 24px rgba(0, 0, 0, .45);
+  color-scheme: dark;
+}
+
+html, body { height: 100%; }
+body { background: var(--mesa); color: var(--texto); font-family: var(--fonte); font-size: 13.5px; line-height: 1.45; overflow: hidden; }
+* { box-sizing: border-box; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; padding: 0; }
+button:disabled { cursor: default; opacity: .45; }
+:focus-visible { outline: 2px solid var(--acento); outline-offset: 2px; border-radius: 4px; }
+.num { font-variant-numeric: tabular-nums; }
+.mono { font-family: var(--mono); font-size: .92em; }
+.corta { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; min-width: 0; }
+svg.ic { width: 16px; height: 16px; flex: none; stroke: currentColor; fill: none; stroke-width: 1.8; stroke-linecap: round; stroke-linejoin: round; }
+
+/* ---------- mesa ---------- */
+.mesa { position: fixed; inset: 0; display: grid; grid-template-rows: 28px 1fr; overflow: hidden; }
+.mesa::before { content: ""; position: absolute; inset: 0; background: url("../midia/foto-1043.jpg") center / cover; filter: saturate(.9); z-index: -2; }
+.mesa::after { content: ""; position: absolute; inset: 0; background: linear-gradient(180deg, color-mix(in srgb, var(--mesa) 25%, transparent), color-mix(in srgb, var(--mesa) 55%, transparent)); z-index: -1; }
+
+/* ---------- barra de menus ---------- */
+.barra-menus { display: flex; align-items: center; gap: 4px; height: 28px; padding-left: max(10px, env(safe-area-inset-left, 0px)); padding-right: max(10px, env(safe-area-inset-right, 0px));
+  background: var(--barra); backdrop-filter: blur(24px) saturate(1.6); -webkit-backdrop-filter: blur(24px) saturate(1.6); font-size: 13px; position: relative; z-index: 30; }
+.barra-menus .menu { padding: 2px 8px; border-radius: 4px; white-space: nowrap; }
+.barra-menus .menu.app { font-weight: 650; }
+.barra-menus .menu:hover { background: color-mix(in srgb, var(--texto) 10%, transparent); }
+.barra-menus .espaco { flex: 1; }
+.barra-menus .extra { display: flex; align-items: center; justify-content: center; height: 22px; min-width: 28px; padding: 0 6px; border-radius: 4px; gap: 5px; }
+.barra-menus .extra:hover, .barra-menus .extra[aria-expanded="true"] { background: color-mix(in srgb, var(--texto) 12%, transparent); }
+.barra-menus .relogio { min-width: 112px; text-align: right; }
+.item-integris { position: relative; }
+.item-integris .ponto { position: absolute; right: 3px; bottom: 3px; width: 6px; height: 6px; border-radius: 50%; background: var(--ok); box-shadow: 0 0 0 1.5px var(--barra); transition: background .3s; }
+.item-integris[data-estado="pausado"] .ponto { background: var(--aviso); }
+.item-integris[data-estado="panico"] .ponto { background: var(--erro); }
+.item-integris .giro { animation: girar 2.4s linear infinite; transform-origin: 50% 50%; }
+@keyframes girar { to { transform: rotate(360deg); } }
+
+/* ---------- área de trabalho ---------- */
+.area { position: relative; display: flex; align-items: center; justify-content: center; gap: 18px; padding: 18px; padding-left: max(18px, env(safe-area-inset-left, 0px)); padding-right: max(18px, env(safe-area-inset-right, 0px)); min-height: 0; }
+
+@media (max-width: 760px) {
+  .barra-menus .menu:not(.app) { display: none; }
+  .barra-menus .relogio { min-width: 0; }
+  .area { padding: 8px; padding-left: max(8px, env(safe-area-inset-left, 0px)); padding-right: max(8px, env(safe-area-inset-right, 0px)); align-items: stretch; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { animation-duration: .01ms !important; animation-iteration-count: 1 !important; transition-duration: .01ms !important; }
+}
+[hidden] { display: none !important; }
+img { max-width: 100%; }
+body { margin: 0; }
