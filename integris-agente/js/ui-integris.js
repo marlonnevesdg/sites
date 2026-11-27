@@ -156,7 +156,7 @@
   window.Telas.perfil = {
     intro: () => nav.perfil
       ? 'Juntas mostra as pastas deste perfil que estão em lugares diferentes como se fossem uma só. Por local separa do jeito que está em cada disco. O selo em cada item diz onde o arquivo está de verdade.'
-      : 'Cada cartão é um perfil do usuário escolhido (clique no nome para trocar). Ao entrar, você vê tudo o que é desse perfil junto, venha do HD 5TB, do HD 1TB, do Mac ou do Google Drive. É assim que aparece no Integris.',
+      : null,
     titulo: 'Perfis', icone: 'usuario', dica: 'Todos os perfis; ao entrar em um, as pastas dele aparecem juntas', nav,
     render(el) {
       if (!nav.perfil) return renderPerfis(el);
