@@ -112,6 +112,33 @@
     if (primeiro) primeiro.focus({ preventScroll: true });
   }
 
+  /* Menu de várias escolhas: fica aberto enquanto marca e desmarca. opcoes: [{valor, texto, detalhe, desativado}] */
+  function abrirMenuMulti(ancora, opcoes, marcados, aoMudar) {
+    fecharMenu();
+    const sel = new Set(marcados);
+    const m = h('div', { class: 'menu-suspenso', role: 'menu' });
+    const desenhar = () => {
+      const ativos = opcoes.filter(o => !o.desativado);
+      m.replaceChildren(
+        h('div', { style: { display: 'flex', gap: '4px', padding: '2px 4px 6px' } },
+          h('button', { class: 'btn fantasma', style: { height: '24px', fontSize: '12px', width: 'auto', display: 'inline-flex' }, onclick: () => { ativos.forEach(o => sel.add(o.valor)); desenhar(); aoMudar([...sel]); } }, 'Marcar todos'),
+          h('button', { class: 'btn fantasma', style: { height: '24px', fontSize: '12px', width: 'auto', display: 'inline-flex' }, onclick: () => { sel.clear(); desenhar(); aoMudar([]); } }, 'Nenhum')),
+        h('div', { class: 'sep' }),
+        ...opcoes.map(o => h('button', { role: 'menuitemcheckbox', 'aria-checked': String(sel.has(o.valor)), disabled: o.desativado, title: o.dica,
+          onclick: () => { sel.has(o.valor) ? sel.delete(o.valor) : sel.add(o.valor); desenhar(); aoMudar([...sel]); } },
+          h('span', { class: 'caixa-marcar' + (sel.has(o.valor) ? ' marcada' : '') }, sel.has(o.valor) ? icone('check') : null), h('span', { class: 'corta' }, o.texto), o.detalhe ? h('small', {}, o.detalhe) : h('span'))));
+    };
+    desenhar();
+    document.body.append(m);
+    const r = ancora.getBoundingClientRect();
+    m.style.minWidth = Math.max(r.width, 240) + 'px';
+    let y = r.bottom + 4;
+    if (y + m.offsetHeight > window.innerHeight - 8) y = Math.max(8, r.top - m.offsetHeight - 4);
+    m.style.left = Math.max(8, Math.min(r.left, window.innerWidth - Math.max(r.width, 240) - 8)) + 'px';
+    m.style.top = y + 'px';
+    menuAberto = m;
+  }
+
   function suspenso(opcoes, atual, aoEscolher, props) {
     const o = opcoes.find(x => x.valor === atual);
     const b = h('button', Object.assign({ class: 'suspenso', 'aria-haspopup': 'menu' }, props || {}), h('span', {}, o ? o.texto : '—'), icone('baixo'));
@@ -172,7 +199,7 @@
     const t = window.Regras.tipoDoArquivo(nome);
     return { imagem: 'imagem', video: 'video', audio: 'audio', pdf: 'documento', documento: 'documento', ai: 'camadas', psd: 'camadas', fonte: 'fonte', codigo: 'codigo', pacote: 'pacote' }[t] || 'arquivo';
   }
-  function iconeDaFonte(f) { return f.tipo === 'gdrive' ? 'nuvem' : f.tipo === 'interno' ? 'mac' : 'hd'; }
+  function iconeDaFonte(f) { return f.tipo === 'gdrive' || f.tipo === 'gapi' ? 'nuvem' : f.tipo === 'interno' ? 'mac' : 'hd'; }
 
-  window.UI = { h, icone, abrirMenu, fecharMenu, suspenso, interruptor, segmento, folha, fmtBytes, fmtHora, fmtData, fmtRelativo, fmtSegundos, iconeDoTipo, iconeDaFonte };
+  window.UI = { abrirMenuMulti, h, icone, abrirMenu, fecharMenu, suspenso, interruptor, segmento, folha, fmtBytes, fmtHora, fmtData, fmtRelativo, fmtSegundos, iconeDoTipo, iconeDaFonte };
 })();

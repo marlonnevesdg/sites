@@ -67,6 +67,7 @@
         P('Vídeos', [P('Conteúdos', [video('Ensaio louvor.mp4', 'video-flor', 1.1 * GB)])])
       ]),
       P('Liven', [
+        P('Projetos', [P('2026-08-14 Usina Solar Norte', [foto('Painéis.jpg', 1074, 6.8 * MB), A('Memorial descritivo.pdf', 8 * MB)], { capa: 'midia/previas/foto-1074.webp', cliente: 'Liven' })]),
         P('Documentos', [A('Relatório Q3.pdf', 4.2 * MB)]),
         P('Desenvolvedor', [P('tema-liven', [A('style.css', 9e3, { conteudo: '/* Theme Name: Liven Energia */' }), A('functions.php', 31e3), A('screenshot.png', 210e3), A('.htaccess', 300)])])
       ]),
@@ -74,6 +75,7 @@
       P('CameraLife', [P('Imagens', [P('Conteúdos', [foto('Clara 01.jpg', 249, 24 * MB), foto('Estrada na serra.jpg', 1036, 24 * MB)])])]),
       P('Herdade', [P('Imagens', [P('Lembranças', [foto('Lago da herdade.jpg', 1050, 7.7 * MB)])])]),
       P('Desenhos antigos', [A('rascunho.jpg', 2e6)]),
+      A('anotações soltas.txt', 3e3),
       P('#Arquivados', [A('Contrato antigo.pdf', 900e3), P('Extratos 2018', [A('extrato-01.pdf', 300e3)])])
     ]),
     P('Débora', [P('Pessoal', [P('Imagens', [P('Lembranças', [foto('Praia.jpg', 211), foto('Jardim.jpg', 177)])]), P('Documentos', [A('Receitas.docx', 400e3)])])]),
@@ -117,17 +119,37 @@
       A('.zshrc', 1e3), P('.ssh', [A('id_ed25519', 400)]),
       P('Integris', [P('Marlon', [
         P('Trabalho', [P('Documentos', [A('Horas novembro.xlsx', 90e3), A('Apresentação.pptx', 14 * MB)])]),
+        P('Liven', [P('Projetos', [P('2026-11-10 Proposta Mercado Livre', [A('Proposta.docx', 1.2 * MB), A('Simulação.xlsx', 600e3), foto('Referência obra.jpg', 1036, 4.2 * MB)], { capa: 'midia/previas/foto-1036.webp', cliente: 'Liven' })])]),
         P('Crescer na Real', [P('Documentos', [A('Roteiro episódio 12.docx', 120e3)]), P('Vídeos', [P('Conteúdos', [video('Corte episódio 12.mp4', 'video-flor', 380 * MB)])])]),
         P('Inteligência Analógica', [P('Projetos', [P('2026-11-20 Ebook', [A('Ebook.docx', 1.8 * MB), foto('Referência.jpg', 1069)], { capa: 'midia/previas/foto-1069.webp', cliente: 'Inteligência Analógica' })])])
       ])])
     ])])
   ]);
 
-  /* ---------- Google Drive ---------- */
+  /* ---------- Google Drive pelo app "Drive para computador" (pasta no Mac) ----------
+     nuvem: true = arquivo só na nuvem (modo streaming). Ler o conteúdo forçaria o download. */
+  const pastaSistema = () => P('Integris', [P('Prévias'), P('Temporários'), P('Enviados')], { sistema: true });
   const gdrive = P('Meu Drive', [
-    P('Liven', [A('Relatório Q3.pdf', 4.2 * MB, { nuvem: true }), A('Apresentação comercial.pptx', 18 * MB), foto('Usina solar.jpg', 1074, 3.2 * MB), foto('Evento Liven.jpg', 1084, 5.6 * MB, { nuvem: true })]),
-    P('ProLife', [A('Planejamento 2027.xlsx', 220e3), A('Contrato.pdf', 900e3, { nuvem: true })]),
+    pastaSistema(),
+    P('Liven', [
+      P('Projetos', [P('2026-10-02 Evento Clientes', [foto('Evento Liven.jpg', 1084, 5.6 * MB, { nuvem: true }), A('Roteiro do evento.docx', 400e3)], { capa: 'midia/previas/foto-1084.webp', cliente: 'Liven' })]),
+      P('Documentos', [A('Relatório Q3.pdf', 4.2 * MB, { nuvem: true }), A('Apresentação comercial.pptx', 18 * MB)]),
+      P('Imagens', [P('Estoque', [foto('Usina solar.jpg', 1074, 3.2 * MB)])])
+    ]),
     P('Backups', [A('painel-2026-11.zip', 340 * MB, { nuvem: true })])
+  ]);
+
+  /* ---------- Google Drive pela API (conta Google autorizada) ----------
+     Tudo está "na nuvem", mas o Google já tem miniatura pronta (previaGoogle). */
+  const gapi = P('Meu Drive', [
+    pastaSistema(),
+    P('ProLife', [
+      A('Planejamento 2027.xlsx', 220e3, { nuvem: true }),
+      A('Contrato.pdf', 900e3, { nuvem: true }),
+      foto('Evento ProLife.jpg', 1043, 4.4 * MB, { nuvem: true, previaGoogle: true }),
+      foto('Palco.jpg', 1080, 3.9 * MB, { nuvem: true, previaGoogle: true })
+    ]),
+    P('Compartilhados comigo', [A('Briefing cliente.docx', 300e3, { nuvem: true })])
   ]);
 
   const maquinas = [
@@ -144,28 +166,42 @@
       smart: { estado: 'atencao', temperatura: 44, horas: 31207, realocados: 12 }, raiz: hd1 },
     { id: 'hack', maquina: 'hackintosh', nome: 'Hackintosh', papel: 'Disco do sistema', tipo: 'interno', formato: 'APFS', capacidade: 1 * TB, usado: 0.61 * TB, conectado: true, montagem: '/',
       smart: { estado: 'ok', temperatura: 33, horas: 9120, realocados: 0 }, raiz: hackintosh },
-    { id: 'gdrive', maquina: 'hackintosh', nome: 'Google Drive', papel: 'Drive para computador', tipo: 'gdrive', conta: 'conta pessoal', modo: 'streaming', conectado: true, montagem: '~/Library/CloudStorage/GoogleDrive-…/Meu Drive', raiz: gdrive }
+    { id: 'gdrive', maquina: 'hackintosh', nome: 'Drive no Mac', papel: 'Drive para computador', tipo: 'gdrive', conta: 'conta pessoal', modo: 'streaming', conectado: true, capacidade: 2 * TB, usado: 0.93 * TB, montagem: '~/Library/CloudStorage/GoogleDrive-…/Meu Drive', raiz: gdrive },
+    { id: 'gapi', maquina: 'hackintosh', nome: 'Drive pela API', papel: 'Conta Google (API)', tipo: 'gapi', conta: 'conta pessoal', conectado: true, capacidade: 2 * TB, usado: 0.93 * TB, montagem: 'drive.google.com/Meu Drive', raiz: gapi }
   ];
 
-  /* perfil '*': pasta do usuário, cada subpasta com o nome de um perfil vira aquele perfil */
+  /* perfil '*': pasta do usuário. Cada subpasta com o nome de um dos perfis escolhidos (perfis) vira aquele perfil.
+     Herdade existe no HD 5TB mas está fora da seleção: não é lida. */
   const vinculos = [
-    { id: 'v1', fonte: 'hd5', caminho: 'Marlon', usuario: 'marlon', perfil: '*' },
-    { id: 'v2', fonte: 'hd1', caminho: 'Marlon', usuario: 'marlon', perfil: '*' },
-    { id: 'v3', fonte: 'hack', caminho: 'Users/marlon/Integris/Marlon', usuario: 'marlon', perfil: '*' },
+    { id: 'v1', fonte: 'hd5', caminho: 'Marlon', usuario: 'marlon', perfil: '*', perfis: ['pessoal', 'lifestudio', 'design', 'projeto-levitas', 'liven', 'integris', 'cameralife'] },
+    { id: 'v2', fonte: 'hd1', caminho: 'Marlon', usuario: 'marlon', perfil: '*', perfis: ['pessoal', 'cameralife', 'ativacao-integral'] },
+    { id: 'v3', fonte: 'hack', caminho: 'Users/marlon/Integris/Marlon', usuario: 'marlon', perfil: '*', perfis: ['trabalho', 'liven', 'crescer-na-real', 'inteligencia-analogica'] },
     { id: 'v4', fonte: 'gdrive', caminho: 'Liven', usuario: 'marlon', perfil: 'liven' },
-    { id: 'v5', fonte: 'gdrive', caminho: 'ProLife', usuario: 'marlon', perfil: 'prolife' },
-    { id: 'v6', fonte: 'hd5', caminho: 'Débora', usuario: 'debora', perfil: '*' },
-    { id: 'v7', fonte: 'hd5', caminho: 'Matteo', usuario: 'matteo', perfil: '*' }
+    { id: 'v5', fonte: 'gapi', caminho: 'ProLife', usuario: 'marlon', perfil: 'prolife' },
+    { id: 'v6', fonte: 'hd5', caminho: 'Débora', usuario: 'debora', perfil: '*', perfis: ['pessoal'] },
+    { id: 'v7', fonte: 'hd5', caminho: 'Matteo', usuario: 'matteo', perfil: '*', perfis: ['pessoal'] }
   ];
 
+  /* Aparelhos autorizados: nome da máquina e por onde ela acessa. */
   const aparelhos = [
-    { id: 'ap1', nome: 'Este Mac', detalhe: 'Agente · Hackintosh', atual: true, visto: 'agora' },
-    { id: 'ap2', nome: 'Chrome · Thinkpad', detalhe: 'Passkey · Windows Hello', visto: 'há 12 min' },
-    { id: 'ap3', nome: 'Edge · DELL16', detalhe: 'Passkey', visto: 'ontem' },
-    { id: 'ap4', nome: 'Chrome · PC Branco', detalhe: 'Passkey', visto: 'há 3 dias' }
+    { id: 'ap1', nome: 'Hackintosh', acesso: 'Integris Drive (app do Mac)', metodo: 'Passkey · Touch ID', visto: 'agora', agente: true },
+    { id: 'ap2', nome: 'Thinkpad', acesso: 'Chrome', metodo: 'Passkey · Windows Hello', visto: 'há 12 min' },
+    { id: 'ap3', nome: 'DELL16', acesso: 'Edge', metodo: 'Passkey', visto: 'ontem' },
+    { id: 'ap4', nome: 'PC Branco', acesso: 'Chrome', metodo: 'Passkey', visto: 'há 3 dias' }
   ];
 
-    /* Estrutura padrão dentro de cada perfil (a ordem é a que o Integris mostra). */
+    /* Tamanho real das pastas de perfil (a demonstração só tem alguns arquivos de exemplo dentro delas). */
+  function tamanho(raiz, caminho, bytes) {
+    const n = caminho.split('/').reduce((x, p) => x && x.filhos.find(f => f.nome === p), raiz);
+    if (n) n.tamanhoTotal = bytes;
+  }
+  [['Marlon/Pessoal', 820 * GB], ['Marlon/LifeStudio', 610 * GB], ['Marlon/Design', 180 * GB], ['Marlon/Projeto Levitas', 95 * GB], ['Marlon/Liven', 64 * GB],
+    ['Marlon/Integris', 3 * GB], ['Marlon/CameraLife', 420 * GB], ['Marlon/Herdade', 38 * GB], ['Débora/Pessoal', 140 * GB], ['Matteo/Pessoal', 22 * GB]].forEach(([c, b]) => tamanho(hd5, c, b));
+  [['Marlon/Pessoal', 210 * GB], ['Marlon/CameraLife', 290 * GB], ['Marlon/Ativação Integral', 75 * GB]].forEach(([c, b]) => tamanho(hd1, c, b));
+  [['Users/marlon/Integris/Marlon/Trabalho', 9 * GB], ['Users/marlon/Integris/Marlon/Liven', 4 * GB], ['Users/marlon/Integris/Marlon/Crescer na Real', 26 * GB], ['Users/marlon/Integris/Marlon/Inteligência Analógica', 2 * GB]].forEach(([c, b]) => tamanho(hackintosh, c, b));
+  tamanho(gdrive, 'Liven', 18 * GB); tamanho(gapi, 'ProLife', 6 * GB); tamanho(gdrive, 'Integris', 41 * GB); tamanho(gapi, 'Integris', 41 * GB);
+
+  /* Estrutura padrão dentro de cada perfil (a ordem é a que o Integris mostra). */
   const ESTRUTURA = ['Imagens', 'Vídeos', 'Projetos', 'Documentos', 'Design', 'Desenvolvedor', 'Áudios', 'Diário', 'Inspirações', 'Estoque', 'Lembranças', 'Conteúdos', 'Tutoriais'];
 
   window.Dados = { ESTRUTURA, usuarios, maquinas, fontesDeArquivos, vinculos, aparelhos, idPerfil, maquina: { nome: 'Hackintosh', so: 'macOS 15.1 Sequoia', ipLocal: '192.168.0.20', upload: 30 }, hash, A, P, MB, GB };

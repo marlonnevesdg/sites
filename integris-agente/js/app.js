@@ -28,6 +28,10 @@
     el.classList.toggle('sem-anim', !animar);
     el.replaceChildren();
     T[tela].render(el);
+    // texto explicativo logo abaixo do título de cada tela
+    const intro = typeof T[tela].intro === 'function' ? T[tela].intro() : T[tela].intro;
+    const cab = el.querySelector('.cabeca');
+    if (intro && cab) cab.after(h('p', { class: 'intro', style: { '--i': 0 } }, intro));
     el.scrollTop = animar ? 0 : rolagem;
     lateral();
     document.getElementById('titulo-selo').replaceChildren(T.util.seloConexao());

@@ -26,7 +26,7 @@
 .lateral .pe { margin-top: auto; padding: 10px; display: grid; gap: 4px; font-size: 12px; color: var(--texto-3); }
 
 .conteudo { overflow-y: auto; min-width: 0; padding: 22px 26px 40px; display: flex; flex-direction: column; gap: 22px; }
-.conteudo > * { animation: entrar .35s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--i, 0) * 40ms); }
+.conteudo > * { flex-shrink: 0; animation: entrar .35s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--i, 0) * 40ms); }
 .conteudo.sem-anim > * { animation: none; }
 @keyframes entrar { from { opacity: 0; transform: translateY(8px); } }
 .cabeca { display: flex; align-items: center; gap: 12px; min-height: 34px; }
@@ -43,3 +43,4 @@
   .lateral .contador { display: none; }
   .conteudo { padding: 16px 16px 90px; }
 }
+.intro { margin: -12px 0 0; max-width: 72ch; color: var(--texto-2); font-size: 13px; line-height: 1.55; text-wrap: pretty; }

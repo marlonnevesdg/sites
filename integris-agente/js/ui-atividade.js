@@ -14,6 +14,7 @@
 
   /* Tarefas em colunas fixas: tarefa | progresso | contagem | status. A barra fica sempre no mesmo lugar. */
   window.Telas.fila = {
+    intro: 'O que o app está fazendo agora no Mac: ler pastas novas, gerar as miniaturas e enviar arquivos. Roda devagar de propósito para não travar o computador, e a pasta que você abre no Integris passa na frente.',
     titulo: 'Tarefas', icone: 'fila', dica: 'O que o agente está fazendo no Mac: listar pastas, gerar prévias, enviar ao Drive',
     contador: () => S.fila.filter(t => t.estado !== 'pronto').length || '',
     render(el) {
@@ -44,6 +45,7 @@
   };
 
   window.Telas.pedidos = {
+    intro: 'Registro de tudo o que foi aberto, baixado ou salvo pelo Integris: qual arquivo, de qual aparelho e a que horas. Também mostra o que o app recusou, como pedidos fora dos perfis. Arquivos ocultos e #Arquivados nunca aparecem aqui.',
     titulo: 'Histórico', icone: 'relogio', dica: 'O que foi aberto, baixado ou salvo pelo Integris, de qual aparelho, e o que foi recusado',
     render(el) {
       el.append(h('div', { class: 'cabeca', style: { '--i': 0 } }, h('h2', {}, 'Histórico'), h('div', { class: 'espaco' }),
@@ -58,11 +60,12 @@
   };
 
   window.Telas.cache = {
-    titulo: 'Cópias temporárias', icone: 'banco', dica: 'Originais abertos de fora ficam uma cópia no servidor para abrir rápido de novo; somem sozinhas depois de alguns dias sem uso',
+    intro: 'Quando você abre um arquivo de fora de casa, o app copia o original para Meu Drive/Integris/Temporários para você conseguir ver. A cópia fica lá alguns dias para abrir rápido de novo e depois é apagada sozinha. O original continua no disco.',
+    titulo: 'Cópias temporárias', icone: 'banco', dica: 'Originais abertos de fora ficam uma cópia em Meu Drive/Integris/Temporários para abrir rápido de novo; somem sozinhas depois de alguns dias sem uso',
     contador: () => S.cache.length || '',
     render(el) {
       const total = S.cache.reduce((s, c) => s + (c.bytes || 0), 0);
-      el.append(h('div', { class: 'cabeca', style: { '--i': 0 } }, h('h2', {}, 'Cópias temporárias'), h('span', { class: 'selo sem-ponto num' }, fmtBytes(total)), h('div', { class: 'espaco' }),
+      el.append(h('div', { class: 'cabeca', style: { '--i': 0 } }, h('h2', {}, 'Cópias temporárias'), h('span', { class: 'selo sem-ponto num' }, fmtBytes(total)), h('code', { class: 'endereco', title: 'Pasta do sistema no Google Drive: só o app mexe' }, 'Meu Drive/Integris/Temporários'), h('div', { class: 'espaco' }),
         suspenso([3, 7, 14, 30].map(d => ({ valor: d, texto: d + ' dias sem uso' })), S.cacheDias, (v) => A.acoes.definir('cacheDias', v), { title: 'Depois disso a cópia é apagada' }),
         h('button', { class: 'btn l120', disabled: !S.cache.length, onclick: () => A.acoes.limparCache() }, icone('lixeira'), 'Esvaziar')));
       el.append(h('div', { class: 'lista', style: { '--i': 1 } }, S.cache.length ? S.cache.map(c => {
@@ -72,7 +75,7 @@
           h('div', { class: 'lado' }, h('span', { class: 'num', style: { fontSize: '12px', color: 'var(--texto-3)', minWidth: '64px', textAlign: 'right' } }, fmtBytes(c.bytes)),
             h('span', { class: 'selo num ' + (d <= 1 ? 'aviso' : ''), style: { minWidth: '92px' } }, d + (d === 1 ? ' dia' : ' dias')),
             h('button', { class: 'btn icone fantasma', title: 'Apagar esta cópia', 'aria-label': 'Apagar esta cópia', onclick: () => A.acoes.limparCache(c.id) }, icone('x'))));
-      }) : h('div', { class: 'vazio' }, 'Nenhuma cópia no servidor')));
+      }) : h('div', { class: 'vazio' }, 'Nenhuma cópia temporária')));
     }
   };
 })();

@@ -15,7 +15,9 @@
     const capaDev = c === 'dev' && (n.filhos || []).find(x => /^capa\.(jpe?g|png|webp)$/i.test(x.nome));
     if (c === 'oculto') return h('div', { class: 'miniatura oculto-mini' }, icone('cadeado'));
     if (c === 'pasta') return h('div', { class: 'miniatura pasta-mini' }, icone('pasta'));
-    if (n.nuvem) return h('div', { class: 'miniatura nuvem', title: 'Só na nuvem: sem prévia para não baixar o arquivo' }, icone('nuvem'));
+    const pelaApi = e.vinculo && A.fonte(e.vinculo.fonte).tipo === 'gapi';
+    if (n.nuvem && pelaApi && n.previaGoogle) return h('div', { class: 'miniatura', title: 'Miniatura do Google: nada foi baixado' }, h('img', { src: n.previa, alt: '', loading: 'lazy' }), h('div', { class: 'canto' }, h('span', { class: 'etiqueta' }, 'Google')));
+    if (n.nuvem) return h('div', { class: 'miniatura nuvem', title: pelaApi ? 'O Google não tem miniatura deste tipo' : 'Só na nuvem: sem prévia para não forçar o download pelo Drive do Mac' }, icone('nuvem'));
     const src = c === 'projeto' ? n.capa : capaDev ? capaDev.previa : n.previa;
     const m = h('div', { class: 'miniatura' }, src ? h('img', { src, alt: '', loading: 'lazy', decoding: 'async' }) : icone(iconeDoTipo(n.nome, c)));
     const canto = h('div', { class: 'canto' });
@@ -152,6 +154,9 @@
   }
 
   window.Telas.perfil = {
+    intro: () => nav.perfil
+      ? 'Juntas mostra as pastas deste perfil que estão em lugares diferentes como se fossem uma só. Por local separa do jeito que está em cada disco. O selo em cada item diz onde o arquivo está de verdade.'
+      : 'Cada cartão é um perfil. Ao entrar, você vê tudo o que é desse perfil junto, venha do HD 5TB, do HD 1TB, do Mac ou do Google Drive. É assim que aparece no Integris.',
     titulo: 'Perfis', icone: 'usuario', dica: 'Todos os perfis; ao entrar em um, as pastas dele aparecem juntas', nav,
     render(el) {
       if (!nav.perfil) return renderPerfis(el);

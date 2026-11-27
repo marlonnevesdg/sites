@@ -51,7 +51,7 @@
     const n = e.no, f = A.fonte(e.vinculo.fonte);
     const ext = R.extensao(n.nome);
     const noCache = S.cache.some(c => c.no === n);
-    const estados = [f.conectado ? 'No disco' : 'Disco desligado'];
+    const estados = [f.tipo === 'gapi' ? (f.conectado ? 'Na conta Google' : 'Conta desconectada') : f.tipo === 'gdrive' ? (n.nuvem ? 'Só na nuvem' : 'Baixado no Mac') : (f.conectado ? 'No disco' : 'Disco desligado')];
     if (noCache) estados.push('com cópia temporária');
     if (n.emEdicao) estados.push('em edição');
     m.ficha.replaceChildren(
@@ -63,7 +63,8 @@
         n.duracao ? linhaFicha('Duração', n.duracao) : null,
         linhaFicha('Modificado', fmtData(n.mod)),
         linhaFicha('Estado', estados.join(' · ')),
-        linhaFicha('Prévia', { webp: 'WebP 200 px', 'webp-animado': 'WebP animado', carrossel: 'Carrossel', pranchetas: 'Pranchetas', 'primeira-pagina': '1ª página', 'forma-de-onda': 'Forma de onda' }[R.previaPara(n.nome)] || 'Ícone'),
+        linhaFicha('Prévia', n.nuvem && f.tipo === 'gapi' && n.previaGoogle ? 'Miniatura do Google' : n.nuvem ? 'Nenhuma (só na nuvem)' : { webp: 'WebP 200 px', 'webp-animado': 'WebP animado', carrossel: 'Carrossel', pranchetas: 'Pranchetas', 'primeira-pagina': '1ª página', 'forma-de-onda': 'Forma de onda' }[R.previaPara(n.nome)] || 'Ícone'),
+        f.tipo === 'gdrive' || f.tipo === 'gapi' ? linhaFicha('Conexão', f.tipo === 'gapi' ? 'API do Google' : 'Drive para computador') : null,
         linhaFicha('Hash', h('span', { class: 'mono' }, n.hash ? n.hash.slice(0, 12) + '…' : '—'), n.hash),
         linhaFicha('Caminho', e.caminho)),
       h('div', { class: 'acoes-ficha' },
@@ -148,8 +149,9 @@
       : item.entrega === 'direto' ? ['Pedido', 'Mac na rede de casa', 'Pronto']
       : item.entrega === 'google' ? ['Pedido', 'Agente', 'HD → Google Drive', 'Pronto']
       : item.doCache ? ['Pedido', 'Cópia temporária', 'Pronto']
-      : item.entrega === 'nuvem' ? ['Pedido', 'Agente', 'Baixa do Drive', 'Servidor', 'Pronto']
-      : ['Pedido', 'Agente', 'Lendo do disco', acao === 'baixar' ? 'Enviando' : 'Enviando ao servidor', 'Pronto'];
+      : item.entrega === 'nuvem' ? ['Pedido', 'Agente', 'Drive do Mac baixa', 'Integris › Temporários', 'Pronto']
+      : item.entrega === 'api' ? ['Pedido', 'Agente', 'Baixa pela API do Google', acao === 'baixar' ? 'Enviando' : 'Integris › Temporários', 'Pronto']
+      : ['Pedido', 'Agente', 'Lendo do disco', acao === 'baixar' ? 'Enviando' : 'Integris › Temporários', 'Pronto'];
     const real = item.segundos || 0;
     m.tempo.textContent = (n.pasta ? 'ZIP' : fmtBytes(n.tamanho)) + ' · ' + (item.entrega === 'streaming' ? 'começa em ~2 s' : item.entrega === 'direto' ? 'rede local' : fmtSegundos(real) + ' a ' + window.Dados.maquina.upload + ' Mb/s');
     m.tempo.title = 'Tempo real estimado pelo upload da internet de casa';
@@ -159,7 +161,7 @@
         m.vista.replaceChildren(h('div', { class: 'espera' }, h('div', { style: { color: 'var(--ok)' } }, icone('download')), h('strong', { style: { color: '#fff', fontSize: '15px' } }, n.pasta ? n.nome + '.zip pronto' : 'Download pronto'),
           opts.editar ? h('span', {}, 'Marcado em edição · ao subir de volta vira nova versão') : null));
       } else if (acao === 'google') {
-        m.vista.replaceChildren(h('div', { class: 'espera' }, h('div', { style: { color: 'var(--ok)' } }, icone('nuvem')), h('strong', { style: { color: '#fff', fontSize: '15px' } }, 'Aberto no ' + OFFICE[R.extensao(n.nome)]), h('span', {}, 'O servidor do Integris não guardou nada')));
+        m.vista.replaceChildren(h('div', { class: 'espera' }, h('div', { style: { color: 'var(--ok)' } }, icone('nuvem')), h('strong', { style: { color: '#fff', fontSize: '15px' } }, 'Aberto no ' + OFFICE[R.extensao(n.nome)]), h('span', {}, 'Cópia em Meu Drive › Integris › Enviados')));
       } else conteudo(m, e, item);
       if (!n.pasta) montarFicha(m, e, item); else m.ficha.replaceChildren(h('h5', {}, n.nome), h('span', { class: 'etiqueta dev' }, 'DEV'));
     });

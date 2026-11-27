@@ -6,12 +6,24 @@
   const BLOQUEADAS_MAC = ['System', 'Library', 'Applications', 'private', 'usr', 'bin', 'sbin', 'Volumes'];
 
   function opcoesUsuarios() { return S.usuarios.map(u => ({ valor: u.id, texto: u.nome, icone: 'usuario', detalhe: u.perfis.length + (u.perfis.length > 1 ? ' perfis' : ' perfil') })); }
-  function opcoesPerfis(uId) {
-    const u = S.usuarios.find(u => u.id === uId);
-    return [{ valor: '*', texto: 'Todos os perfis', detalhe: 'subpastas', dica: 'Pasta do usuário: cada subpasta com o nome de um perfil vira aquele perfil' }, 'sep', ...u.perfis.map(p => ({ valor: p.id, texto: p.nome }))];
+  function opcoesPerfis(uId) { const u = S.usuarios.find(u => u.id === uId); return u.perfis.map(p => ({ valor: p.id, texto: p.nome })); }
+  /* Perfis que têm subpasta nesta pasta do usuário (só esses podem ser marcados). */
+  function perfisComSubpasta(fonteId, caminho, uId) {
+    const u = S.usuarios.find(x => x.id === uId);
+    const raiz = A.no(A.fonte(fonteId).raiz, caminho);
+    const r = R.separarPorPerfil(raiz && raiz.filhos, u.perfis.map(p => p.nome));
+    return r.perfis.map(x => u.perfis.find(p => p.nome === x.perfil).id);
   }
-  const textoPerfil = (v) => v.perfil === '*' ? 'Todos os perfis' : A.nomePerfil(v.usuario, v.perfil);
-  function local(v) { const f = A.fonte(v.fonte); return f.nome + (v.caminho ? ' › ' + v.caminho.split('/').slice(-2).join(' › ') : ''); }
+  function textoSelecao(uId, ids) {
+    if (!ids.length) return 'Nenhum perfil';
+    if (ids.length === 1) return A.nomePerfil(uId, ids[0]);
+    return ids.length + ' perfis';
+  }
+  function menuPerfis(botao, fonteId, caminho, uId, marcados, aoMudar) {
+    const u = S.usuarios.find(x => x.id === uId);
+    const tem = new Set(perfisComSubpasta(fonteId, caminho, uId));
+    window.UI.abrirMenuMulti(botao, u.perfis.map(p => ({ valor: p.id, texto: p.nome, desativado: !tem.has(p.id), detalhe: tem.has(p.id) ? '' : 'sem pasta aqui', dica: tem.has(p.id) ? '' : 'Não existe subpasta ' + p.nome + ' neste local' })), marcados, aoMudar);
+  }
 
   function linhaVinculo(v) {
     const f = A.fonte(v.fonte);
@@ -19,21 +31,38 @@
     const pp = A.perfisDaPasta(v);
     const estado = !f.conectado ? h('span', { class: 'selo', title: 'Catálogo e prévias seguem online' }, 'Desligado')
       : v.estado === 'indexando' ? h('span', { class: 'selo acento' }, 'Indexando') : h('span', { class: 'selo ok' }, 'Online');
-    const perfil = h('button', { class: 'suspenso', style: { minWidth: '160px', width: '160px' }, 'aria-haspopup': 'menu', title: 'Perfil desta pasta' }, h('span', {}, textoPerfil(v)), icone('baixo'));
-    perfil.addEventListener('click', () => window.UI.abrirMenu(perfil, opcoesPerfis(v.usuario), (val) => A.acoes.mudarPerfil(v.id, v.usuario, val), v.perfil));
+    const usoEspaco = espaco(f, A.ocupaIntegris(v));
+    const abrir = h('button', { class: 'btn l120', title: (f.tipo === 'gapi' ? 'Abre no navegador: ' : 'Abre no Finder: ') + A.raizAbsoluta(v), disabled: !f.conectado,
+      onclick: () => { window.App.aviso((f.tipo === 'gapi' ? 'Abrindo no navegador: ' : 'Abrindo no Finder: ') + A.raizAbsoluta(v)); } }, icone(f.tipo === 'gapi' ? 'globo' : 'pasta'), 'Abrir');
     const linha = h('div', { class: 'linha' },
       h('div', { class: 'ic-caixa ' + (f.conectado ? 'acento' : '') }, icone(iconeDaFonte(f))),
-      h('div', { class: 'principal' }, h('strong', { title: A.raizAbsoluta(v) }, local(v)),
+      h('div', { class: 'principal' }, h('strong', { title: A.raizAbsoluta(v) + (f.uuid ? ' · reconhecido pelo UUID ' + f.uuid : '') }, f.nome, h('code', { class: 'endereco' }, A.raizAbsoluta(v)), f.enderecoAjustado ? h('span', { class: 'etiqueta projeto', style: { marginLeft: '6px' }, title: 'O HD voltou em outro endereço e foi achado pelo UUID' }, 'Endereço ajustado') : null),
         h('span', { title: r.ocultos + ' ocultos e ' + r.ignorados + ' pastas ignoradas ficam só no Mac' },
-          r.itens + ' itens · ' + r.previas + ' prévias (' + fmtBytes(r.bytesPrevias) + ')' + (r.ocultos ? ' · ' + r.ocultos + ' ocultos ficam no Mac' : '') + (r.arquivados ? ' · ' + r.arquivados + ' #Arquivados bloqueados' : ''))),
-      h('div', { class: 'lado' }, estado, perfil,
+          (f.tipo === 'gapi' ? 'API do Google · ' : f.tipo === 'gdrive' ? 'Drive para computador · ' + f.modo + ' · ' : '') +
+          r.itens + ' itens · ' + r.previas + ' prévias (' + fmtBytes(r.bytesPrevias) + ')' + (r.previasGoogle ? ' · ' + r.previasGoogle + ' do Google' : '') + (f.tipo === 'gdrive' && r.nuvem ? ' · ' + r.nuvem + ' só na nuvem sem prévia' : '') + (r.ocultos ? ' · ' + r.ocultos + ' ocultos ficam no Mac' : '') + (r.arquivados ? ' · ' + r.arquivados + ' #Arquivados bloqueados' : ''))),
+      h('div', { class: 'lado' }, usoEspaco, estado, abrir,
         h('button', { class: 'btn icone fantasma', title: 'Tirar do Integris (nada é apagado do disco)', 'aria-label': 'Tirar do Integris', onclick: () => confirmarTirar(v) }, icone('x'))));
-    if (v.perfil !== '*') return linha;
     const u = S.usuarios.find(x => x.id === v.usuario);
+    if (v.perfil !== '*') return h('div', { style: { borderTop: '1px solid var(--linha)' } }, Object.assign(linha, { style: 'border-top:0' }),
+      h('div', { class: 'locais', style: { padding: '0 14px 12px 52px' } }, h('span', { class: 'origem', title: 'A própria pasta é o perfil ' + A.nomePerfil(v.usuario, v.perfil) }, icone('pasta'), A.nomePerfil(v.usuario, v.perfil))));
+    const nomeP = (id) => u.perfis.find(p => p.id === id).nome;
+    const alternar = (id) => { const s = new Set(v.perfis || []); s.has(id) ? s.delete(id) : s.add(id); A.acoes.definirPerfis(v.id, [...s]); };
     return h('div', { style: { borderTop: '1px solid var(--linha)' } }, Object.assign(linha, { style: 'border-top:0' }),
       h('div', { class: 'locais', style: { padding: '0 14px 12px 52px' } },
-        pp.perfis.map(id => h('span', { class: 'origem', title: 'Subpasta ' + u.perfis.find(p => p.id === id).nome + ' → perfil ' + u.perfis.find(p => p.id === id).nome }, icone('pasta'), u.perfis.find(p => p.id === id).nome)),
-        pp.semPerfil.map(n => h('span', { class: 'origem off', title: 'Não existe perfil com esse nome: esta subpasta não sobe' }, icone('x'), n))));
+        pp.perfis.map(id => h('button', { class: 'origem', title: 'Perfil ' + nomeP(id) + ' · clique para deixar de fora', onclick: () => alternar(id) }, icone('pasta'), nomeP(id))),
+        pp.fora.map(id => h('button', { class: 'origem off', title: 'Fora da seleção: não é lido · clique para incluir', onclick: () => alternar(id) }, icone('x'), nomeP(id))),
+        pp.semPerfil.map(n => h('span', { class: 'origem off', title: 'Nenhum perfil com esse nome: esta pasta não é lida' }, icone('x'), n)),
+        pp.soltos.map(n => h('span', { class: 'origem off', title: 'Arquivo solto fora de um perfil: não é lido' }, icone('x'), n))));
+  }
+
+  /* Barra de espaço do local: o que é do Integris, o resto ocupado e o livre. */
+  function espaco(f, integris) {
+    if (!f.capacidade) return h('span', { style: { width: '190px' } });
+    const pI = Math.min(1, integris / f.capacidade), pU = Math.min(1, f.usado / f.capacidade);
+    const livre = f.capacidade - f.usado;
+    return h('div', { class: 'uso-espaco', title: 'Integris ' + fmtBytes(integris) + ' · ocupado ' + fmtBytes(f.usado) + ' · livre ' + fmtBytes(livre) + ' · total ' + fmtBytes(f.capacidade) },
+      h('div', { class: 'barra-uso' }, h('i', { class: 'integris', style: { width: (pI * 100).toFixed(2) + '%' } }), h('i', { class: 'outros', style: { width: (Math.max(0, pU - pI) * 100).toFixed(2) + '%' } })),
+      h('div', { class: 'legenda-uso num' }, h('span', {}, h('b', {}, fmtBytes(integris)), ' Integris'), h('span', {}, fmtBytes(f.usado) + ' de ' + fmtBytes(f.capacidade))));
   }
 
   function confirmarTirar(v) {
@@ -46,7 +75,7 @@
 
   /* Seletor de pasta: navega pelos discos, escolhe a pasta, o usuário e o perfil. */
   function escolher(fonteInicial) {
-    const st = { fonte: fonteInicial || 'hack', caminho: '', abertos: new Set(['', 'Users', 'Users/marlon']), usuario: 'marlon', perfil: '*' };
+    const st = { fonte: fonteInicial || 'hack', caminho: '', abertos: new Set(['', 'Users', 'Users/marlon']), usuario: 'marlon', modo: 'usuario', perfil: 'pessoal', perfis: null };
     folha(fechar => {
       const caixa = h('div', { style: { display: 'grid', gap: '14px' } });
       const desenhar = () => {
@@ -62,31 +91,40 @@
             const sistema = st.fonte === 'hack' && nivel === 0 && BLOQUEADAS_MAC.includes(filho.nome);
             const jaEsta = ligados.includes(c);
             const dentro = ligados.some(l => l && (c.startsWith(l + '/') || l.startsWith(c + '/')));
-            const bloqueio = R.ehArquivado(filho.nome) ? '#Arquivados: bloqueado' : oculto ? 'Oculto: nunca sai do Mac' : sistema ? 'Pasta do sistema' : jaEsta ? 'Já está no Integris' : dentro ? 'Já tem pasta escolhida dentro ou acima' : null;
+            const bloqueio = filho.sistema ? 'Pasta do sistema Integris: só o app mexe' : R.ehArquivado(filho.nome) ? '#Arquivados: bloqueado' : oculto ? 'Oculto: nunca sai do Mac' : sistema ? 'Pasta do sistema' : jaEsta ? 'Já está no Integris' : dentro ? 'Já tem pasta escolhida dentro ou acima' : null;
             const temFilhos = (filho.filhos || []).some(x => x.pasta) && !R.lerPacoteDev(filho.filhos);
             const aberto = st.abertos.has(c);
             linhas.push(h('button', { role: 'treeitem', 'aria-selected': String(st.caminho === c), class: bloqueio ? 'bloqueado' : '', title: bloqueio || c,
               style: { paddingLeft: (6 + nivel * 16) + 'px' },
-              onclick: () => { if (temFilhos) { aberto ? st.abertos.delete(c) : st.abertos.add(c); } if (!bloqueio) st.caminho = c; desenhar(); } },
-              temFilhos ? icone('direita', 'seta' + (aberto ? ' aberta' : '')) : h('span'), icone(oculto ? 'cadeado' : jaEsta ? 'check' : 'pasta'), h('span', { class: 'corta' }, filho.nome),
+              onclick: () => { if (temFilhos) { aberto ? st.abertos.delete(c) : st.abertos.add(c); } if (!bloqueio) { st.caminho = c; st.perfis = null; } desenhar(); } },
+              temFilhos ? icone('direita', 'seta' + (aberto ? ' aberta' : '')) : h('span'), icone(oculto || filho.sistema ? 'cadeado' : jaEsta ? 'check' : 'pasta'), h('span', { class: 'corta' }, filho.nome),
               bloqueio ? icone(jaEsta ? 'check' : 'cadeado') : h('span')));
-            if (temFilhos && aberto && !oculto) andar(filho, c, nivel + 1);
+            if (temFilhos && aberto && !oculto && !filho.sistema) andar(filho, c, nivel + 1);
           }
         })(f.raiz, '', 0);
 
         caixa.append(
           h('h4', {}, icone('pasta'), 'Escolher pasta'),
           h('div', { class: 'campo' }, h('label', {}, 'Disco'),
-            suspenso(S.fontes.map(x => ({ valor: x.id, texto: x.nome, icone: iconeDaFonte(x), detalhe: x.conectado ? '' : 'desligado', desativado: !x.conectado })), st.fonte,
+            suspenso(S.fontes.map(x => ({ valor: x.id, texto: x.nome, icone: iconeDaFonte(x), detalhe: !x.conectado ? 'desligado' : x.tipo === 'gapi' ? 'API do Google' : x.tipo === 'gdrive' ? 'pasta no Mac' : '', desativado: !x.conectado })), st.fonte,
               (val) => { st.fonte = val; st.caminho = ''; st.abertos = new Set(['']); desenhar(); }, { style: { width: '100%' } })),
           h('div', { class: 'arvore', role: 'tree', 'aria-label': 'Pastas do disco' }, linhas.length ? linhas : h('div', { class: 'vazio' }, 'Sem pastas')),
+          window.UI.segmento([{ valor: 'usuario', texto: 'Pasta do usuário', dica: 'Cada subpasta com nome de perfil vira o perfil; você escolhe quais' }, { valor: 'perfil', texto: 'Pasta de um perfil', dica: 'A própria pasta é um perfil' }], st.modo, (v) => { st.modo = v; desenhar(); }, 'Tipo de pasta'),
           h('div', { style: { display: 'grid', gridTemplateColumns: '1fr 1fr', gap: '10px' } },
-            h('div', { class: 'campo' }, h('label', {}, 'Usuário'), suspenso(opcoesUsuarios(), st.usuario, (val) => { st.usuario = val; st.perfil = '*'; desenhar(); }, { style: { width: '100%', minWidth: 0 } })),
-            h('div', { class: 'campo' }, h('label', {}, 'Perfil'), suspenso(opcoesPerfis(st.usuario), st.perfil, (val) => { st.perfil = val; desenhar(); }, { style: { width: '100%', minWidth: 0 } }))),
+            h('div', { class: 'campo' }, h('label', {}, 'Usuário'), suspenso(opcoesUsuarios(), st.usuario, (val) => { st.usuario = val; st.perfil = S.usuarios.find(u => u.id === val).perfis[0].id; st.perfis = null; desenhar(); }, { style: { width: '100%', minWidth: 0 } })),
+            st.modo === 'perfil'
+              ? h('div', { class: 'campo' }, h('label', {}, 'Perfil'), suspenso(opcoesPerfis(st.usuario), st.perfil, (val) => { st.perfil = val; desenhar(); }, { style: { width: '100%', minWidth: 0 } }))
+              : h('div', { class: 'campo' }, h('label', {}, 'Perfis'), (() => {
+                  const tem = st.caminho ? perfisComSubpasta(st.fonte, st.caminho, st.usuario) : [];
+                  if (st.perfis === null || st.perfis.some(p => !tem.includes(p))) st.perfis = (st.perfis || tem).filter(p => tem.includes(p));
+                  const b = h('button', { class: 'suspenso', style: { width: '100%', minWidth: 0 }, disabled: !tem.length, title: tem.length ? '' : 'Escolha uma pasta que tenha subpastas com nome de perfil' }, h('span', {}, tem.length ? textoSelecao(st.usuario, st.perfis) : 'Nenhuma subpasta de perfil'), icone('baixo'));
+                  b.addEventListener('click', () => menuPerfis(b, st.fonte, st.caminho, st.usuario, st.perfis, (ids) => { st.perfis = ids; b.firstChild.textContent = textoSelecao(st.usuario, ids); }));
+                  return b;
+                })())),
           h('div', { class: 'mono corta', style: { color: 'var(--texto-3)', fontSize: '12px', minHeight: '18px' }, title: 'Caminho escolhido' }, st.caminho ? (f.tipo === 'interno' ? '/' : f.montagem + '/') + st.caminho : '—'),
           h('div', { class: 'acoes' },
             h('button', { class: 'btn l120', onclick: fechar }, 'Cancelar'),
-            h('button', { class: 'btn primario l120', disabled: !st.caminho, onclick: () => { fechar(); A.acoes.adicionarVinculo(st.fonte, st.caminho, st.usuario, st.perfil); } }, icone('disquete'), 'Salvar'))
+            h('button', { class: 'btn primario l120', disabled: !st.caminho || (st.modo === 'usuario' && !(st.perfis || []).length), onclick: () => { fechar(); st.modo === 'usuario' ? A.acoes.adicionarVinculo(st.fonte, st.caminho, st.usuario, '*', st.perfis) : A.acoes.adicionarVinculo(st.fonte, st.caminho, st.usuario, st.perfil); } }, icone('disquete'), 'Salvar'))
         );
         caixa.querySelector('.arvore').scrollTop = rolagem;
       };
@@ -95,13 +133,66 @@
     });
   }
 
+  /* Como o Google Drive está conectado: as duas formas, cada uma age de um jeito. */
+  const COMPARACAO = [
+    ['Como lista', 'Lê a pasta do Drive no Mac, como um HD', 'Pergunta direto ao Google'],
+    ['Prévias', 'Só de arquivos já baixados no Mac. Os que estão só na nuvem ficam sem prévia para não forçar o download', 'Usa as miniaturas que o Google já tem, sem baixar nada'],
+    ['Mudanças', 'FSEvents, igual aos HDs', 'Lista de mudanças da API, verificada de tempos em tempos'],
+    ['Abrir original', 'O Drive do Mac baixa e o agente envia', 'O agente baixa pela API e envia'],
+    ['Enviar ao Drive', 'Copia para a pasta do Drive e o app do Google sobe', 'Sobe direto pela API'],
+    ['Alcance', 'Só o que aparece na pasta do Drive no Mac', 'Meu Drive e Compartilhados comigo'],
+    ['Precisa', 'App Google Drive instalado no Mac', 'Autorizar a conta uma vez (login do Google)'],
+    ['Chave', 'Nenhuma: usa o login do app do Google', 'Token guardado no Keychain do Mac'],
+    ['Mac ligado', 'Sim', 'Sim (o agente é quem fala com o Google)'],
+    ['Pasta Integris', 'Grava na pasta do Drive no Mac', 'Grava direto pela API (preferida quando as duas estão ligadas)']
+  ];
+  function comoFunciona() {
+    folha(fechar => h('div', { style: { display: 'grid', gap: '14px' } },
+      h('h4', {}, icone('nuvem'), 'Google Drive: duas formas de conectar'),
+      h('div', { style: { fontSize: '12.5px', color: 'var(--texto-2)' } }, 'Nas duas, a pasta ', h('code', { class: 'endereco', style: { marginLeft: 0 } }, 'Meu Drive/Integris'), ' é do sistema: prévias, cópias temporárias e enviados ficam nela, e só o app mexe.'),
+      h('div', { style: { overflowX: 'auto' } }, h('table', { class: 'comparacao' },
+        h('thead', {}, h('tr', {}, h('th'), h('th', {}, 'Drive para computador'), h('th', {}, 'Conta Google (API)'))),
+        h('tbody', {}, COMPARACAO.map(([a, b, c]) => h('tr', {}, h('th', {}, a), h('td', {}, b), h('td', {}, c)))))),
+      h('div', { class: 'acoes' }, h('button', { class: 'btn primario l120', onclick: fechar }, 'Fechar'))), true);
+  }
+  function linhaSistema(fMac, fApi) {
+    const previas = S.vinculos.reduce((s, v) => s + A.resumo(v).bytesPrevias, 0);
+    const temp = S.cache.reduce((s, c) => s + (c.bytes || 0), 0);
+    const via = fApi.conectado ? 'pela API' : fMac.conectado ? 'pelo Drive no Mac' : null;
+    return h('div', { class: 'linha' },
+      h('div', { class: 'ic-caixa ' + (via ? 'ok' : 'erro') }, icone('cadeado')),
+      h('div', { class: 'principal' }, h('strong', {}, 'Pasta do sistema', h('code', { class: 'endereco' }, 'Meu Drive/Integris')),
+        h('span', { title: 'Prévias, cópias temporárias e enviados ao Drive ficam aqui. Não mexa nesta pasta.' }, 'Prévias ' + fmtBytes(previas) + ' · Temporários ' + fmtBytes(temp) + ' · Enviados ' + S.drive.length + (via ? ' · grava ' + via : ''))),
+      h('div', { class: 'lado' }, h('span', { class: 'selo ' + (via ? 'ok' : 'erro'), style: { minWidth: '104px' }, title: via ? 'Só o app mexe nesta pasta' : 'Conecte o Drive no Mac ou a API' }, via ? 'Só o app' : 'Sem conexão'), h('span', { style: { width: '120px' } })));
+  }
+  function blocoGoogle() {
+    const linha = (f, nome, sub) => {
+      const n = S.vinculos.filter(v => v.fonte === f.id).length;
+      return h('div', { class: 'linha' },
+        h('div', { class: 'ic-caixa ' + (f.conectado ? 'acento' : '') }, icone(f.tipo === 'gapi' ? 'link' : 'mac')),
+        h('div', { class: 'principal' }, h('strong', {}, nome), h('span', { title: f.montagem }, sub + ' · ' + n + (n === 1 ? ' pasta escolhida' : ' pastas escolhidas'))),
+        h('div', { class: 'lado' },
+          f.conectado ? h('span', { class: 'selo ok', style: { minWidth: '104px' } }, f.tipo === 'gapi' ? 'Autorizada' : 'No Mac') : h('span', { class: 'selo', style: { minWidth: '104px' } }, 'Desligado'),
+          h('button', { class: 'btn l120', onclick: () => A.acoes.alternarGoogle(f.id) }, f.conectado ? 'Desconectar' : 'Conectar')));
+    };
+    const fMac = A.fonte('gdrive'), fApi = A.fonte('gapi');
+    return h('section', { class: 'secao' },
+      h('h3', {}, icone('nuvem'), 'Google Drive', h('span', { style: { flex: 1 } }), h('button', { class: 'btn fantasma', style: { height: '24px', textTransform: 'none', letterSpacing: 0, fontSize: '12px' }, onclick: comoFunciona }, 'Como funciona')),
+      h('div', { class: 'lista' },
+        linha(fMac, 'Drive para computador', 'Pasta do Drive no Mac · modo ' + fMac.modo + ' · sem prévia do que está só na nuvem'),
+        linha(fApi, 'Conta Google (API)', 'Direto na conta · miniaturas do Google · não baixa para ver'),
+        linhaSistema(fMac, fApi)));
+  }
+
   window.Telas.locais = {
+    intro: 'As pastas que o app coloca no Integris. Em cada local você escolhe a pasta do usuário, e só as subpastas com nome de perfil marcado são lidas; o que está riscado fica de fora (clique para incluir ou tirar). Nada é apagado nem movido nos discos.',
     titulo: 'Locais', icone: 'pasta', dica: 'As pastas escolhidas em cada lugar (HDs, Mac, Google Drive) e de qual usuário e perfil elas são', escolher,
     contador: () => S.vinculos.length,
     render(el) {
       el.append(h('div', { class: 'cabeca', style: { '--i': 0 } }, h('h2', {}, 'Locais'), h('div', { class: 'espaco' }),
         h('button', { class: 'btn primario l150', onclick: () => escolher() }, icone('mais'), 'Escolher pasta')));
       let i = 1;
+      const g = blocoGoogle(); g.style.setProperty('--i', i++);
       for (const u of S.usuarios) {
         const dele = S.vinculos.filter(v => v.usuario === u.id);
         if (!dele.length) continue;
@@ -111,6 +202,7 @@
             '· ' + dele.length + (dele.length > 1 ? ' pastas · ' : ' pasta · ') + comPasta.size + ' de ' + u.perfis.length + (u.perfis.length > 1 ? ' perfis' : ' perfil'))),
           h('div', { class: 'lista' }, dele.map(linhaVinculo))));
       }
+      el.append(g);
     }
   };
 })();

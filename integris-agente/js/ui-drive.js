@@ -14,6 +14,7 @@
   }
 
   window.Telas.drive = {
+    intro: 'Arquivos e projetos que você mandou para o Google Drive para outras pessoas verem ou ajustarem. Eles ficam em Meu Drive/Integris/Enviados, ligados ao original. Quando alguém muda algo lá, aparece aqui e você decide se aplica a mudança no seu disco.',
     titulo: 'Enviados ao Drive', icone: 'nuvem', dica: 'Arquivos e projetos mandados ao seu Google Drive para outras pessoas verem; quando alguém altera lá, você escolhe aplicar no PC',
     contador: () => S.drive.filter(d => d.estado === 'alterado').length || '',
     render(el) {

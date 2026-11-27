@@ -46,6 +46,16 @@
       ['dentro de #Arquivados pela internet é recusado', () => ped('#Arquivados/Contrato antigo.pdf').motivo === 'arquivado'],
       ['#Arquivados em casa com senha continua recusado', () => ped('Documentos/#Arquivados/extrato.pdf', { origem: 'lan', senhaOk: true }).motivo === 'arquivado'],
       ['pedido em #Arquivados não entra no histórico', () => ped('#Arquivados/foto.jpg').registrar === false],
+      ['subpasta com nome de perfil vira o perfil', () => R.separarPorPerfil([{ nome: 'Pessoal', pasta: true }, { nome: 'Liven', pasta: true }], ['Pessoal', 'Liven', 'ProLife']).perfis.length === 2],
+      ['perfil reconhecido sem acento e maiúscula', () => R.separarPorPerfil([{ nome: 'ativacao integral', pasta: true }], ['Ativação Integral']).perfis[0].perfil === 'Ativação Integral'],
+      ['pasta solta sem perfil não é lida', () => { const r = R.separarPorPerfil([{ nome: 'Desenhos antigos', pasta: true }], ['Pessoal']); return r.perfis.length === 0 && r.soltos[0].nome === 'Desenhos antigos'; }],
+      ['arquivo solto na pasta do usuário não é lido', () => R.separarPorPerfil([{ nome: 'anotações.txt' }], ['Pessoal']).soltos[0].pasta === false],
+      ['perfil fora da seleção não é lido', () => { const r = R.separarPorPerfil([{ nome: 'Pessoal', pasta: true }, { nome: 'Herdade', pasta: true }], ['Pessoal', 'Herdade'], ['Pessoal']); return r.perfis.length === 1 && r.fora[0].perfil === 'Herdade'; }],
+      ['oculto e #Arquivados nem aparecem como soltos', () => R.separarPorPerfil([{ nome: '.DS_Store' }, { nome: '#Arquivados', pasta: true }], ['Pessoal']).soltos.length === 0],
+      ['pasta Integris do Drive é do sistema', () => R.ehPastaDoSistema('Meu Drive/Integris/Prévias') && R.ehPastaDoSistema('Integris')],
+      ['pasta Integris dentro de outra pasta não é do sistema', () => !R.ehPastaDoSistema('Meu Drive/Liven/Integris')],
+      ['HD encontrado pelo UUID em outro endereço', () => R.acharVolume([{ uuid: 'A3F2C1D8-4B7E', montagem: '/Volumes/HD 5TB 1', nome: 'HD 5TB' }], 'a3f2c1d8-4b7e') === '/Volumes/HD 5TB 1'],
+      ['outro HD com o mesmo nome não é confundido', () => R.acharVolume([{ uuid: '99999999-0000', montagem: '/Volumes/HD 5TB', nome: 'HD 5TB' }], 'A3F2C1D8-4B7E') === null],
       ['pânico recusa tudo', () => ped('Imagens/IMG_1.jpg', { ctx: { panico: true } }).motivo === 'panico']
     ];
   }

@@ -1,6 +1,6 @@
 # Integris Drive (prévia web)
 
-Prévia, no navegador, do **Integris Drive**, o app de macOS que coloca no Integris as pastas escolhidas do Mac, dos HDs externos e do Google Drive. Simula a mesa do macOS: o ícone na barra de menus, a janela do app e o Explorer de quem abre o arquivo de fora. O painel **Simulador** à direita dispara eventos e pedidos de teste. Ele não existe no app de verdade.
+Prévia, no navegador, do **Integris Drive**, o app de macOS que coloca no Integris as pastas escolhidas do Mac, dos HDs externos e do Google Drive. Simula a mesa do macOS: o ícone na barra de menus, a janela do app e o Explorer de quem abre o arquivo de fora. O painel **Simulador** à direita dispara eventos e pedidos de teste, incluindo um **Simular um dia** de 30 segundos que passa por tudo (fotos novas, acessos de fora, vídeo, oculto recusado, projeto no Drive e de volta, cópias vencendo). Ele não existe no app de verdade.
 
 **Como abrir:** sirva a pasta (`python3 -m http.server`) e abra `index.html`. Para ir direto a uma tela, use `#perfil` (inicial), `#locais`, `#drive` etc.
 
@@ -26,7 +26,12 @@ Fotos e vídeos de exemplo vieram da internet: fotos do Picsum (picsum.photos), 
 - **Máquinas:** Hackintosh (com o agente: HD 5TB, HD 1TB, disco do sistema e Google Drive), PC Branco, Thinkpad e DELL16 (aparecem como "sem agente" até ele ser instalado nelas).
 - **Juntas ou por local.** Um perfil pode ter pastas em lugares diferentes. Por padrão o Integris mostra tudo junto (em Imagens aparece o que está no HD de 5 TB e no de 1 TB, cada item com um selo do local). "Por local" mostra cada pasta como ela está no disco. Arquivos iguais (mesmo hash) em dois locais aparecem como duplicados.
 - **HD desligado:** o catálogo e as prévias continuam online. Só o original fica indisponível.
-- **Google Drive em streaming:** cataloga só os metadados e não gera prévia do que está só na nuvem, para não baixar o arquivo.
+- **Perfis escolhidos por local:** na pasta do usuário você marca quais perfis entram (clicando nas etiquetas). Subpasta de perfil não marcada, pasta sem nome de perfil e arquivo solto aparecem riscados e não são lidos.
+- **Espaço:** cada local mostra o total, o ocupado e quanto disso é do Integris, e tem o botão Abrir (Finder, ou navegador no caso da API).
+- **HD reconhecido pelo UUID:** se o endereço mudar (por exemplo, `/Volumes/HD 5TB 1`), o app acha o mesmo HD e ajusta. Outro HD com o mesmo nome é ignorado. No Mac não existe letra de unidade; o equivalente ao `H:\` é `/Volumes/<nome do HD>/`.
+- **Google Drive, duas formas:** *Drive para computador* (pasta no Mac: só gera prévia do que já está baixado, para não forçar o download) e *Conta Google pela API* (usa as miniaturas do Google, alcança "Compartilhados comigo", token no Keychain). A tela "Como funciona" compara as duas.
+- **Pasta do sistema `Meu Drive/Integris`:** guarda Prévias, Temporários e Enviados. Nunca é listada nem escolhida como local, e só o app mexe nela.
+- **Upload de casa:** medido automaticamente a cada 6 horas (e no botão "Medir agora"); é usado para estimar o tempo de abrir de fora.
 - **Abrir:** foto e documento vão ao cache do servidor (apagado depois de X dias sem uso). Vídeo vai em streaming HLS. Em casa, vem direto do Mac. O tempo exibido é calculado pelo upload de casa (30 Mb/s na demonstração).
 - **Editar:** PSD, AI, Excel, Word e similares não abrem dentro do Integris. O botão Editar pergunta onde: Google Docs/Planilhas/Apresentações (para arquivos de escritório) ou Baixar. O arquivo fica "em edição" e, ao voltar, vira nova versão, com a anterior guardada.
 - **Enviar ao Google Drive:** o agente manda o arquivo, ou a pasta de um projeto, direto do disco para o seu Drive. O servidor não participa. A cópia fica ligada ao original: quando alguém altera no Drive, aparece "Alterado no Drive" com o que mudou, e você escolhe **Aplicar no PC** (grava no disco e guarda a versão anterior) ou **Manter o do PC**. Editar no Google Docs usa esse mesmo caminho.

@@ -121,3 +121,26 @@
   .tabela-tarefas .num-col { grid-column: 3; text-align: left; }
   .tabela-tarefas .status-col { grid-column: 3; grid-row: 1; }
 }
+
+/* tabela de comparação (Google Drive) */
+.comparacao { width: 100%; border-collapse: collapse; font-size: 12.5px; min-width: 520px; }
+.comparacao th, .comparacao td { text-align: left; vertical-align: top; padding: 8px 10px; border-top: 1px solid var(--linha); }
+.comparacao thead th { border-top: 0; font-size: 11px; font-weight: 650; color: var(--texto-3); text-transform: uppercase; letter-spacing: .06em; }
+.comparacao tbody th { font-weight: 600; color: var(--texto-2); white-space: nowrap; width: 110px; }
+.endereco { font-family: var(--mono); font-size: 11.5px; font-weight: 500; color: var(--texto-2); background: var(--superficie-2); padding: 1px 6px; border-radius: 4px; margin-left: 8px; }
+.caixa-marcar { width: 16px; height: 16px; border-radius: 4px; border: 1.5px solid var(--linha-forte); display: grid; place-items: center; background: var(--superficie); }
+.caixa-marcar.marcada { background: var(--acento); border-color: var(--acento); color: var(--acento-texto); }
+.caixa-marcar svg.ic { width: 12px; height: 12px; stroke-width: 3; }
+.menu-suspenso button:hover .caixa-marcar { border-color: var(--acento-texto); }
+button.origem { cursor: pointer; }
+button.origem:hover { outline: 1px solid var(--acento); }
+
+/* espaço do local: Integris | outros ocupados | livre */
+.uso-espaco { width: 190px; display: grid; gap: 4px; }
+.barra-uso { display: flex; height: 7px; border-radius: 4px; overflow: hidden; background: var(--superficie-2); box-shadow: inset 0 0 0 1px var(--linha); }
+.barra-uso i { display: block; height: 100%; }
+.barra-uso i.integris { background: var(--acento); }
+.barra-uso i.outros { background: var(--linha-forte); }
+.legenda-uso { display: flex; justify-content: space-between; gap: 6px; font-size: 11px; color: var(--texto-3); white-space: nowrap; }
+.legenda-uso b { color: var(--acento); font-weight: 650; }
+@media (max-width: 900px) { .linha .lado .uso-espaco { display: none; } }

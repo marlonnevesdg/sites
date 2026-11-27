@@ -140,6 +140,36 @@
     return { ok: true, entrega, caminho: r.caminho, registrar: !oculto, oculto };
   }
 
+  /* Pasta do usuário: só lê subpastas com o nome de um perfil (sem diferenciar acento e maiúscula).
+     Pasta ou arquivo solto, com nome que não é de perfil, fica de fora: não é lido, catalogado nem enviado. */
+  const normalizar = (s) => (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+  /* escolhidos (opcional): só esses perfis entram; os outros reconhecidos ficam "fora", sem leitura. */
+  function separarPorPerfil(filhos, nomesPerfis, escolhidos) {
+    const alvo = new Map(nomesPerfis.map(n => [normalizar(n), n]));
+    const dentro = escolhidos ? new Set(escolhidos.map(normalizar)) : null;
+    const perfis = [], fora = [], soltos = [];
+    for (const f of filhos || []) {
+      if (ehOculto(f.nome, f.flags) || ehArquivado(f.nome)) continue;
+      const perfil = f.pasta ? alvo.get(normalizar(f.nome)) : null;
+      if (perfil && (!dentro || dentro.has(normalizar(perfil)))) perfis.push({ pasta: f.nome, perfil });
+      else if (perfil) fora.push({ pasta: f.nome, perfil });
+      else soltos.push({ nome: f.nome, pasta: !!f.pasta });
+    }
+    return { perfis, fora, soltos };
+  }
+
+  /* Pasta Integris na raiz do Google Drive: é do sistema (prévias, temporários, enviados). Só o app mexe. */
+  function ehPastaDoSistema(caminhoNoDrive) {
+    return /^(Meu Drive\/)?Integris(\/|$)/i.test((caminhoNoDrive || '').replace(/^\/+/, ''));
+  }
+
+  /* O HD é reconhecido pelo UUID do volume, nunca pelo endereço (que muda: "HD 5TB 1", outra letra no Windows).
+     volumes: [{ uuid, montagem, nome }]. Devolve onde o mesmo HD está agora, ou null. */
+  function acharVolume(volumes, uuid) {
+    const v = (volumes || []).find(x => x.uuid && uuid && x.uuid.toUpperCase() === uuid.toUpperCase());
+    return v ? v.montagem : null;
+  }
+
   /* Caminho da Lixeira: no mesmo lugar do arquivo. */
   function caminhoLixeira(caminho) {
     const i = caminho.lastIndexOf('/');
@@ -162,7 +192,7 @@
     return (i === 0 ? b : b.toFixed(b < 10 ? 1 : 0)).toString().replace('.', ',') + ' ' + u[i];
   }
 
-  const Regras = { extensao, tipoDoArquivo, ehOculto, ehArquivado, ehIgnorado, lerProjeto, lerPacoteDev, sugerirBibliotecaFontes, previaPara, resolverCaminho, avaliarPedido, caminhoLixeira, nomeVersaoAnterior, formatarBytes };
+  const Regras = { ehPastaDoSistema, acharVolume, separarPorPerfil, extensao, tipoDoArquivo, ehOculto, ehArquivado, ehIgnorado, lerProjeto, lerPacoteDev, sugerirBibliotecaFontes, previaPara, resolverCaminho, avaliarPedido, caminhoLixeira, nomeVersaoAnterior, formatarBytes };
   if (typeof module !== 'undefined' && module.exports) module.exports = Regras;
   else raiz.Regras = Regras;
 })(typeof window !== 'undefined' ? window : globalThis);
