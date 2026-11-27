@@ -107,18 +107,6 @@
     }, true);
   }
 
-  function pedirSenha() {
-    folha(fechar => {
-      const erro = h('div', { class: 'erro-campo' });
-      const inp = h('input', { type: 'password', id: 'senha-ocultos', autocomplete: 'off', 'aria-label': 'Senha dos ocultos' });
-      const enviar = (ev) => { ev.preventDefault(); if (inp.value === S.senhaOcultos) { fechar(); A.acoes.definir('ocultosLiberados', true); } else { erro.textContent = 'Senha errada'; inp.select(); } };
-      return h('form', { style: { display: 'grid', gap: '14px' }, onsubmit: enviar },
-        h('h4', {}, icone('cadeado'), 'Mostrar ocultos'),
-        h('div', { class: 'campo' }, h('label', { for: 'senha-ocultos', title: 'Na demonstração: 2026' }, 'Senha'), inp, erro),
-        h('div', { class: 'acoes' }, h('button', { type: 'button', class: 'btn l120', onclick: fechar }, 'Cancelar'), h('button', { type: 'submit', class: 'btn primario l120' }, 'Mostrar')));
-    });
-  }
-
   /* Capa do cartão de perfil: a primeira prévia de imagem encontrada nas pastas dele. */
   function capaDoPerfil(vs) {
     for (const v of vs) {
@@ -174,13 +162,9 @@
       if (nav.modo === 'local' && nav.vinculo && !vs.some(v => v.id === nav.vinculo)) { nav.vinculo = null; nav.rel = ''; }
       if (vs.length <= 1 && nav.modo !== 'junto') { nav.modo = 'junto'; nav.vinculo = null; }
 
-      const olho = S.acesso === 'internet'
-        ? null
-        : h('button', { class: 'btn ' + (S.ocultosLiberados ? 'primario' : '') + ' icone', title: S.ocultosLiberados ? 'Esconder ocultos' : 'Mostrar ocultos (no Mac ou na rede de casa, com senha)', 'aria-label': 'Ocultos',
-          onclick: () => S.ocultosLiberados ? A.acoes.definir('ocultosLiberados', false) : pedirSenha() }, icone(S.ocultosLiberados ? 'olho' : 'cadeado'));
 
       el.append(
-        h('div', { class: 'cabeca', style: { '--i': 0 } }, h('h2', {}, A.nomePerfil(nav.usuario, nav.perfil), h('small', { style: { fontSize: '14px', fontWeight: 500, color: 'var(--texto-3)', marginLeft: '8px' } }, A.nomeUsuario(nav.usuario))), h('div', { class: 'espaco' }), olho),
+        h('div', { class: 'cabeca', style: { '--i': 0 } }, h('h2', {}, A.nomePerfil(nav.usuario, nav.perfil), h('small', { style: { fontSize: '14px', fontWeight: 500, color: 'var(--texto-3)', marginLeft: '8px' } }, A.nomeUsuario(nav.usuario))), h('div', { class: 'espaco' })),
       );
       if (vs.length > 1) el.append(h('div', { class: 'barra-integris', style: { '--i': 1 } }, linhaVista(vs)));
 

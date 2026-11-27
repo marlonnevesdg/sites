@@ -16,9 +16,7 @@
     cacheDias: 7,
     limiteDownload: 20,
     tema: 'sistema',
-    ocultosLiberados: false,    // no Mac ou na rede de casa, depois da senha
     acesso: 'mac',              // de onde se está vendo (simulador): mac | lan | internet
-    senhaOcultos: '2026',
     usuarios: D.usuarios,
     fontes: D.fontesDeArquivos,
     vinculos: D.vinculos.map(v => Object.assign({ estado: 'pronto' }, v)),
@@ -177,7 +175,7 @@
       for (const f of n.filhos || []) {
         const c = classe(f);
         if (c === 'arquivado' || c === 'sistema') continue;
-        if (c === 'oculto' && !(S.ocultosLiberados && S.acesso !== 'internet')) continue;
+        if (c === 'oculto') continue; // ocultos nunca aparecem
         if (c === 'ignorado') continue;
         const entrada = { no: f, vinculo: v, classe: c, caminho: (rel ? rel + '/' : '') + f.nome };
         if (f.pasta && c === 'pasta') {
@@ -209,7 +207,7 @@
     const n = noDoVinculo(v, rel);
     if (!n) return [];
     return (n.filhos || []).map(f => ({ no: f, nome: f.nome, vinculo: v, classe: classe(f), caminho: (rel ? rel + '/' : '') + f.nome, pasta: f.pasta, origens: f.pasta ? [{ vinculo: v, no: f }] : null }))
-      .filter(e => e.classe !== 'ignorado' && e.classe !== 'arquivado' && e.classe !== 'sistema' && (e.classe !== 'oculto' || (S.ocultosLiberados && S.acesso !== 'internet')))
+      .filter(e => e.classe !== 'ignorado' && e.classe !== 'arquivado' && e.classe !== 'sistema' && e.classe !== 'oculto')
       .sort((a, b) => (a.pasta ? 0 : 1) - (b.pasta ? 0 : 1) || ordemEstrutura(a, b));
   }
 
@@ -279,7 +277,7 @@
     return bytes * 8 / (D.maquina.upload * 1e6);
   }
 
-  /* p: { vinculo, caminho (relativo à pasta escolhida), acao, origem, senhaOk, aparelho, quantidade } */
+  /* p: { vinculo, caminho (relativo à pasta escolhida), acao, origem, aparelho, quantidade } */
   function pedir(p) {
     const v = vinculo(p.vinculo);
     const f = fonte(v.fonte);
@@ -290,7 +288,7 @@
     if (S.conexao === 'pausado') res = { ok: false, motivo: 'pausado' };
     else if (raizV && raizV.desligado) res = { ok: false, motivo: 'local-desligado' };
     else if (forados && !p.caminho.split('/').some(x => x === '..' || R.ehOculto(x) || R.ehArquivado(x))) res = { ok: false, motivo: 'sem-perfil' };
-    else res = R.avaliarPedido({ caminho: p.caminho, origem: p.origem || 'internet', senhaOk: p.senhaOk, acao: p.acao || 'abrir', quantidade: p.quantidade },
+    else res = R.avaliarPedido({ caminho: p.caminho, origem: p.origem || 'internet', acao: p.acao || 'abrir', quantidade: p.quantidade },
       { panico: S.conexao === 'panico', driveConectado: f.conectado, raiz: raizAbsoluta(v), links: p.links, limiteDownload: S.limiteDownload });
     const alvo = res.ok ? noDoVinculo(v, p.caminho) : null;
     if (res.ok && !alvo && p.acao !== 'baixar') res = { ok: false, motivo: 'nao-existe' };
@@ -626,8 +624,6 @@
     },
     definir(chave, valor) {
       S[chave] = valor;
-      if (chave === 'acesso' && valor === 'internet') S.ocultosLiberados = false;
-      if (chave === 'ocultosLiberados' && valor && S.acesso === 'internet') S.ocultosLiberados = false; // pela internet, nunca
       emit('estrutura');
     }
   };

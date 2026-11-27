@@ -41,8 +41,8 @@ Fotos e vídeos de exemplo vieram da internet: fotos do Picsum (picsum.photos), 
 
 ## Regras fixas de segurança (em `js/regras.js`, com testes)
 
-- **#Arquivados:** qualquer pasta ou arquivo com `#Arquivados` no nome, e tudo dentro dele, fica bloqueado de vez. Não é lido, catalogado, enviado nem registrado, nem em casa com senha.
-- **Ocultos** (`.env`, `.git`, `.DS_Store`, `._arquivo`, `Thumbs.db`, flag de oculto): nunca saem pela internet. Em casa, só com senha. Nunca entram no histórico, nos recentes nem no cache.
+- **#Arquivados:** qualquer pasta ou arquivo com `#Arquivados` no nome, e tudo dentro dele, fica bloqueado de vez. Não é lido, catalogado, enviado nem registrado.
+- **Ocultos** (`.env`, `.git`, `.DS_Store`, `._arquivo`, `Thumbs.db`, flag de oculto): nunca aparecem e nunca saem do Mac, de lugar nenhum (internet, rede de casa ou o próprio Mac). Não existe opção para mostrá-los. Nunca entram no histórico nem nas cópias temporárias.
 - Recusa `..`, caminho absoluto e link simbólico que sai da pasta escolhida.
 - `node_modules`, `vendor`, `build` e `dist` são ignorados.
 - Nada se apaga (vai para a pasta Lixeira no mesmo lugar) e nada se move. Há um limite de arquivos por vez.

@@ -41,7 +41,7 @@
     return false;
   }
 
-  /* #Arquivados: bloqueio total, nem em casa com senha. Não lê, não cataloga, não envia, não registra. */
+  /* #Arquivados: bloqueio total. Não lê, não cataloga, não envia, não registra. */
   function ehArquivado(nome) {
     return /#arquivados/i.test(nome || '');
   }
@@ -115,18 +115,15 @@
   }
 
   /* Decide se um pedido vindo do Integris é atendido.
-     pedido: { caminho, origem: 'internet'|'lan', senhaOk, acao: 'abrir'|'baixar'|'apagar'|'mover'|'gravar', quantidade }
+     pedido: { caminho, origem: 'internet'|'lan', acao: 'abrir'|'baixar'|'apagar'|'mover'|'gravar', quantidade }
      ctx: { panico, driveConectado, raiz, links, limiteDownload } */
   function avaliarPedido(pedido, ctx) {
     if (ctx.panico) return { ok: false, motivo: 'panico' };
     const r = resolverCaminho(ctx.raiz, pedido.caminho, ctx.links);
     if (!r.ok) return r;
     if (r.partes.some(ehArquivado)) return { ok: false, motivo: 'arquivado', registrar: false };
-    const oculto = r.partes.some(p => ehOculto(p));
-    if (oculto) {
-      if (pedido.origem !== 'lan') return { ok: false, motivo: 'oculto', registrar: false };
-      if (!pedido.senhaOk) return { ok: false, motivo: 'senha', registrar: false };
-    }
+    // Oculto nunca é mostrado nem entregue: nem pela internet, nem na rede de casa, nem no Mac, nem com senha.
+    if (r.partes.some(p => ehOculto(p))) return { ok: false, motivo: 'oculto', registrar: false };
     if (r.partes.some(ehIgnorado)) return { ok: false, motivo: 'ignorado' };
     if (pedido.acao === 'mover') return { ok: false, motivo: 'mover-proibido' };
     if ((pedido.quantidade || 1) > (ctx.limiteDownload || 20)) return { ok: false, motivo: 'limite' };
@@ -137,7 +134,7 @@
     else if (pedido.acao === 'gravar') entrega = 'nova-versao';
     else if (tipo === 'video' && pedido.acao !== 'baixar') entrega = 'streaming';
     if (pedido.origem === 'lan' && entrega === 'cache') entrega = 'direto';
-    return { ok: true, entrega, caminho: r.caminho, registrar: !oculto, oculto };
+    return { ok: true, entrega, caminho: r.caminho, registrar: true };
   }
 
   /* Pasta do usuário: só lê subpastas com o nome de um perfil (sem diferenciar acento e maiúscula).

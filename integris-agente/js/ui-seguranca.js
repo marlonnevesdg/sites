@@ -31,7 +31,7 @@
           ['nuvem', 'Pasta Integris no Drive: só o app mexe', 'Prévias, temporários e enviados; nunca listada nem escolhida como local'],
           ['hd', 'HD reconhecido pelo UUID', 'Se o endereço mudar, o app acha o mesmo HD e ajusta; outro HD com o mesmo nome é ignorado'],
           ['pasta', 'Só perfis escolhidos', 'Pasta ou arquivo solto, sem perfil ou fora da seleção, não é lido'],
-          ['casa', 'Ocultos em casa só com senha', 'Nunca no histórico, nos recentes ou nas cópias temporárias'],
+          ['casa', 'Nem no Mac, nem na rede de casa', 'Não existe opção para mostrar ocultos; nunca no histórico nem nas cópias'],
           ['pasta', 'Só as pastas escolhidas', 'Recusa .., caminho absoluto e link que sai da pasta'],
           ['upload', 'Só conexões de saída', 'Nenhuma porta aberta no roteador'],
           ['lixeira', 'Nada se apaga e nada se move', 'Apagar vai para a Lixeira no mesmo lugar'],
@@ -44,17 +44,6 @@
         h('div', { class: 'principal' }, h('strong', {}, a.texto)), h('span', { class: 'num', style: { fontSize: '12px', color: 'var(--texto-3)' } }, fmtRelativo(a.hora)))))));
     }
   };
-
-  function trocarSenha() {
-    folha(fechar => {
-      const inp = h('input', { type: 'password', id: 'nova-senha', autocomplete: 'new-password' });
-      const erro = h('div', { class: 'erro-campo' });
-      return h('form', { style: { display: 'grid', gap: '14px' }, onsubmit: (ev) => { ev.preventDefault(); if (inp.value.length < 4) { erro.textContent = 'Use pelo menos 4 caracteres'; return; } S.senhaOcultos = inp.value; fechar(); A.emit('estrutura'); } },
-        h('h4', {}, icone('cadeado'), 'Senha dos ocultos'),
-        h('div', { class: 'campo' }, h('label', { for: 'nova-senha' }, 'Nova senha'), inp, erro),
-        h('div', { class: 'acoes' }, h('button', { type: 'button', class: 'btn l120', onclick: fechar }, 'Cancelar'), h('button', { type: 'submit', class: 'btn primario l120' }, icone('disquete'), 'Salvar')));
-    });
-  }
 
   window.Telas.ajustes = {
     intro: 'Como o app roda no Mac e como ele se conecta ao Integris.',
@@ -74,8 +63,7 @@
           suspenso(Object.keys(T).map(k => ({ valor: k, texto: T[k], detalhe: k === 'polling' ? 'recomendado' : '' })), S.transporte, (v) => A.acoes.definir('transporte', v), { style: { minWidth: '200px' } }),
           'Hospedagem compartilhada da Hostinger pode não segurar WebSocket aberto'),
         ajuste('Conexão direta em casa', 'Na mesma rede, vem direto do Mac', h('span', { class: 'selo ok' }, 'Automática')),
-        ajuste('Limite por vez', 'Downloads de vários arquivos', suspenso([10, 20, 50].map(n => ({ valor: n, texto: n + ' arquivos' })), S.limiteDownload, (v) => A.acoes.definir('limiteDownload', v))),
-        ajuste('Senha dos ocultos', 'Só pedida em casa', h('button', { class: 'btn l120', onclick: trocarSenha }, 'Trocar')))));
+        ajuste('Limite por vez', 'Downloads de vários arquivos', suspenso([10, 20, 50].map(n => ({ valor: n, texto: n + ' arquivos' })), S.limiteDownload, (v) => A.acoes.definir('limiteDownload', v))))));
       el.append(h('section', { class: 'secao', style: { '--i': 3 } }, h('h3', {}, 'Aparência e conta'), h('div', { class: 'lista' },
         ajuste('Tema', null, segmento([{ valor: 'sistema', texto: 'Sistema' }, { valor: 'light', texto: 'Claro' }, { valor: 'dark', texto: 'Escuro' }], S.tema, (v) => { A.acoes.definir('tema', v); window.App.tema(); }, 'Tema')),
         ajuste('Conta', 'Marlon · life-dev.online · passkey', h('button', { class: 'btn l120', title: 'Na demonstração, não sai de verdade' }, icone('sair'), 'Sair')))));

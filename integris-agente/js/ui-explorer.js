@@ -150,7 +150,7 @@
     const n = e.no;
     m.vista.append(h('div', { class: 'espera' }, n.previa && !n.nuvem ? h('img', { src: n.previa, alt: '' }) : icone('relogio'), origem === 'lan' ? 'Lendo do disco' : 'Pedindo ao Mac'));
     montarFicha(m, e);
-    const item = A.pedir({ vinculo: e.vinculo.id, caminho: e.caminho, acao: acao === 'zip' ? 'baixar' : acao, origem, aparelho, senhaOk: origem === 'lan' && S.ocultosLiberados, editar: opts.editar });
+    const item = A.pedir({ vinculo: e.vinculo.id, caminho: e.caminho, acao: acao === 'zip' ? 'baixar' : acao, origem, aparelho, editar: opts.editar });
     if (!item.ok) { marcarPassos(m.passos, ['Pedido', 'Agente'], 1); erro(m, item); return; }
     const lista = item.entrega === 'streaming' ? ['Pedido', 'Agente', 'ffmpeg → HLS', 'Tocando']
       : item.entrega === 'direto' ? (noMac ? ['Pedido', 'Lendo do disco do Mac', 'Pronto'] : ['Pedido', 'Mac pela rede de casa', 'Pronto'])
