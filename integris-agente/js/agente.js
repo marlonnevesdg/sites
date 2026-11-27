@@ -451,7 +451,7 @@
       S.fila = S.fila.filter(t => !dele(t.vinculo));
       S.cache = S.cache.filter(c => !dele(c.vinculo));
       S.drive = S.drive.filter(d => !dele(d.vinculo));
-      registrar('x', 'Pasta tirada do Integris · ' + nomeVinculo(v));
+      registrar('x', 'Local desconectado do Integris · ' + nomeVinculo(v));
       emit('estrutura');
     },
     mudarPerfil(id, usuario, perfil) {

@@ -144,3 +144,12 @@ button.origem:hover { outline: 1px solid var(--acento); }
 .legenda-uso { display: flex; justify-content: space-between; gap: 6px; font-size: 11px; color: var(--texto-3); white-space: nowrap; }
 .legenda-uso b { color: var(--acento); font-weight: 650; }
 @media (max-width: 900px) { .linha .lado .uso-espaco { display: none; } }
+
+/* estado de conexão: só o ícone do cabo */
+.cabo { width: 30px; height: 30px; display: inline-grid; place-items: center; border-radius: 7px; flex: none; }
+.cabo svg.ic { width: 18px; height: 18px; }
+.cabo.ok { color: var(--ok); }
+.cabo.off { color: var(--texto-3); }
+.cabo.indexando { color: var(--acento); animation: pulsar 1.4s ease-in-out infinite; }
+button.cabo:hover { background: color-mix(in srgb, var(--texto) 7%, transparent); }
+@keyframes pulsar { 50% { opacity: .45; } }

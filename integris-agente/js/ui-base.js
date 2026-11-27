@@ -51,6 +51,8 @@
     editar: '<path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 0 1 3 3L7 19l-4 1 1-4Z"/>',
     temperatura: '<path d="M14 4v10.54a4 4 0 1 1-4 0V4a2 2 0 0 1 4 0Z"/>',
     sair: '<path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" x2="9" y1="12" y2="12"/>',
+    plugado: '<path d="M12 22v-5"/><path d="M9 8V2"/><path d="M15 8V2"/><path d="M18 8v5a4 4 0 0 1-4 4h-4a4 4 0 0 1-4-4V8Z"/>',
+    desplugado: '<path d="m19 5 3-3"/><path d="m2 22 3-3"/><path d="M6.3 20.3a2.4 2.4 0 0 0 3.4 0L12 18l-6-6-2.3 2.3a2.4 2.4 0 0 0 0 3.4Z"/><path d="M7.5 13.5 10 11"/><path d="M10.5 16.5 13 14"/><path d="m12 6 6 6 2.3-2.3a2.4 2.4 0 0 0 0-3.4l-2.6-2.6a2.4 2.4 0 0 0-3.4 0Z"/>',
     integris: '<circle cx="12" cy="12" r="9"/><path d="M12 7v10"/><path d="M8.5 9.5 12 7l3.5 2.5"/><path d="M8.5 14.5 12 17l3.5-2.5"/>'
   };
 
@@ -66,6 +68,7 @@
   /* h('div', {class:'x', onclick}, filhos...) */
   function h(tag, props, ...filhos) {
     const e = document.createElement(tag);
+    if (props && props['aria-label'] && !props.title) props = Object.assign({}, props, { title: props['aria-label'] });
     for (const k in props || {}) {
       const v = props[k];
       if (v == null || v === false) continue;
@@ -199,7 +202,13 @@
     const t = window.Regras.tipoDoArquivo(nome);
     return { imagem: 'imagem', video: 'video', audio: 'audio', pdf: 'documento', documento: 'documento', ai: 'camadas', psd: 'camadas', fonte: 'fonte', codigo: 'codigo', pacote: 'pacote' }[t] || 'arquivo';
   }
+  /* Cabo conectado (verde), indexando (azul) ou desconectado (cinza). Só ícone; o nome aparece ao passar o mouse. */
+  function cabo(estado, dica, aoClicar) {
+    const ic = estado === 'off' ? 'desplugado' : 'plugado';
+    const props = { class: 'cabo ' + estado, title: dica, 'aria-label': dica };
+    return aoClicar ? h('button', Object.assign(props, { onclick: aoClicar }), icone(ic)) : h('span', Object.assign(props, { role: 'img' }), icone(ic));
+  }
   function iconeDaFonte(f) { return f.tipo === 'gdrive' || f.tipo === 'gapi' ? 'nuvem' : f.tipo === 'interno' ? 'mac' : 'hd'; }
 
-  window.UI = { abrirMenuMulti, h, icone, abrirMenu, fecharMenu, suspenso, interruptor, segmento, folha, fmtBytes, fmtHora, fmtData, fmtRelativo, fmtSegundos, iconeDoTipo, iconeDaFonte };
+  window.UI = { cabo, abrirMenuMulti, h, icone, abrirMenu, fecharMenu, suspenso, interruptor, segmento, folha, fmtBytes, fmtHora, fmtData, fmtRelativo, fmtSegundos, iconeDoTipo, iconeDaFonte };
 })();

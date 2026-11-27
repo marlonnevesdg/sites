@@ -29,11 +29,11 @@
     const f = A.fonte(v.fonte);
     const r = A.resumo(v);
     const pp = A.perfisDaPasta(v);
-    const estado = !f.conectado ? h('span', { class: 'selo', title: 'Catálogo e prévias seguem online' }, 'Desligado')
-      : v.estado === 'indexando' ? h('span', { class: 'selo acento' }, 'Indexando') : h('span', { class: 'selo ok' }, 'Online');
+    const estado = !f.conectado ? window.UI.cabo('off', 'Desconectado · catálogo e prévias seguem online')
+      : v.estado === 'indexando' ? window.UI.cabo('indexando', 'Conectado · indexando') : window.UI.cabo('ok', 'Conectado');
     const usoEspaco = espaco(f, A.ocupaIntegris(v));
-    const abrir = h('button', { class: 'btn l120', title: (f.tipo === 'gapi' ? 'Abre no navegador: ' : 'Abre no Finder: ') + A.raizAbsoluta(v), disabled: !f.conectado,
-      onclick: () => { window.App.aviso((f.tipo === 'gapi' ? 'Abrindo no navegador: ' : 'Abrindo no Finder: ') + A.raizAbsoluta(v)); } }, icone(f.tipo === 'gapi' ? 'globo' : 'pasta'), 'Abrir');
+    const abrir = h('button', { class: 'btn icone fantasma', title: (f.tipo === 'gapi' ? 'Abrir no navegador: ' : 'Abrir no Finder: ') + A.raizAbsoluta(v), 'aria-label': 'Abrir local', disabled: !f.conectado,
+      onclick: () => { window.App.aviso((f.tipo === 'gapi' ? 'Abrindo no navegador: ' : 'Abrindo no Finder: ') + A.raizAbsoluta(v)); } }, icone(f.tipo === 'gapi' ? 'globo' : 'pasta'));
     const linha = h('div', { class: 'linha' },
       h('div', { class: 'ic-caixa ' + (f.conectado ? 'acento' : '') }, icone(iconeDaFonte(f))),
       h('div', { class: 'principal' }, h('strong', { title: A.raizAbsoluta(v) + (f.uuid ? ' · reconhecido pelo UUID ' + f.uuid : '') }, f.nome, h('code', { class: 'endereco' }, A.raizAbsoluta(v)), f.enderecoAjustado ? h('span', { class: 'etiqueta projeto', style: { marginLeft: '6px' }, title: 'O HD voltou em outro endereço e foi achado pelo UUID' }, 'Endereço ajustado') : null),
@@ -41,7 +41,7 @@
           (f.tipo === 'gapi' ? 'API do Google · ' : f.tipo === 'gdrive' ? 'Drive para computador · ' + f.modo + ' · ' : '') +
           r.itens + ' itens · ' + r.previas + ' prévias (' + fmtBytes(r.bytesPrevias) + ')' + (r.previasGoogle ? ' · ' + r.previasGoogle + ' do Google' : '') + (f.tipo === 'gdrive' && r.nuvem ? ' · ' + r.nuvem + ' só na nuvem sem prévia' : '') + (r.ocultos ? ' · ' + r.ocultos + ' ocultos ficam no Mac' : '') + (r.arquivados ? ' · ' + r.arquivados + ' #Arquivados bloqueados' : ''))),
       h('div', { class: 'lado' }, usoEspaco, estado, abrir,
-        h('button', { class: 'btn icone fantasma', title: 'Tirar do Integris (nada é apagado do disco)', 'aria-label': 'Tirar do Integris', onclick: () => confirmarTirar(v) }, icone('x'))));
+        h('button', { class: 'btn icone fantasma', title: 'Desconectar do Integris (nada é apagado do disco)', 'aria-label': 'Desconectar do Integris', onclick: () => confirmarDesconectar(v) }, icone('x'))));
     const u = S.usuarios.find(x => x.id === v.usuario);
     if (v.perfil !== '*') return h('div', { style: { borderTop: '1px solid var(--linha)' } }, Object.assign(linha, { style: 'border-top:0' }),
       h('div', { class: 'locais', style: { padding: '0 14px 12px 52px' } }, h('span', { class: 'origem', title: 'A própria pasta é o perfil ' + A.nomePerfil(v.usuario, v.perfil) }, icone('pasta'), A.nomePerfil(v.usuario, v.perfil))));
@@ -65,12 +65,12 @@
       h('div', { class: 'legenda-uso num' }, h('span', {}, h('b', {}, fmtBytes(integris)), ' Integris'), h('span', {}, fmtBytes(f.usado) + ' de ' + fmtBytes(f.capacidade))));
   }
 
-  function confirmarTirar(v) {
+  function confirmarDesconectar(v) {
     folha(fechar => h('div', { style: { display: 'grid', gap: '16px' } },
-      h('h4', {}, icone('pasta'), 'Tirar ' + A.nomeVinculo(v) + ' do Integris?'),
+      h('h4', {}, icone('desplugado'), 'Desconectar ' + A.fonte(v.fonte).nome + ' › ' + A.nomeVinculo(v) + ' do Integris?'),
       h('div', { style: { color: 'var(--texto-2)' } }, 'O catálogo e as prévias saem do servidor. Os arquivos continuam no disco.'),
       h('div', { class: 'acoes' }, h('button', { class: 'btn l120', onclick: fechar }, 'Cancelar'),
-        h('button', { class: 'btn perigo cheio l120', onclick: () => { fechar(); A.acoes.removerVinculo(v.id); } }, 'Tirar'))));
+        h('button', { class: 'btn perigo cheio l150', onclick: () => { fechar(); A.acoes.removerVinculo(v.id); } }, 'Desconectar'))));
   }
 
   /* Seletor de pasta: navega pelos discos, escolhe a pasta, o usuário e o perfil. */
@@ -163,7 +163,7 @@
       h('div', { class: 'ic-caixa ' + (via ? 'ok' : 'erro') }, icone('cadeado')),
       h('div', { class: 'principal' }, h('strong', {}, 'Pasta do sistema', h('code', { class: 'endereco' }, 'Meu Drive/Integris')),
         h('span', { title: 'Prévias, cópias temporárias e enviados ao Drive ficam aqui. Não mexa nesta pasta.' }, 'Prévias ' + fmtBytes(previas) + ' · Temporários ' + fmtBytes(temp) + ' · Enviados ' + S.drive.length + (via ? ' · grava ' + via : ''))),
-      h('div', { class: 'lado' }, h('span', { class: 'selo ' + (via ? 'ok' : 'erro'), style: { minWidth: '104px' }, title: via ? 'Só o app mexe nesta pasta' : 'Conecte o Drive no Mac ou a API' }, via ? 'Só o app' : 'Sem conexão'), h('span', { style: { width: '120px' } })));
+      h('div', { class: 'lado' }, window.UI.cabo(via ? 'ok' : 'off', via ? 'Conectada ' + via + ' · só o app mexe nesta pasta' : 'Sem conexão: conecte o Drive no Mac ou a API'), h('span', { style: { width: '30px' } })));
   }
   function blocoGoogle() {
     const linha = (f, nome, sub) => {
@@ -172,8 +172,8 @@
         h('div', { class: 'ic-caixa ' + (f.conectado ? 'acento' : '') }, icone(f.tipo === 'gapi' ? 'link' : 'mac')),
         h('div', { class: 'principal' }, h('strong', {}, nome), h('span', { title: f.montagem }, sub + ' · ' + n + (n === 1 ? ' pasta escolhida' : ' pastas escolhidas'))),
         h('div', { class: 'lado' },
-          f.conectado ? h('span', { class: 'selo ok', style: { minWidth: '104px' } }, f.tipo === 'gapi' ? 'Autorizada' : 'No Mac') : h('span', { class: 'selo', style: { minWidth: '104px' } }, 'Desligado'),
-          h('button', { class: 'btn l120', onclick: () => A.acoes.alternarGoogle(f.id) }, f.conectado ? 'Desconectar' : 'Conectar')));
+          window.UI.cabo(f.conectado ? 'ok' : 'off', f.conectado ? (f.tipo === 'gapi' ? 'Conta autorizada · clique para desconectar' : 'Drive no Mac conectado · clique para desconectar') : 'Desconectado · clique para conectar', () => A.acoes.alternarGoogle(f.id)),
+          h('span', { style: { width: '30px' } })));
     };
     const fMac = A.fonte('gdrive'), fApi = A.fonte('gapi');
     return h('section', { class: 'secao' },
