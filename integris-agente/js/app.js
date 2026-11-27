@@ -3,9 +3,9 @@
   const { h, icone } = window.UI;
   const A = window.Agente, S = A.S, T = window.Telas;
   const MENU = [
-    { grupo: 'Integris' }, 'perfil', 'locais',
+    { grupo: 'Integris' }, 'perfil', 'locais', 'downloads',
     { grupo: 'Atividade' }, 'fila', 'pedidos', 'drive', 'cache',
-    { grupo: 'Mac' }, 'seguranca', 'ajustes'
+    { grupo: 'Mac' }, 'seguranca', 'ajustes', 'conta'
   ];
   let tela = 'perfil';
   let pendente = false;
@@ -15,13 +15,13 @@
   function lateral() {
     const nav = document.getElementById('lateral');
     const remoto = S.acesso !== 'mac';
-    const SO_MAC = ['seguranca', 'ajustes'];
+    const SO_MAC = ['seguranca', 'ajustes', 'conta'];
     nav.replaceChildren(...MENU.filter(m => !remoto || (m.grupo ? m.grupo !== 'Mac' : !SO_MAC.includes(m))).map(m => {
       if (m.grupo) return h('div', { class: 'grupo' }, m.grupo);
       const t = T[m];
       const c = t.contador ? t.contador() : '';
       const botao = h('button', { 'aria-current': m === tela && !(m === 'perfil' && T.perfil.nav.perfil) ? 'page' : null, onclick: () => ir(m), title: t.dica || t.titulo }, icone(t.icone), h('span', { class: 'corta' }, t.titulo), h('span', { class: 'contador num' }, c === '' ? '' : String(c)));
-      if (m !== 'perfil') return botao;
+      if (m !== 'perfil' || T.perfil.nav.exibir !== 'colunas' || tela !== 'perfil') return botao;
       // lista de perfis do usuário escolhido, logo abaixo de Perfis
       const nv = T.perfil.nav;
       const u = S.usuarios.find(x => x.id === nv.usuario);
@@ -35,7 +35,7 @@
 
   function render(animar) {
     const el = document.getElementById('conteudo');
-    if (S.acesso !== 'mac' && ['seguranca', 'ajustes'].includes(tela)) tela = 'perfil';
+    if (S.acesso !== 'mac' && ['seguranca', 'ajustes', 'conta'].includes(tela)) tela = 'perfil';
     // o título da janela diz de onde se está vendo
     const ac = A.acessoAtual();
     const t = document.querySelector('.titulo h1');
@@ -43,6 +43,12 @@
     const rolagem = el.scrollTop;
     el.classList.toggle('sem-anim', !animar);
     el.replaceChildren();
+    // pânico: quem acessa de fora (rede de casa ou internet) não vê nada
+    if (S.conexao === 'panico' && S.acesso !== 'mac') {
+      el.append(h('div', { class: 'tela-panico' }, icone('desplugado'), h('h2', {}, 'Sem conexão com o Mac'), h('p', {}, 'O Integris Drive foi desligado pelo botão de pânico. Nenhum arquivo, prévia ou lista fica disponível em nenhum aparelho. Só volta religando no próprio Mac.')));
+      lateral(); document.getElementById('titulo-selo').replaceChildren(T.util.seloConexao());
+      return;
+    }
     T[tela].render(el);
     // texto explicativo logo abaixo do título de cada tela
     const intro = typeof T[tela].intro === 'function' ? T[tela].intro() : T[tela].intro;

@@ -108,3 +108,4 @@ body { margin: 0; }
 ::-webkit-scrollbar-thumb:hover { background-color: var(--texto-3); }
 ::-webkit-scrollbar-button { display: none; height: 0; width: 0; }
 ::-webkit-scrollbar-corner { background: transparent; }
+.barra-menus button.menu { font: inherit; color: inherit; }

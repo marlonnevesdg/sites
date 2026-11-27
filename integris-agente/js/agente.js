@@ -459,6 +459,40 @@
       registrar('x', 'Local removido do Integris · ' + nomeVinculo(v));
       emit('estrutura');
     },
+    /* Excluir de vez: só no próprio Mac. */
+    excluir(vId, caminho) {
+      const v = vinculo(vId);
+      const partes = caminho.split('/');
+      const pai = noDoVinculo(v, partes.slice(0, -1).join('/'));
+      const i = pai ? pai.filhos.findIndex(f => f.nome === partes[partes.length - 1]) : -1;
+      if (i >= 0) pai.filhos.splice(i, 1);
+      registrar('x', 'Apagado de vez no Mac · ' + partes[partes.length - 1], 'aviso');
+      emit('estrutura');
+    },
+    /* Usuários da conta. tutela: a pessoa libera acesso aos perfis dela para o titular. */
+    adicionarUsuario(nome, tutela) {
+      const id = D.idPerfil(nome) + '-' + (++uid);
+      S.usuarios.push({ id, nome, tutela: !!tutela, perfis: [{ id: 'pessoal', nome: 'Pessoal' }] });
+      registrar('plus', 'Usuário adicionado · ' + nome + (tutela ? ' (sob sua tutela)' : ''));
+      emit('estrutura');
+    },
+    definirTutela(id, valor) { const u = S.usuarios.find(x => x.id === id); u.tutela = valor; registrar('usuarios', u.nome + (valor ? ' agora está sob sua tutela' : ' saiu da sua tutela')); emit('estrutura'); },
+    adicionarPerfil(uId, nome) { const u = S.usuarios.find(x => x.id === uId); u.perfis.push({ id: D.idPerfil(nome), nome }); registrar('plus', 'Perfil ' + nome + ' criado para ' + u.nome); emit('estrutura'); },
+    tirarPerfil(uId, pId) { const u = S.usuarios.find(x => x.id === uId); if (u.perfis.length <= 1) return; u.perfis = u.perfis.filter(p => p.id !== pId); emit('estrutura'); },
+    /* Enviar um arquivo de Downloads para uma pasta de perfil (copia; o original fica em Downloads). */
+    enviarDownload(nomeArquivo, vId, rel) {
+      const dl = no(fonte('hack').raiz, 'Users/marlon/Downloads');
+      const arq = dl.filhos.find(f => f.nome === nomeArquivo);
+      const v = vinculo(vId);
+      const destino = noDoVinculo(v, rel);
+      if (!arq || !destino) return false;
+      destino.filhos.unshift(Object.assign({}, arq, { id: novoId('a'), novo: true, mod: agora().toISOString() }));
+      arq.enviadoPara = nomeUsuario(v.usuario) + ' · ' + nomePerfil(v.usuario, v.perfil) + (rel ? ' › ' + rel.split('/').join(' › ') : '') + ' (' + fonte(v.fonte).nome + ')';
+      enfileirar({ vinculo: v.id, titulo: 'Prévia', detalhe: arq.nome, total: 3, prioridade: 'alta' });
+      registrar('upload', 'Downloads → ' + arq.enviadoPara + ' · ' + arq.nome);
+      emit('estrutura');
+      return true;
+    },
     alternarLocal(id) {
       const v = S.vinculos.find(x => x.id === id);
       v.desligado = !v.desligado;

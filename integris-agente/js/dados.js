@@ -29,9 +29,9 @@
     'Projeto Levitas', 'Herdade', 'Marcos', 'Trabalho', 'Liven', 'Design', 'Integris'];
   const idPerfil = (n) => n.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-');
   const usuarios = [
-    { id: 'marlon', nome: 'Marlon', perfis: PERFIS_MARLON.map(n => ({ id: idPerfil(n), nome: n })) },
-    { id: 'debora', nome: 'Débora', perfis: [{ id: 'pessoal', nome: 'Pessoal' }] },
-    { id: 'matteo', nome: 'Matteo', perfis: [{ id: 'pessoal', nome: 'Pessoal' }] }
+    { id: 'marlon', nome: 'Marlon', titular: true, perfis: PERFIS_MARLON.map(n => ({ id: idPerfil(n), nome: n })) },
+    { id: 'debora', nome: 'Débora', tutela: false, perfis: [{ id: 'pessoal', nome: 'Pessoal' }] },
+    { id: 'matteo', nome: 'Matteo', tutela: true, perfis: [{ id: 'pessoal', nome: 'Pessoal' }] }
   ];
 
   /* ---------- HD 5TB (externo principal) ---------- */
@@ -115,7 +115,7 @@
     P('Users', [P('marlon', [
       P('Desktop', [A('captura.png', 900e3)]),
       P('Documents', [P('#Marlon', [P('#Vibercode')]), A('Imposto 2026.pdf', 2.4 * MB)]),
-      P('Downloads', [A('instalador.dmg', 600 * MB)]),
+      P('Downloads', [A('instalador.dmg', 600 * MB), foto('IMG_4821.jpg', 1015, 3.4 * MB), foto('WhatsApp Image 2026-11-26.jpg', 1062, 1.1 * MB), video('video_tiktok_8812.mp4', 'video-flor', 18 * MB), A('Boleto novembro.pdf', 220e3), A('Orçamento Liven.xlsx', 90e3), A('mockup-cartaz.psd', 120 * MB, { previa: 'midia/previas/foto-211.webp', prancheta: 'midia/foto-211.jpg' }), A('Rugido editado.mp3', 39868, { midia: 'midia/audio-t-rex.mp3', previa: 'midia/previas/audio-t-rex.png' })]),
       A('.zshrc', 1e3), P('.ssh', [A('id_ed25519', 400)]),
       P('Integris', [P('Marlon', [
         P('Pessoal', [P('Imagens', [P('Conteúdos', [foto('Print receita.jpg', 1025, 1.2 * MB)])]), P('Documentos', [A('Lista de compras.txt', 2e3)])]),

@@ -57,6 +57,8 @@
     'grade-g': '<rect width="18" height="18" x="3" y="3" rx="2.5"/>',
     lista: '<line x1="9" x2="21" y1="6" y2="6"/><line x1="9" x2="21" y1="12" y2="12"/><line x1="9" x2="21" y1="18" y2="18"/><rect width="3" height="3" x="3" y="4.5" rx=".6"/><rect width="3" height="3" x="3" y="10.5" rx=".6"/><rect width="3" height="3" x="3" y="16.5" rx=".6"/>',
     colunas: '<rect width="18" height="16" x="3" y="4" rx="2"/><line x1="9" x2="9" y1="4" y2="20"/><line x1="15" x2="15" y1="4" y2="20"/>',
+    info: '<circle cx="12" cy="12" r="10"/><path d="M12 16v-4"/><path d="M12 8h.01"/>',
+    conta: '<circle cx="12" cy="8" r="4"/><path d="M4 21v-1a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v1"/>',
     pino: '<path d="M20 10c0 4.993-5.539 10.193-7.399 11.799a1 1 0 0 1-1.202 0C9.539 20.193 4 14.993 4 10a8 8 0 0 1 16 0"/><circle cx="12" cy="10" r="3"/>',
     gdrive: '<path d="M8.2 3h7.6l7 12h-7.6z" fill="#FFBA00" stroke="none"/><path d="M8.2 3 1.2 15l3.8 6.5 7-12z" fill="#00AC47" stroke="none"/><path d="M5 21.5h14l3.8-6.5H8.8z" fill="#2684FC" stroke="none"/>',
     'gdrive-pc': '<g transform="translate(0 -1) scale(.82)"><path d="M8.2 3h7.6l7 12h-7.6z" fill="#FFBA00" stroke="none"/><path d="M8.2 3 1.2 15l3.8 6.5 7-12z" fill="#00AC47" stroke="none"/><path d="M5 21.5h14l3.8-6.5H8.8z" fill="#2684FC" stroke="none"/></g><rect x="12.6" y="12.8" width="10.4" height="7.4" rx="1.4" style="fill:var(--superficie)" stroke="currentColor" stroke-width="1.6"/><path d="M16 23h3.6" stroke="currentColor" stroke-width="1.6"/>',

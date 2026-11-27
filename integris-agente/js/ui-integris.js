@@ -3,6 +3,7 @@
 (function () {
   const { h, icone, suspenso, segmento, folha, fmtBytes, fmtData, iconeDoTipo, iconeDaFonte } = window.UI;
   const A = window.Agente, S = A.S, R = window.Regras;
+  let itensVisiveis = [];
   const nav = { usuario: 'marlon', perfil: null, modo: 'junto', rel: '', vinculo: null, exibir: 'm' };
 
   function origemChip(v) {
@@ -56,6 +57,11 @@
       miniatura(e),
       projeto ? h('div', { class: 'nome' }, h('span', {}, chips, h('em', {}, (n.filhos || []).length + ' itens'))) :
         h('div', { class: 'nome' }, h('strong', {}, e.nome), h('span', {}, chips, h('em', {}, detalhe))));
+    if (n && !n.pasta && ['video', 'audio'].includes(R.tipoDoArquivo(n.nome))) {
+      const mini = b.querySelector('.miniatura');
+      mini.append(h('span', { class: 'bt-player', role: 'button', tabindex: '0', title: 'Abrir no Integris Player', 'aria-label': 'Abrir no Integris Player',
+        onclick: (ev) => { ev.stopPropagation(); window.App.aviso('Abrindo ' + n.nome + ' no Integris Player'); } }, icone('play'), 'Player'));
+    }
     if (c === 'pasta' && !n) b.querySelector('.miniatura').title = e.origens.map(o => A.fonte(o.vinculo.fonte).nome).join(' + ');
     return b;
   }
@@ -66,7 +72,7 @@
     if (e.classe === 'projeto') { nav.rel = e.caminho; if (nav.modo === 'local') nav.vinculo = e.vinculo.id; window.App.render(); return; }
     if (e.classe === 'dev') return abrirDev(e);
     if (e.classe === 'fontes') return abrirFontes(e);
-    window.Explorer.abrir(e);
+    window.Explorer.abrir(e, { lista: itensVisiveis });
   }
 
   function abrirDev(e) {
@@ -133,7 +139,7 @@
   /* Tela inicial: todos os perfis, por usuário. */
   function renderPerfis(el) {
     const trocar = h('button', { class: 'troca-usuario', 'aria-haspopup': 'menu', title: 'Trocar de usuário' }, icone('usuario'), A.nomeUsuario(nav.usuario), icone('baixo'));
-    trocar.addEventListener('click', () => window.UI.abrirMenu(trocar, S.usuarios.map(u => ({ valor: u.id, texto: u.nome, icone: 'usuario', detalhe: u.perfis.length + (u.perfis.length > 1 ? ' perfis' : ' perfil') })), (v) => { nav.usuario = v; window.App.render(true); }, nav.usuario));
+    trocar.addEventListener('click', () => window.UI.abrirMenu(trocar, S.usuarios.map(u => ({ valor: u.id, texto: u.nome, icone: 'usuario', desativado: !(u.titular || u.tutela), detalhe: u.titular || u.tutela ? u.perfis.length + (u.perfis.length > 1 ? ' perfis' : ' perfil') : 'não está sob sua tutela', dica: u.titular || u.tutela ? '' : 'Só a própria pessoa vê esses perfis' })), (v) => { nav.usuario = v; window.App.render(true); }, nav.usuario));
     el.append(h('div', { class: 'cabeca', style: { '--i': 0 } }, h('h2', {}, 'Perfis'), trocar));
     S.usuarios.filter(u => u.id === nav.usuario).forEach((u, i) => {
       const cartoes = u.perfis.map((p, j) => {
@@ -257,6 +263,7 @@
       if (nav.exibir === 'colunas') { el.append(vistaColunas(vs)); return; }
       if (nav.exibir === 'lista' && itens.length) { el.append(listaDetalhada(itens)); return; }
       const grade = h('div', { class: 'grade tam-' + nav.exibir, style: { '--i': 4 } });
+      itensVisiveis = itens.filter(x => !x.vinculoRaiz);
       itens.forEach((e, i) => {
         if (e.vinculoRaiz) {
           const v = e.vinculoRaiz, f = A.fonte(v.fonte);
