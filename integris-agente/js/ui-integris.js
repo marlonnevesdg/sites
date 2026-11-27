@@ -247,7 +247,7 @@
 
   /* Controle e selos de local na mesma linha. */
   function linhaVista(vs) {
-    const wrap = h('div', { class: 'vista-wrap' + (nav.modo === 'local' && nav.vinculo ? ' com-sel' : ''), 'data-modo': nav.modo });
+    const wrap = h('div', { class: 'vista-wrap vista-caixa' + (nav.modo === 'local' && nav.vinculo ? ' com-sel' : ''), 'data-modo': nav.modo });
     const chips = h('div', { class: 'chips-locais', role: 'group', 'aria-label': 'Locais deste perfil' });
     vs.forEach((v, i) => {
       const f = A.fonte(v.fonte);
@@ -258,7 +258,7 @@
         icone(iconeDaFonte(f)), h('span', { class: 'rot' }, f.curto)));
     });
     chips.append(h('span', { class: 'chips-legenda num' }, vs.length + (vs.length === 1 ? ' local' : ' locais')));
-    wrap.append(controleVista(), chips);
+    wrap.append(controleVista(), h('span', { class: 'vista-divisor', 'aria-hidden': 'true' }), chips);
     return wrap;
   }
 

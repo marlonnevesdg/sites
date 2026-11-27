@@ -231,3 +231,17 @@
 /* por origem com um escolhido: destaca ele, apaga os outros */
 .vista-wrap.com-sel .chips-locais .loc:not(.sel) { opacity: .35; transform: scale(.94); }
 .vista-wrap.com-sel .chips-locais .loc.sel { border-color: var(--acento); background: var(--acento-suave); color: var(--acento); transform: translateY(-1px) scale(1.04); }
+
+/* controle e selos na mesma caixa */
+.vista-caixa { display: inline-flex; align-items: center; flex-wrap: wrap; gap: 10px; padding: 3px 12px 3px 3px; border-radius: 12px; background: var(--superficie-2); border: 1px solid var(--linha); max-width: 100%; }
+.vista-caixa .vista-toggle { background: none; border: 0; padding: 0; }
+.vista-caixa .vt-destaque { top: 0; bottom: 0; left: 0; width: 50%; }
+.vista-divisor { width: 1px; height: 22px; background: var(--linha-forte); flex: none; }
+.vista-caixa .chips-locais { min-height: 34px; }
+.vista-caixa .chips-locais .loc { background: var(--superficie); }
+.vista-caixa[data-modo="junto"] .chips-locais .loc { box-shadow: 0 0 0 2.5px var(--superficie-2); }
+@media (max-width: 760px) {
+  .vista-divisor { display: none; }
+  .vista-caixa { padding-right: 3px; }
+  .vista-caixa .chips-locais { padding: 0 0 4px 9px; }
+}
