@@ -4,7 +4,10 @@
   const A = window.Agente, S = A.S, R = window.Regras;
   const CATEGORIA = { imagem: 'Imagens', video: 'Vídeos', audio: 'Áudios', pdf: 'Documentos', documento: 'Documentos', psd: 'Design', ai: 'Design', codigo: 'Desenvolvedor', pacote: 'Desenvolvedor' };
 
-  const pastaDownloads = () => A.no(A.fonte('hack').raiz, 'Users/marlon/Downloads');
+  /* Downloads da máquina em que o app está. */
+  const DL = { hackintosh: ['hack', 'Users/marlon/Downloads'], thinkpad: ['tp', 'Users/Marlon/Downloads'] };
+  const pastaDownloads = () => { const d = DL[S.acesso]; return (d && A.no(A.fonte(d[0]).raiz, d[1])) || { filhos: [] }; };
+  const enderecoDownloads = () => { const d = DL[S.acesso]; if (!d) return '—'; const f = A.fonte(d[0]); return f.windows ? f.montagem + '\\' + d[1].replace(/\//g, '\\') : '/' + d[1]; };
 
   /* Destinos sugeridos para um arquivo num perfil: a pasta da categoria e as subpastas dela, e os projetos. */
   function destinos(uId, pId, nomeArquivo) {
@@ -54,13 +57,14 @@
   }
 
   window.Telas.downloads = {
+    pasta: pastaDownloads,
     titulo: 'Downloads', icone: 'download',
     dica: 'A pasta Downloads do Mac: veja os arquivos e envie cada um para a pasta certa de um perfil',
-    intro: 'Arquivos da pasta Downloads do Hackintosh. Use Enviar para colocar cada um na pasta certa de um usuário e perfil; o app sugere a pasta pelo tipo do arquivo (imagem vai para Imagens, vídeo para Vídeos) e mostra os projetos.',
+    intro: 'Arquivos da pasta Downloads desta máquina. Use Enviar para colocar cada um na pasta certa de um usuário e perfil; o app sugere a pasta pelo tipo do arquivo (imagem vai para Imagens, vídeo para Vídeos) e mostra os projetos.',
     contador: () => (pastaDownloads().filhos || []).filter(f => !f.pasta && !R.ehOculto(f.nome) && !f.enviadoPara).length || '',
     render(el) {
       el.append(h('div', { class: 'cabeca', style: { '--i': 0 } }, h('h2', {}, 'Downloads'), h('div', { class: 'espaco' }),
-        h('code', { class: 'endereco', title: 'Pasta Downloads do Mac' }, '/Users/marlon/Downloads')));
+        h('code', { class: 'endereco', title: 'Pasta Downloads desta máquina' }, enderecoDownloads())));
       const arquivos = (pastaDownloads().filhos || []).filter(f => !f.pasta && !R.ehOculto(f.nome));
       el.append(h('div', { class: 'lista', style: { '--i': 1 } }, arquivos.length ? arquivos.map(f => h('div', { class: 'linha' },
         f.previa ? h('img', { class: 'dl-mini', src: f.previa, alt: '' }) : h('div', { class: 'ic-caixa' }, icone(window.UI.iconeDoTipo(f.nome))),

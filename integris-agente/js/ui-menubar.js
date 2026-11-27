@@ -26,7 +26,7 @@
     return [
       h('div', { class: 'topo' }, icone('integris'), h('strong', {}, 'Integris Drive'), h('span', { class: 'selo ' + estado[0] }, estado[1])),
       h('div', { class: 'bloco' },
-        it(icone('mac'), window.Dados.maquina.nome, 'acordado'),
+        it(icone('mac'), A.acessoAtual().app ? A.acessoAtual().maquina.nome : 'Navegador', 'acordado'),
         it(icone('pasta'), 'Locais', String(S.vinculos.length), () => window.App.ir('locais')),
         it(icone('fila'), pend.length ? pend[0].titulo + ' · ' + pend[0].detalhe : 'Tarefas em dia', pend.length ? String(pend.length) : '', () => window.App.ir('fila')),
         alterados ? it(icone('nuvem'), 'Alterado no Drive', String(alterados), () => window.App.ir('drive')) : null,

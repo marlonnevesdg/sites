@@ -27,15 +27,16 @@
     else if (ev.key.toLowerCase() === 'i') vis.el.classList.toggle('com-info');
   }
 
-  function origemPedido() {
+  function origemPedido(e) {
     const ac = A.acessoAtual();
-    return { origem: ac.origem, aparelho: ac.aparelho, noMac: S.acesso === 'mac' };
+    const r = A.rota(A.fonte(e.vinculo.fonte));
+    return { origem: r.origem, aparelho: ac.aparelho, noMac: r.tipo === 'local', texto: r.texto };
   }
 
   /* Abre o visor. lista: arquivos da pasta atual (para as setas). */
   function abrir(e, opts) {
     opts = opts || {};
-    const o = opts.origem ? { origem: opts.origem, aparelho: opts.aparelho || 'Thinkpad · Chrome', noMac: false } : origemPedido();
+    const o = opts.origem ? { origem: opts.origem, aparelho: opts.aparelho || 'Navegador · Chrome', noMac: false, texto: 'Pelo servidor', fixo: true } : origemPedido(e);
     if (opts.acao === 'baixar') {
       const it = A.pedir({ vinculo: e.vinculo.id, caminho: e.caminho, acao: 'baixar', origem: o.origem, aparelho: o.aparelho });
       window.App.aviso(it.ok ? (e.no.pasta ? e.no.nome + '.zip pronto para baixar' : 'Download pronto: ' + e.no.nome) : 'Recusado: ' + it.motivo);
@@ -52,7 +53,7 @@
   function montar(lista, i, o, primeiroItem) {
     fechar();
     const el = h('div', { class: 'visor', role: 'dialog', 'aria-modal': 'true' });
-    vis = { el, lista, i, o };
+    vis = { el, lista, i, o, fixo: !!o.fixo };
     document.body.append(el);
     document.addEventListener('keydown', teclas);
     mostrar(primeiroItem);
@@ -62,6 +63,7 @@
     if (!vis || vis.lista.length < 2) return;
     vis.i = (vis.i + passo + vis.lista.length) % vis.lista.length;
     const e = vis.lista[vis.i];
+    if (!vis.fixo) vis.o = origemPedido(e);
     const item = A.pedir({ vinculo: e.vinculo.id, caminho: e.caminho, acao: 'abrir', origem: vis.o.origem, aparelho: vis.o.aparelho });
     mostrar(item);
   }
@@ -138,7 +140,7 @@
       const r = A.pedir({ vinculo: e.vinculo.id, caminho: e.caminho, acao: 'apagar', origem: o.origem, aparelho: o.aparelho });
       r.ok ? tirarDaLista('Movido para ' + r.destino) : window.App.aviso('Recusado: ' + r.motivo);
     })));
-    if (o.noMac) acoes.push(botao('x', 'Excluir (só no Mac)', () => confirmar('lixeira', 'Apagar de vez?', 'Apagar', () => { A.acoes.excluir(e.vinculo.id, e.caminho); tirarDaLista('Apagado: ' + n.nome); }), { class: 'vs-bt perigo' }));
+    if (vis.o.noMac) acoes.push(botao('x', 'Excluir (só na máquina onde o arquivo está)', () => confirmar('lixeira', 'Apagar de vez?', 'Apagar', () => { A.acoes.excluir(e.vinculo.id, e.caminho); tirarDaLista('Apagado: ' + n.nome); }), { class: 'vs-bt perigo' }));
     acoes.push(h('span', { class: 'vs-sep' }));
     acoes.push(botao('info', 'Informações', () => el.classList.toggle('com-info'), { class: 'vs-bt vs-i' }));
     acoes.push(botao('x', 'Fechar', fechar));
@@ -152,7 +154,7 @@
     if (S.cache.some(c => c.no === n)) estado.push('com cópia temporária');
     if (n.emEdicao) estado.push('em edição (' + n.emEdicao.onde + ')');
     const linha = (a, b) => [h('dt', {}, a), h('dd', { title: typeof b === 'string' ? b : '' }, b)];
-    const via = !item.ok ? item.motivo : item.entrega === 'direto' ? (o.noMac ? 'Direto do disco do Mac' : 'Direto do Mac pela rede de casa') : item.entrega === 'streaming' ? 'Streaming (o Mac converte na hora)' : item.via + (item.segundos ? ' · ' + fmtSegundos(item.segundos) + ' a ' + window.Dados.maquina.upload + ' Mb/s' : '');
+    const via = !item.ok ? item.motivo : item.entrega === 'direto' ? (vis.o.texto || 'Direto') : item.entrega === 'streaming' ? 'Streaming (o Mac converte na hora)' : item.via + (item.segundos ? ' · ' + fmtSegundos(item.segundos) + ' a ' + window.Dados.maquina.upload + ' Mb/s' : '');
     const info = h('aside', { class: 'vs-info', onclick: (ev) => ev.stopPropagation() },
       h('h5', {}, n.nome),
       h('div', { class: 'locais' }, h('span', { class: 'origem' }, icone(window.UI.iconeDaFonte(f)), f.nome)),

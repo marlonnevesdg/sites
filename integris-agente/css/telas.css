@@ -375,7 +375,7 @@
 
 /* ---------- bordas squircle ---------- */
 .janela, .simulador, .popover, .menu-suspenso, .folha, .navegador, .notificacao, .cartao, .lista, .local-card, .cartao-perfil, .item-arq, .miniatura, .btn, .suspenso, .segmento, .segmento button,
-.vista-caixa, .vista-toggle button, .vt-destaque, .ic-caixa, .colunas, .col-item, .lista-detalhada, .vs-info, .vs-confirma, .vs-bt, .enviar-col, .opcao, .lc-cabeca, .troca-usuario, .chips-locais .loc, .origem, .selo, .etiqueta, .endereco {
+.vista-caixa, .vista-toggle button, .vt-destaque, .ic-caixa, .colunas, .col-item, .lista-detalhada, .vs-info, .vs-confirma, .vs-bt, .enviar-col, .opcao, .lc-cabeca, .troca-usuario, .origem, .selo, .etiqueta, .endereco {
   corner-shape: squircle;
 }
 @supports (corner-shape: squircle) {
@@ -386,3 +386,11 @@
   .btn, .suspenso, .ic-caixa, .col-item, .vs-bt { border-radius: 12px; }
 }
 .enviar-col .col-item.sem-destino:not(.ativo) { opacity: .45; }
+
+/* selos de local da caixa Unificado / Por origem: redondos, como aprovado */
+.chips-locais .loc { corner-shape: round; }
+
+/* itens da grade: caixa de fundo sempre visível; o hover só destaca */
+.item-arq { background: var(--superficie); border-color: var(--linha); }
+.item-arq:hover { background: var(--superficie-2); border-color: var(--linha-forte); }
+.item-arq .miniatura.pasta-mini { background: var(--superficie-2); }

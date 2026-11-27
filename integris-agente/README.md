@@ -8,6 +8,13 @@ Prévia, no navegador, do **Integris Drive**, o app de macOS que coloca no Integ
 
 Fotos e vídeos de exemplo vieram da internet: fotos do Picsum (picsum.photos), vídeo e áudio de exemplo do MDN. As miniaturas leves em `midia/previas/` foram geradas com ffmpeg do mesmo jeito que o agente fará (WebP de 200 px, WebP animado para vídeo, forma de onda para áudio).
 
+## Máquinas e acesso
+
+- **Cada máquina roda o Integris Drive** (Hackintosh, Thinkpad, PC Branco, DELL16): publica as pastas escolhidas nela e enxerga as das outras. Locais mostra uma seção por máquina; só a máquina em que o app está pode ser editada.
+- **Navegador (online):** o Integris pela web (life-dev.online) vê todo o Integris Drive, menos Downloads e o grupo "Esta máquina".
+- **Como o arquivo chega:** da própria máquina, direto do disco; de outra máquina em casa, direto por ela pela rede de casa; de máquina fora de casa (DELL16) ou pelo navegador, pelo servidor (cópia temporária ou streaming). Máquina desligada: catálogo e prévias seguem, o original não abre.
+- No simulador, "Ver como" escolhe a máquina ou o navegador, e dá para ligar e desligar cada máquina.
+
 ## Abas
 
 - **Perfis** (inicial): cartões de todos os perfis, por usuário. Ao entrar em um, as pastas dele aparecem unificadas (ou por origem).

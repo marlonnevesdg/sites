@@ -29,24 +29,26 @@
   const abertos = new Set();
   function linhaVinculo(v) {
     const f = A.fonte(v.fonte);
+    const editavel = f.maquina === S.acesso;
+    const somenteLeitura = 'Gerenciado no app do ' + A.maquina(f.maquina).nome;
     const r = A.resumo(v);
     const pp = A.perfisDaPasta(v);
     const u = S.usuarios.find(x => x.id === v.usuario);
     const nomeP = (id) => u.perfis.find(p => p.id === id).nome;
-    const estado = v.desligado ? window.UI.cabo('off', 'Desconectado do Integris · clique para conectar', () => A.acoes.alternarLocal(v.id))
+    const estado = !editavel ? window.UI.cabo(f.conectado && !v.desligado ? 'ok' : 'off', (f.conectado && !v.desligado ? 'Conectado' : 'Desconectado') + ' · ' + somenteLeitura) : v.desligado ? window.UI.cabo('off', 'Desconectado do Integris · clique para conectar', () => A.acoes.alternarLocal(v.id))
       : !f.conectado ? window.UI.cabo('off', f.nome + ' não está ligado ao Mac · catálogo e prévias seguem online · clique para desconectar do Integris', () => confirmarDesconectar(v))
       : v.estado === 'indexando' ? window.UI.cabo('indexando', 'Conectado · indexando · clique para desconectar', () => confirmarDesconectar(v))
       : window.UI.cabo('ok', 'Conectado · clique para desconectar', () => confirmarDesconectar(v));
-    const abrir = h('button', { class: 'btn icone fantasma', title: (f.tipo === 'gapi' ? 'Abrir no navegador: ' : 'Abrir no Finder: ') + A.raizAbsoluta(v), 'aria-label': 'Abrir local', disabled: !f.conectado,
+    const abrir = h('button', { class: 'btn icone fantasma', title: (f.tipo === 'gapi' ? 'Abrir no navegador: ' : 'Abrir no Finder: ') + A.raizAbsoluta(v), 'aria-label': 'Abrir local', disabled: !f.conectado || !editavel,
       onclick: () => { window.App.aviso((f.tipo === 'gapi' ? 'Abrindo no navegador: ' : 'Abrindo no Finder: ') + A.raizAbsoluta(v)); } }, icone(f.tipo === 'gapi' ? 'globo' : 'pasta'));
-    const remover = h('button', { class: 'btn icone fantasma', title: 'Remover do Integris (apaga só a configuração; nada é apagado do disco)', 'aria-label': 'Remover do Integris', onclick: () => confirmarRemover(v) }, icone('x'));
+    const remover = h('button', { class: 'btn icone fantasma', title: 'Remover do Integris (apaga só a configuração; nada é apagado do disco)', 'aria-label': 'Remover do Integris', disabled: !editavel, onclick: () => confirmarRemover(v) }, icone('x'));
     const papel = (f.tipo === 'gapi' ? 'API do Google' : f.tipo === 'gdrive' ? 'Drive para computador · ' + f.modo : f.papel + (f.formato ? ' · ' + f.formato : '')) + (f.capacidade ? ' · ' + fmtBytes(f.capacidade) : '');
 
     // perfis: os que entram e os que ficam de fora
     let dentro, fora = [];
     if (v.perfil !== '*') dentro = [h('span', { class: 'origem', title: 'A própria pasta é o perfil ' + A.nomePerfil(v.usuario, v.perfil) }, icone('pasta'), A.nomePerfil(v.usuario, v.perfil))];
     else {
-      const alternar = (id) => { const st = new Set(v.perfis || []); st.has(id) ? st.delete(id) : st.add(id); A.acoes.definirPerfis(v.id, [...st]); };
+      const alternar = (id) => { if (!editavel) { window.App.aviso(somenteLeitura); return; } const st = new Set(v.perfis || []); st.has(id) ? st.delete(id) : st.add(id); A.acoes.definirPerfis(v.id, [...st]); };
       dentro = pp.perfis.map(id => h('button', { class: 'origem', title: 'Perfil ' + nomeP(id) + ' · clique para deixar de fora', onclick: () => alternar(id) }, icone('pasta'), nomeP(id)));
       fora = [...pp.fora.map(id => h('button', { class: 'origem off', title: 'Perfil fora da seleção: não é lido · clique para incluir', onclick: () => alternar(id) }, icone('x'), nomeP(id))),
         ...pp.semPerfil.map(n => h('span', { class: 'origem off', title: 'Nenhum perfil com esse nome: esta pasta não é lida' }, icone('x'), n)),
@@ -121,7 +123,8 @@
 
   /* Seletor de pasta: navega pelos discos, escolhe a pasta, o usuário e o perfil. */
   function escolher(fonteInicial) {
-    const st = { fonte: fonteInicial || 'hack', caminho: '', abertos: new Set(['', 'Users', 'Users/marlon']), usuario: 'marlon', modo: 'usuario', perfil: 'pessoal', perfis: null };
+    const daqui = S.fontes.filter(x => x.maquina === S.acesso && !x.removida);
+    const st = { fonte: fonteInicial || (daqui.find(x => x.tipo === 'interno') || daqui[0] || {}).id, caminho: '', abertos: new Set(['', 'Users', 'Users/marlon']), usuario: 'marlon', modo: 'usuario', perfil: 'pessoal', perfis: null };
     folha(fechar => {
       const caixa = h('div', { style: { display: 'grid', gap: '14px' } });
       const desenhar = () => {
@@ -152,7 +155,7 @@
         caixa.append(
           h('h4', {}, icone('pasta'), 'Escolher pasta'),
           h('div', { class: 'campo' }, h('label', {}, 'Disco'),
-            suspenso(S.fontes.map(x => ({ valor: x.id, texto: x.nome, icone: iconeDaFonte(x), detalhe: x.removida ? 'removida' : !x.conectado ? 'desligado' : x.tipo === 'gapi' ? 'API do Google' : x.tipo === 'gdrive' ? 'pasta no Mac' : '', desativado: !x.conectado })), st.fonte,
+            suspenso(daqui.map(x => ({ valor: x.id, texto: x.nome, icone: iconeDaFonte(x), detalhe: x.removida ? 'removida' : !x.conectado ? 'desligado' : x.tipo === 'gapi' ? 'API do Google' : x.tipo === 'gdrive' ? 'pasta no Mac' : '', desativado: !x.conectado })), st.fonte,
               (val) => { st.fonte = val; st.caminho = ''; st.abertos = new Set(['']); desenhar(); }, { style: { width: '100%' } })),
           h('div', { class: 'arvore', role: 'tree', 'aria-label': 'Pastas do disco' }, linhas.length ? linhas : h('div', { class: 'vazio' }, 'Sem pastas')),
           window.UI.segmento([{ valor: 'usuario', texto: 'Pasta do usuário', dica: 'Cada subpasta com nome de perfil vira o perfil; você escolhe quais' }, { valor: 'perfil', texto: 'Pasta de um perfil', dica: 'A própria pasta é um perfil' }], st.modo, (v) => { st.modo = v; desenhar(); }, 'Tipo de pasta'),
@@ -249,20 +252,24 @@
     titulo: 'Locais', icone: 'pasta', dica: 'As pastas escolhidas em cada lugar (HDs, Mac, Google Drive) e de qual usuário e perfil elas são', escolher,
     contador: () => S.vinculos.length,
     render(el) {
+      const naveg = S.acesso === 'navegador';
       el.append(h('div', { class: 'cabeca', style: { '--i': 0 } }, h('h2', {}, 'Locais'), h('div', { class: 'espaco' }),
-        h('button', { class: 'btn primario l150', onclick: () => escolher() }, icone('mais'), 'Escolher pasta')));
+        h('button', { class: 'btn primario l150', disabled: naveg, title: naveg ? 'Pastas são escolhidas no app de cada máquina' : 'Escolher pasta nesta máquina', onclick: () => escolher() }, icone('mais'), 'Escolher pasta')));
       let i = 1;
-      const g = blocoGoogle(); g.style.setProperty('--i', i++);
-      for (const u of S.usuarios) {
-        const dele = S.vinculos.filter(v => v.usuario === u.id);
-        if (!dele.length) continue;
-        const comPasta = new Set(dele.flatMap(v => A.perfisDaPasta(v).perfis));
+      // uma seção por máquina; só a máquina em que o app está pode ser editada
+      const ordem = [...A.maquinas].sort((a, b) => (a.id === S.acesso ? -1 : b.id === S.acesso ? 1 : 0));
+      for (const m of ordem) {
+        const dela = S.vinculos.filter(v => A.fonte(v.fonte).maquina === m.id);
+        if (!dela.length) continue;
+        const esta = m.id === S.acesso;
         el.append(h('section', { class: 'secao', style: { '--i': i++ } },
-          h('h3', {}, icone('usuario'), u.nome, h('span', { style: { fontWeight: 500, textTransform: 'none', letterSpacing: 0 }, title: u.perfis.filter(p => !comPasta.has(p.id)).map(p => p.nome).join(', ') ? 'Sem pasta: ' + u.perfis.filter(p => !comPasta.has(p.id)).map(p => p.nome).join(', ') : '' },
-            '· ' + dele.length + (dele.length > 1 ? ' pastas · ' : ' pasta · ') + comPasta.size + ' de ' + u.perfis.length + (u.perfis.length > 1 ? ' perfis' : ' perfil'))),
-          h('div', { class: 'grade-locais' }, dele.map(linhaVinculo))));
+          h('h3', {}, icone('mac'), m.nome,
+            esta ? h('span', { class: 'etiqueta projeto' }, 'Esta máquina') : h('span', { style: { fontWeight: 500, textTransform: 'none', letterSpacing: 0 } }, '· gerenciado no app do ' + m.nome),
+            h('span', { style: { fontWeight: 500, textTransform: 'none', letterSpacing: 0 } }, '· ' + (m.online ? 'ligado' : 'desligado') + ' · ' + (m.emCasa ? 'em casa' : 'fora de casa'))),
+          h('div', { class: 'grade-locais' }, dela.map(linhaVinculo))));
       }
-      el.append(g);
+      if (S.acesso === 'hackintosh') el.append(Object.assign(blocoGoogle(), {}));
     }
+
   };
 })();

@@ -5,7 +5,7 @@
   const MENU = [
     { grupo: 'Integris' }, 'perfil', 'locais', 'downloads',
     { grupo: 'Atividade' }, 'fila', 'pedidos', 'drive', 'cache',
-    { grupo: 'Mac' }, 'seguranca', 'ajustes', 'conta'
+    { grupo: 'Esta máquina' }, 'seguranca', 'ajustes', 'conta'
   ];
   let tela = 'perfil';
   let pendente = false;
@@ -14,9 +14,9 @@
 
   function lateral() {
     const nav = document.getElementById('lateral');
-    const remoto = S.acesso !== 'mac';
-    const SO_MAC = ['seguranca', 'ajustes', 'conta'];
-    nav.replaceChildren(...MENU.filter(m => !remoto || (m.grupo ? m.grupo !== 'Mac' : !SO_MAC.includes(m))).map(m => {
+    const remoto = S.acesso === 'navegador';
+    const SO_MAC = ['seguranca', 'ajustes', 'conta', 'downloads'];
+    nav.replaceChildren(...MENU.filter(m => !remoto || (m.grupo ? m.grupo !== 'Esta máquina' : !SO_MAC.includes(m))).map(m => {
       if (m.grupo) return h('div', { class: 'grupo' }, m.grupo);
       const t = T[m];
       const c = t.contador ? t.contador() : '';
@@ -35,7 +35,7 @@
 
   function render(animar) {
     const el = document.getElementById('conteudo');
-    if (S.acesso !== 'mac' && ['seguranca', 'ajustes', 'conta'].includes(tela)) tela = 'perfil';
+    if (S.acesso === 'navegador' && ['seguranca', 'ajustes', 'conta', 'downloads'].includes(tela)) tela = 'perfil';
     // o título da janela diz de onde se está vendo
     const ac = A.acessoAtual();
     const t = document.querySelector('.titulo h1');
@@ -44,7 +44,7 @@
     el.classList.toggle('sem-anim', !animar);
     el.replaceChildren();
     // pânico: quem acessa de fora (rede de casa ou internet) não vê nada
-    if (S.conexao === 'panico' && S.acesso !== 'mac') {
+    if (S.conexao === 'panico' && S.acesso === 'navegador') {
       el.append(h('div', { class: 'tela-panico' }, icone('desplugado'), h('h2', {}, 'Sem conexão com o Mac'), h('p', {}, 'O Integris Drive foi desligado pelo botão de pânico. Nenhum arquivo, prévia ou lista fica disponível em nenhum aparelho. Só volta religando no próprio Mac.')));
       lateral(); document.getElementById('titulo-selo').replaceChildren(T.util.seloConexao());
       return;

@@ -155,11 +155,30 @@
     P('Compartilhados comigo', [A('Briefing cliente.docx', 300e3, { nuvem: true })])
   ]);
 
+  /* ---------- Thinkpad, PC Branco e DELL16: cada um com o próprio Integris Drive ---------- */
+  const thinkpad = P('C:', [P('Windows'), A('desktop.ini', 1e3), P('Users', [P('Marlon', [
+    P('Desktop', [A('atalho.lnk', 1e3)]),
+    P('Downloads', [foto('Screenshot 2026-11-27.png', 1025, 600e3), A('Nota fiscal.pdf', 180e3)]),
+    P('Integris', [P('Marlon', [
+      P('Trabalho', [P('Documentos', [A('Relatório semanal.docx', 300e3), A('Metas 2027.xlsx', 120e3)])]),
+      P('Pessoal', [P('Imagens', [P('Lembranças', [foto('Viagem notebook.jpg', 1036, 4.8 * MB)]), P('Conteúdos', [foto('Print story.jpg', 1080, 1.4 * MB)])])])
+    ])])
+  ])])]);
+  const pcbranco = P('C:', [P('Windows'), P('Integris', [P('Marlon', [
+    P('Design', [P('Mockups', [A('Cartaz Natal.psd', 900 * MB, { previa: 'midia/previas/foto-1062.webp', prancheta: 'midia/foto-1062.jpg', dims: '2 pranchetas' })])]),
+    P('LifeStudio', [P('Imagens', [P('Estoque', [foto('Estúdio luz.jpg', 1074, 9.1 * MB)])])])
+  ])])]);
+  const dell16 = P('D:', [P('Liven', [
+    P('Projetos', [P('2026-11-25 Leilão Energia', [A('Proposta leilão.pdf', 3.2 * MB), A('Cálculo.xlsx', 400e3)], { cliente: 'Liven' })]),
+    P('Documentos', [A('Contrato cliente.pdf', 1.4 * MB)])
+  ])]);
+
+  /* Cada máquina roda o Integris Drive (app). emCasa: na mesma rede do Hackintosh. */
   const maquinas = [
-    { id: 'hackintosh', nome: 'Hackintosh', detalhe: 'Mac de casa · macOS 15.1', agente: true },
-    { id: 'pcbranco', nome: 'PC Branco', detalhe: 'SSD do computador', agente: false },
-    { id: 'thinkpad', nome: 'Thinkpad', detalhe: 'Notebook de casa', agente: false },
-    { id: 'dell16', nome: 'DELL16', detalhe: 'PC do trabalho', agente: false }
+    { id: 'hackintosh', nome: 'Hackintosh', detalhe: 'Mac de casa · macOS 15.1', agente: true, emCasa: true, online: true },
+    { id: 'thinkpad', nome: 'Thinkpad', detalhe: 'Notebook · Windows', agente: true, emCasa: true, online: true },
+    { id: 'pcbranco', nome: 'PC Branco', detalhe: 'Computador de casa · Windows', agente: true, emCasa: true, online: true },
+    { id: 'dell16', nome: 'DELL16', detalhe: 'PC do trabalho · Windows', agente: true, emCasa: false, online: true }
   ];
 
   const fontesDeArquivos = [
@@ -170,6 +189,9 @@
     { id: 'hack', curto: 'Mac', maquina: 'hackintosh', nome: 'Hackintosh', papel: 'Disco do sistema', tipo: 'interno', formato: 'APFS', capacidade: 1 * TB, usado: 0.61 * TB, conectado: true, montagem: '/',
       smart: { estado: 'ok', temperatura: 33, horas: 9120, realocados: 0 }, raiz: hackintosh },
     { id: 'gdrive', curto: 'PC', maquina: 'hackintosh', nome: 'Google Drive', papel: 'Drive para computador', tipo: 'gdrive', conta: 'conta pessoal', modo: 'streaming', conectado: true, capacidade: 2 * TB, usado: 0.93 * TB, montagem: '~/Library/CloudStorage/GoogleDrive-…/Meu Drive', raiz: gdrive },
+    { id: 'tp', curto: 'TP', maquina: 'thinkpad', nome: 'Thinkpad', papel: 'SSD do notebook', tipo: 'interno', windows: true, formato: 'NTFS', capacidade: 0.5 * TB, usado: 0.31 * TB, conectado: true, montagem: 'C:', raiz: thinkpad },
+    { id: 'pcb', curto: 'PCB', maquina: 'pcbranco', nome: 'PC Branco', papel: 'SSD do computador', tipo: 'interno', windows: true, formato: 'NTFS', capacidade: 1 * TB, usado: 0.48 * TB, conectado: true, montagem: 'C:', raiz: pcbranco },
+    { id: 'dell', curto: 'DELL', maquina: 'dell16', nome: 'DELL16', papel: 'SSD do PC do trabalho', tipo: 'interno', windows: true, formato: 'NTFS', capacidade: 0.5 * TB, usado: 0.22 * TB, conectado: true, montagem: 'D:', raiz: dell16 },
     { id: 'gapi', curto: 'API', maquina: 'hackintosh', nome: 'Google Drive', papel: 'Conta Google (API)', tipo: 'gapi', conta: 'conta pessoal', conectado: true, capacidade: 2 * TB, usado: 0.93 * TB, montagem: 'drive.google.com/Meu Drive', raiz: gapi }
   ];
 
@@ -183,16 +205,20 @@
     { id: 'v5', fonte: 'gapi', caminho: 'ProLife', usuario: 'marlon', perfil: 'prolife' },
     { id: 'v8', fonte: 'gdrive', caminho: 'Pessoal Marlon', usuario: 'marlon', perfil: 'pessoal' },
     { id: 'v9', fonte: 'gapi', caminho: 'Fotos da família', usuario: 'marlon', perfil: 'pessoal' },
+    { id: 'v10', fonte: 'tp', caminho: 'Users/Marlon/Integris/Marlon', usuario: 'marlon', perfil: '*', perfis: ['trabalho', 'pessoal'] },
+    { id: 'v11', fonte: 'pcb', caminho: 'Integris/Marlon', usuario: 'marlon', perfil: '*', perfis: ['design', 'lifestudio'] },
+    { id: 'v12', fonte: 'dell', caminho: 'Liven', usuario: 'marlon', perfil: 'liven' },
     { id: 'v6', fonte: 'hd5', caminho: 'Débora', usuario: 'debora', perfil: '*', perfis: ['pessoal'] },
     { id: 'v7', fonte: 'hd5', caminho: 'Matteo', usuario: 'matteo', perfil: '*', perfis: ['pessoal'] }
   ];
 
   /* Aparelhos autorizados: nome da máquina e por onde ela acessa. */
   const aparelhos = [
-    { id: 'ap1', nome: 'Hackintosh', acesso: 'Integris Drive (app do Mac)', metodo: 'Passkey · Touch ID', visto: 'agora', agente: true },
-    { id: 'ap2', nome: 'Thinkpad', acesso: 'Chrome', metodo: 'Passkey · Windows Hello', visto: 'há 12 min' },
-    { id: 'ap3', nome: 'DELL16', acesso: 'Edge', metodo: 'Passkey', visto: 'ontem' },
-    { id: 'ap4', nome: 'PC Branco', acesso: 'Chrome', metodo: 'Passkey', visto: 'há 3 dias' }
+    { id: 'ap1', nome: 'Hackintosh', acesso: 'Integris Drive (app)', metodo: 'Passkey · Touch ID', visto: 'agora', agente: true },
+    { id: 'ap2', nome: 'Thinkpad', acesso: 'Integris Drive (app)', metodo: 'Passkey · Windows Hello', visto: 'há 2 min', agente: true },
+    { id: 'ap3', nome: 'PC Branco', acesso: 'Integris Drive (app)', metodo: 'Passkey · Windows Hello', visto: 'há 1 h', agente: true },
+    { id: 'ap4', nome: 'DELL16', acesso: 'Integris Drive (app)', metodo: 'Passkey', visto: 'ontem', agente: true },
+    { id: 'ap5', nome: 'Navegador · Chrome', acesso: 'life-dev.online (Integris)', metodo: 'Passkey', visto: 'há 3 dias' }
   ];
 
     /* Tamanho real das pastas de perfil (a demonstração só tem alguns arquivos de exemplo dentro delas). */

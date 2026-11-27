@@ -16,7 +16,7 @@
     cacheDias: 7,
     limiteDownload: 20,
     tema: 'sistema',
-    acesso: 'mac',              // de onde se está vendo (simulador): mac | lan | internet
+    acesso: 'hackintosh',       // de onde se está vendo (simulador): id de uma máquina com o app, ou 'navegador'
     usuarios: D.usuarios,
     fontes: D.fontesDeArquivos,
     vinculos: D.vinculos.map(v => Object.assign({ estado: 'pronto' }, v)),
@@ -92,6 +92,7 @@
   const noDoVinculo = (v, rel) => no(no(fonte(v.fonte).raiz, v.caminho), rel || '');
   function raizAbsoluta(v) {
     const f = fonte(v.fonte);
+    if (f.windows) return f.montagem + '\\' + v.caminho.split('/').filter(Boolean).join('\\');
     const base = f.tipo === 'interno' ? '' : f.montagem;
     return (base + '/' + v.caminho).replace(/\/+$/, '').replace(/\/\/+/g, '/') || '/';
   }
@@ -263,7 +264,7 @@
 
   /* ---------- pedidos do Integris ---------- */
   const MOTIVOS = {
-    'arquivado': 'Bloqueado: #Arquivados', 'sem-perfil': 'Fora dos perfis escolhidos: não é lido', 'local-desligado': 'Local desconectado do Integris', 'oculto': 'Oculto: não sai do Mac', 'senha': 'Oculto: senha errada', 'fora-da-pasta': 'Fora da pasta escolhida',
+    'arquivado': 'Bloqueado: #Arquivados', 'sem-perfil': 'Fora dos perfis escolhidos: não é lido', 'maquina-desligada': 'Máquina desligada: o original não está disponível agora', 'local-desligado': 'Local desconectado do Integris', 'oculto': 'Oculto: não sai do Mac', 'senha': 'Oculto: senha errada', 'fora-da-pasta': 'Fora da pasta escolhida',
     'link-para-fora': 'Link aponta para fora', 'ignorado': 'Pasta ignorada', 'mover-proibido': 'Mover não é permitido',
     'limite': 'Passou do limite por vez', 'drive-offline': 'HD desconectado', 'panico': 'Agente desligado (pânico)',
     'caminho-invalido': 'Caminho inválido', 'pausado': 'Agente pausado', 'nao-existe': 'Arquivo não existe'
@@ -285,11 +286,13 @@
     let res;
     const forados = v.perfil === '*' && !perfisDaPasta(v).perfis.some(pid => subpastaDoPerfil(v, pid) === p.caminho.split('/').filter(Boolean)[0]);
     const raizV = v.pai ? S.vinculos.find(x => x.id === v.pai) : v;
-    if (S.conexao === 'pausado') res = { ok: false, motivo: 'pausado' };
+    const local = f.maquina === S.acesso; // arquivo da própria máquina em que o app está
+    if (!local && !maquina(f.maquina).online) res = { ok: false, motivo: 'maquina-desligada' };
+    else if (S.conexao === 'pausado' && !local) res = { ok: false, motivo: 'pausado' };
     else if (raizV && raizV.desligado) res = { ok: false, motivo: 'local-desligado' };
     else if (forados && !p.caminho.split('/').some(x => x === '..' || R.ehOculto(x) || R.ehArquivado(x))) res = { ok: false, motivo: 'sem-perfil' };
     else res = R.avaliarPedido({ caminho: p.caminho, origem: p.origem || 'internet', acao: p.acao || 'abrir', quantidade: p.quantidade },
-      { panico: S.conexao === 'panico', driveConectado: f.conectado, raiz: raizAbsoluta(v), links: p.links, limiteDownload: S.limiteDownload });
+      { panico: S.conexao === 'panico' && !local, driveConectado: f.conectado, raiz: raizAbsoluta(v), links: p.links, limiteDownload: S.limiteDownload });
     const alvo = res.ok ? noDoVinculo(v, p.caminho) : null;
     if (res.ok && !alvo && p.acao !== 'baixar') res = { ok: false, motivo: 'nao-existe' };
     if (res.ok && alvo && alvo.nuvem && res.entrega === 'cache') res.entrega = 'nuvem';
@@ -481,7 +484,7 @@
     tirarPerfil(uId, pId) { const u = S.usuarios.find(x => x.id === uId); if (u.perfis.length <= 1) return; u.perfis = u.perfis.filter(p => p.id !== pId); emit('estrutura'); },
     /* Enviar um arquivo de Downloads para uma pasta de perfil (copia; o original fica em Downloads). */
     enviarDownload(nomeArquivo, vId, rel) {
-      const dl = no(fonte('hack').raiz, 'Users/marlon/Downloads');
+      const dl = window.Telas.downloads.pasta();
       const arq = dl.filhos.find(f => f.nome === nomeArquivo);
       const v = vinculo(vId);
       const destino = noDoVinculo(v, rel);
@@ -699,12 +702,27 @@
   setInterval(tick, 650);
 
   /* De onde se está vendo: no próprio Mac, de outro aparelho na rede de casa, ou pela internet. */
-  const ACESSOS = {
-    mac: { origem: 'lan', aparelho: 'Hackintosh · Integris Drive', titulo: 'Integris Drive', onde: 'Hackintosh' },
-    lan: { origem: 'lan', aparelho: 'Thinkpad · Chrome (rede de casa)', titulo: 'Integris', onde: 'Thinkpad · rede de casa' },
-    internet: { origem: 'internet', aparelho: 'DELL16 · Edge (internet)', titulo: 'Integris', onde: 'DELL16 · internet' }
+  const maquina = (id) => D.maquinas.find(m => m.id === id) || {};
+  function acessoAtual() {
+    if (S.acesso === 'navegador') return { app: false, origem: 'internet', aparelho: 'Navegador · Chrome', titulo: 'Integris', onde: 'navegador · life-dev.online' };
+    const m = maquina(S.acesso);
+    return { app: true, maquina: m, origem: 'lan', aparelho: m.nome + ' · Integris Drive', titulo: 'Integris Drive', onde: m.nome };
+  }
+  /* Como um arquivo chega a quem está vendo: do próprio disco, de outra máquina pela rede de casa, ou pelo servidor. */
+  function rota(f) {
+    if (S.acesso === 'navegador') return { origem: 'internet', tipo: 'servidor', texto: 'Pelo servidor' };
+    if (f.maquina === S.acesso) return { origem: 'lan', tipo: 'local', texto: 'Direto do disco desta máquina' };
+    const de = maquina(f.maquina), aqui = maquina(S.acesso);
+    if (de.emCasa && aqui.emCasa) return { origem: 'lan', tipo: 'rede', texto: 'Direto do ' + de.nome + ' pela rede de casa' };
+    return { origem: 'internet', tipo: 'servidor', texto: 'Do ' + de.nome + ' pelo servidor' };
+  }
+  acoes.alternarMaquina = (id) => {
+    const m = maquina(id);
+    m.online = !m.online;
+    S.fontes.filter(f => f.maquina === id && f.tipo !== 'hd').forEach(f => { f.conectado = m.online; });
+    registrar(m.online ? 'ligar' : 'x', m.nome + (m.online ? ' ligado · Integris Drive conectado' : ' desligado · catálogo e prévias seguem online'), m.online ? 'info' : 'aviso');
+    emit('estrutura');
   };
-  const acessoAtual = () => ACESSOS[S.acesso];
 
-  window.Agente = { acessoAtual, ocupaIntegris, perfisDaPasta, maquinas: D.maquinas, drive, tamanhoDe, S, on, vinculosDoPerfil, listarJunto, listarLocal, emit, acoes, pedir, fonte, vinculo, no, noDoVinculo, classe, resumo, raizAbsoluta, nomeUsuario, nomePerfil, nomeVinculo, diasRestantes, MOTIVOS, ENTREGAS, tempoDeEnvio };
+  window.Agente = { rota, maquina, acessoAtual, ocupaIntegris, perfisDaPasta, maquinas: D.maquinas, drive, tamanhoDe, S, on, vinculosDoPerfil, listarJunto, listarLocal, emit, acoes, pedir, fonte, vinculo, no, noDoVinculo, classe, resumo, raizAbsoluta, nomeUsuario, nomePerfil, nomeVinculo, diasRestantes, MOTIVOS, ENTREGAS, tempoDeEnvio };
 })();
