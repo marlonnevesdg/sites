@@ -3,7 +3,7 @@
 (function () {
   const { h, icone, suspenso, segmento, folha, fmtBytes, fmtData, iconeDoTipo, iconeDaFonte } = window.UI;
   const A = window.Agente, S = A.S, R = window.Regras;
-  const nav = { usuario: 'marlon', perfil: null, modo: 'junto', rel: '', vinculo: null };
+  const nav = { usuario: 'marlon', perfil: null, modo: 'junto', rel: '', vinculo: null, exibir: 'm' };
 
   function origemChip(v) {
     const f = A.fonte(v.fonte);
@@ -163,7 +163,7 @@
 
 
       el.append(
-        h('div', { class: 'cabeca', style: { '--i': 0 } }, h('h2', {}, A.nomePerfil(nav.usuario, nav.perfil), h('small', { style: { fontSize: '14px', fontWeight: 500, color: 'var(--texto-3)', marginLeft: '8px' } }, A.nomeUsuario(nav.usuario))), h('div', { class: 'espaco' })),
+        h('div', { class: 'cabeca', style: { '--i': 0 } }, h('h2', {}, A.nomePerfil(nav.usuario, nav.perfil), h('small', { style: { fontSize: '14px', fontWeight: 500, color: 'var(--texto-3)', marginLeft: '8px' } }, A.nomeUsuario(nav.usuario))), h('div', { class: 'espaco' }), seletorExibir()),
       );
       if (vs.length > 1) el.append(h('div', { class: 'barra-integris', style: { '--i': 1 } }, linhaVista(vs)));
 
@@ -200,7 +200,8 @@
       } else if (nav.modo === 'local') itens = A.listarLocal(A.vinculo(nav.vinculo), nav.rel);
       else itens = A.listarJunto(nav.usuario, nav.perfil, nav.rel);
 
-      const grade = h('div', { class: 'grade', style: { '--i': 4 } });
+      if (nav.exibir === 'lista' && itens.length) { el.append(listaDetalhada(itens)); return; }
+      const grade = h('div', { class: 'grade tam-' + nav.exibir, style: { '--i': 4 } });
       itens.forEach((e, i) => {
         if (e.vinculoRaiz) {
           const v = e.vinculoRaiz, f = A.fonte(v.fonte);
@@ -259,6 +260,42 @@
     chips.append(h('span', { class: 'chips-legenda num' }, vs.length + (vs.length === 1 ? ' local' : ' locais')));
     wrap.append(controleVista(), h('span', { class: 'vista-divisor', 'aria-hidden': 'true' }), chips);
     return wrap;
+  }
+
+  /* Miniaturas pequenas, médias, grandes ou lista detalhada. */
+  function seletorExibir() {
+    const ops = [['p', 'grade-p', 'Miniaturas pequenas'], ['m', 'grade', 'Miniaturas médias'], ['g', 'grade-g', 'Miniaturas grandes'], ['lista', 'lista', 'Lista detalhada']];
+    return h('div', { class: 'segmento exibir', role: 'radiogroup', 'aria-label': 'Exibição' },
+      ops.map(([v, ic, nome]) => h('button', { 'aria-pressed': String(nav.exibir === v), 'aria-label': nome, title: nome, onclick: () => { nav.exibir = v; window.App.render(true); } }, icone(ic))));
+  }
+
+  /* Lista detalhada: última atualização, locais, tamanho total e por local. */
+  function listaDetalhada(itens) {
+    const partes = (e) => {
+      if (e.vinculoRaiz) { const n = A.noDoVinculo(e.vinculoRaiz); return [{ v: e.vinculoRaiz, no: n }]; }
+      if (e.origens) return e.origens.map(o => ({ v: o.vinculo, no: o.no || A.noDoVinculo(o.vinculo) }));
+      return [{ v: e.vinculo, no: e.no }];
+    };
+    const linhas = itens.map((e, i) => {
+      const ps = partes(e).filter(p => p.no);
+      const total = ps.reduce((s, p) => s + A.tamanhoDe(p.no), 0);
+      const mod = ps.map(p => p.no.mod).filter(Boolean).sort().pop();
+      const porLocal = ps.length > 1 ? ps.map(p => (A.fonte(p.v.fonte).curto || A.fonte(p.v.fonte).nome) + ' ' + fmtBytes(A.tamanhoDe(p.no))).join(' · ') : '—';
+      const n = e.no || {};
+      const ehPasta = e.pasta || n.pasta;
+      const ic = e.vinculoRaiz ? iconeDaFonte(A.fonte(e.vinculoRaiz.fonte)) : ehPasta && (e.classe === 'pasta' || e.classe === 'projeto') ? 'pasta' : window.UI.iconeDoTipo(e.nome, e.classe);
+      const clicar = () => { if (e.vinculoRaiz) { const w = document.querySelector('.vista-wrap'); if (w) trocarVista(w, 'local', e.vinculoRaiz.id); } else abrir(e); };
+      return h('tr', { style: { '--i': i }, tabindex: '0', onclick: clicar, onkeydown: (ev) => { if (ev.key === 'Enter') clicar(); } },
+        h('td', { class: 'ld-nome' }, h('span', { class: 'ld-ic' + (ehPasta ? ' pasta' : '') }, icone(ic)), h('span', { class: 'corta' }, e.nome),
+          e.classe === 'dev' ? h('span', { class: 'etiqueta dev' }, 'DEV') : null, e.duplicado ? h('span', { class: 'etiqueta dup' }, 'Duplicado') : null),
+        h('td', { class: 'num' }, mod ? fmtData(mod) : '—'),
+        h('td', {}, origens(ps.map(p => p.v), 3)),
+        h('td', { class: 'num ld-dir' }, fmtBytes(total)),
+        h('td', { class: 'num ld-local' }, porLocal));
+    });
+    return h('div', { class: 'lista-detalhada', style: { '--i': 4 } }, h('table', {},
+      h('thead', {}, h('tr', {}, h('th', {}, 'Nome'), h('th', {}, 'Atualizado'), h('th', {}, 'Locais'), h('th', { class: 'ld-dir' }, 'Tamanho'), h('th', {}, 'Por local'))),
+      h('tbody', {}, linhas)));
   }
 
   function nomePerfil() { return A.nomeUsuario(nav.usuario) + ' · ' + A.nomePerfil(nav.usuario, nav.perfil); }

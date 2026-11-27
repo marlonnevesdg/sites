@@ -357,7 +357,8 @@
   }
 
   /* ---------- Google Drive ligado ao original ---------- */
-  function tamanhoDe(n) { return n.tamanhoTotal || (n.pasta ? (n.filhos || []).reduce((s, f) => s + tamanhoDe(f), 0) : (n.tamanho || 0)); }
+  /* Tamanho do que conta para o Integris (ocultos, #Arquivados, ignorados e a pasta do sistema ficam fora). */
+  function tamanhoDe(n) { return n.tamanhoTotal || (n.pasta ? (n.filhos || []).filter(f => !['oculto', 'arquivado', 'ignorado', 'sistema'].includes(classe(f))).reduce((s, f) => s + tamanhoDe(f), 0) : (n.tamanho || 0)); }
   /* Quanto uma pasta escolhida ocupa no disco (só os perfis escolhidos contam). */
   function ocupaIntegris(v) {
     if (v.perfil === '*') return perfisDaPasta(v).perfis.reduce((s, p) => { const vv = virtualDe(v, p, true); return s + (vv ? tamanhoDe(noDoVinculo(vv)) : 0); }, 0);
