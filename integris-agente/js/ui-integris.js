@@ -159,7 +159,7 @@
   }
 
   window.Telas.perfil = {
-    intro: () => nav.perfil
+    intro: () => nav.perfil && A.vinculosDoPerfil(nav.usuario, nav.perfil).length > 1
       ? 'Unificado mostra as pastas deste perfil que estão em lugares diferentes como se fossem uma só. Por origem separa cada pasta no lugar de onde ela vem. O selo em cada item diz onde o arquivo está de verdade.'
       : null,
     titulo: 'Perfis', icone: 'usuario', dica: 'Todos os perfis; ao entrar em um, as pastas dele aparecem juntas', nav,
@@ -167,6 +167,7 @@
       if (!nav.perfil) return renderPerfis(el);
       const vs = A.vinculosDoPerfil(nav.usuario, nav.perfil);
       if (nav.modo === 'local' && nav.vinculo && !vs.some(v => v.id === nav.vinculo)) { nav.vinculo = null; nav.rel = ''; }
+      if (vs.length <= 1 && nav.modo !== 'junto') { nav.modo = 'junto'; nav.vinculo = null; }
 
       const olho = S.lan ? h('button', { class: 'btn ' + (S.ocultosLiberados ? 'primario' : '') + ' icone', title: S.ocultosLiberados ? 'Esconder ocultos' : 'Mostrar ocultos (só em casa, com senha)', 'aria-label': 'Ocultos',
         onclick: () => S.ocultosLiberados ? A.acoes.definir('ocultosLiberados', false) : pedirSenha() }, icone('olho')) : h('button', { class: 'btn icone', disabled: true, title: 'Ocultos: só na rede de casa', 'aria-label': 'Ocultos indisponíveis' }, icone('cadeado'));
@@ -175,17 +176,12 @@
         h('div', { class: 'cabeca', style: { '--i': 0 } }, h('h2', {}, A.nomePerfil(nav.usuario, nav.perfil), h('small', { style: { fontSize: '14px', fontWeight: 500, color: 'var(--texto-3)', marginLeft: '8px' } }, A.nomeUsuario(nav.usuario))), h('div', { class: 'espaco' }),
           h('span', { class: 'selo ' + (S.lan ? 'ok' : 'acento'), title: S.lan ? 'Mesma rede do Mac: arquivos vêm direto' : 'Fora de casa: pelo servidor' }, S.lan ? 'Em casa' : 'Internet')),
         h('div', { class: 'barra-integris', style: { '--i': 1 } },
-          controleVista(),
+          vs.length > 1 ? linhaVista(vs) : null,
           h('div', { class: 'espaco', style: { flex: 1 } }), olho)
       );
 
       if (!vs.length) { el.append(h('div', { class: 'lista vazio', style: { '--i': 2 } }, 'Nenhuma pasta neste perfil')); return; }
 
-      // locais que compõem o perfil
-      el.append(h('div', { class: 'locais', style: { '--i': 2 } }, vs.map(v => {
-        const f = A.fonte(v.fonte);
-        return h('button', { class: 'origem' + (f.conectado ? '' : ' off'), title: f.nome + (f.papel && f.tipo !== 'hd' ? ' (' + f.papel + ')' : '') + ' · ' + A.raizAbsoluta(v) + ' · ver só este local', onclick: () => { nav.modo = 'local'; nav.vinculo = v.id; nav.rel = ''; window.App.render(); } }, icone(iconeDaFonte(f)), f.curto);
-      })));
 
       // caminho
       const raizNome = nav.modo === 'junto' ? nomePerfil() : (nav.vinculo ? A.fonte(A.vinculo(nav.vinculo).fonte).nome + ' › ' + A.nomeVinculo(A.vinculo(nav.vinculo)) : 'Origens');
@@ -221,7 +217,7 @@
       itens.forEach((e, i) => {
         if (e.vinculoRaiz) {
           const v = e.vinculoRaiz, f = A.fonte(v.fonte);
-          grade.append(h('button', { class: 'item-arq', style: { '--i': i }, onclick: () => { nav.vinculo = v.id; nav.rel = ''; window.App.render(); } },
+          grade.append(h('button', { class: 'item-arq', style: { '--i': i }, onclick: () => { const w = document.querySelector('.vista-wrap'); if (w) trocarVista(w, 'local', v.id); else { nav.vinculo = v.id; nav.rel = ''; window.App.render(); } } },
             h('div', { class: 'miniatura pasta-mini' }, icone(iconeDaFonte(f))), h('div', { class: 'nome' }, h('strong', {}, e.nome), h('span', {}, origemChip(v)))));
         } else grade.append(item(e, i));
       });
@@ -242,15 +238,40 @@
     const caixa = h('div', { class: 'vista-toggle', 'data-modo': nav.modo, role: 'radiogroup', 'aria-label': 'Como mostrar as pastas' },
       h('span', { class: 'vt-destaque', 'aria-hidden': 'true' }));
     [['junto', 'Unificado', 'unificado', 'As pastas de todos os lugares como uma só'], ['local', 'Por origem', 'origem', 'Cada pasta no lugar de onde vem (HD, Mac ou Google Drive)']].forEach(([valor, texto, tipo, dica]) => {
-      caixa.append(h('button', { role: 'radio', 'aria-checked': String(nav.modo === valor), title: dica, onclick: (ev) => {
-        if (nav.modo === valor) return;
-        caixa.dataset.modo = valor;
-        caixa.querySelectorAll('button').forEach(b => b.setAttribute('aria-checked', String(b === ev.currentTarget)));
-        const espera = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 420;
-        setTimeout(() => { nav.modo = valor; nav.rel = ''; nav.vinculo = null; window.App.render(true); }, espera);
+      caixa.append(h('button', { role: 'radio', 'aria-checked': String(nav.modo === valor), title: dica, onclick: () => {
+        if (nav.modo === valor && !nav.vinculo) return;
+        trocarVista(caixa.closest('.vista-wrap') || caixa, valor, null);
       } }, desenho(tipo), h('span', {}, texto)));
     });
     return caixa;
+  }
+
+  /* Anima antes de trocar: o controle desliza e os selos se juntam (unificado) ou se separam (por origem). */
+  function trocarVista(wrap, modo, vinculoId) {
+    wrap.dataset.modo = modo;
+    wrap.querySelector('.vista-toggle').dataset.modo = modo;
+    wrap.querySelectorAll('.vista-toggle button').forEach((b, i) => b.setAttribute('aria-checked', String((i === 0) === (modo === 'junto'))));
+    wrap.querySelectorAll('.chips-locais .loc').forEach(c => c.classList.toggle('sel', c.dataset.v === vinculoId));
+    wrap.classList.toggle('com-sel', !!vinculoId);
+    const espera = window.matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 480;
+    setTimeout(() => { nav.modo = modo; nav.vinculo = vinculoId; nav.rel = ''; window.App.render(true); }, espera);
+  }
+
+  /* Controle e selos de local na mesma linha. */
+  function linhaVista(vs) {
+    const wrap = h('div', { class: 'vista-wrap' + (nav.modo === 'local' && nav.vinculo ? ' com-sel' : ''), 'data-modo': nav.modo });
+    const chips = h('div', { class: 'chips-locais', role: 'group', 'aria-label': 'Locais deste perfil' });
+    vs.forEach((v, i) => {
+      const f = A.fonte(v.fonte);
+      const sel = nav.modo === 'local' && nav.vinculo === v.id;
+      chips.append(h('button', { class: 'loc' + (f.conectado ? '' : ' off') + (sel ? ' sel' : ''), 'data-v': v.id, style: { zIndex: String(vs.length - i) },
+        title: f.nome + (f.papel && f.tipo !== 'hd' ? ' (' + f.papel + ')' : '') + ' · ' + A.raizAbsoluta(v) + (sel ? ' · clique para ver todos' : ' · ver só este local'),
+        onclick: () => sel ? trocarVista(wrap, 'local', null) : trocarVista(wrap, 'local', v.id) },
+        icone(iconeDaFonte(f)), h('span', { class: 'rot' }, f.curto)));
+    });
+    chips.append(h('span', { class: 'chips-legenda num' }, vs.length + (vs.length === 1 ? ' local' : ' locais')));
+    wrap.append(controleVista(), chips);
+    return wrap;
   }
 
   function nomePerfil() { return A.nomeUsuario(nav.usuario) + ' · ' + A.nomePerfil(nav.usuario, nav.perfil); }

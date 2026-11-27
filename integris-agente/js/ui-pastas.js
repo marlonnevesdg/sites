@@ -25,47 +25,62 @@
     window.UI.abrirMenuMulti(botao, u.perfis.map(p => ({ valor: p.id, texto: p.nome, desativado: !tem.has(p.id), detalhe: tem.has(p.id) ? '' : 'sem pasta aqui', dica: tem.has(p.id) ? '' : 'Não existe subpasta ' + p.nome + ' neste local' })), marcados, aoMudar);
   }
 
+  /* Cartão de um local: cada informação na sua linha. */
   function linhaVinculo(v) {
     const f = A.fonte(v.fonte);
     const r = A.resumo(v);
     const pp = A.perfisDaPasta(v);
+    const u = S.usuarios.find(x => x.id === v.usuario);
+    const nomeP = (id) => u.perfis.find(p => p.id === id).nome;
     const estado = v.desligado ? window.UI.cabo('off', 'Desconectado do Integris · clique para conectar', () => A.acoes.alternarLocal(v.id))
       : !f.conectado ? window.UI.cabo('off', f.nome + ' não está ligado ao Mac · catálogo e prévias seguem online · clique para desconectar do Integris', () => confirmarDesconectar(v))
       : v.estado === 'indexando' ? window.UI.cabo('indexando', 'Conectado · indexando · clique para desconectar', () => confirmarDesconectar(v))
       : window.UI.cabo('ok', 'Conectado · clique para desconectar', () => confirmarDesconectar(v));
-    const usoEspaco = espaco(f, A.ocupaIntegris(v));
     const abrir = h('button', { class: 'btn icone fantasma', title: (f.tipo === 'gapi' ? 'Abrir no navegador: ' : 'Abrir no Finder: ') + A.raizAbsoluta(v), 'aria-label': 'Abrir local', disabled: !f.conectado,
       onclick: () => { window.App.aviso((f.tipo === 'gapi' ? 'Abrindo no navegador: ' : 'Abrindo no Finder: ') + A.raizAbsoluta(v)); } }, icone(f.tipo === 'gapi' ? 'globo' : 'pasta'));
-    const linha = h('div', { class: 'linha' + (v.desligado ? ' desligada' : '') },
-      h('div', { class: 'ic-caixa ' + (f.conectado && !v.desligado ? 'acento' : '') }, icone(iconeDaFonte(f))),
-      h('div', { class: 'principal' }, h('strong', { title: A.raizAbsoluta(v) + (f.uuid ? ' · reconhecido pelo UUID ' + f.uuid : '') }, f.nome, h('code', { class: 'endereco' }, A.raizAbsoluta(v)), f.enderecoAjustado ? h('span', { class: 'etiqueta projeto', style: { marginLeft: '6px' }, title: 'O HD voltou em outro endereço e foi achado pelo UUID' }, 'Endereço ajustado') : null),
-        h('span', { title: r.ocultos + ' ocultos e ' + r.ignorados + ' pastas ignoradas ficam só no Mac' },
-          (f.tipo === 'gapi' ? 'API do Google · ' : f.tipo === 'gdrive' ? 'Drive para computador · ' + f.modo + ' · ' : '') +
-          r.itens + ' itens · ' + r.previas + ' prévias (' + fmtBytes(r.bytesPrevias) + ')' + (r.previasGoogle ? ' · ' + r.previasGoogle + ' do Google' : '') + (f.tipo === 'gdrive' && r.nuvem ? ' · ' + r.nuvem + ' só na nuvem sem prévia' : '') + (r.ocultos ? ' · ' + r.ocultos + ' ocultos ficam no Mac' : '') + (r.arquivados ? ' · ' + r.arquivados + ' #Arquivados bloqueados' : ''))),
-      h('div', { class: 'lado' }, usoEspaco, estado, abrir,
-        h('button', { class: 'btn icone fantasma', title: 'Remover do Integris (apaga só a configuração; nada é apagado do disco)', 'aria-label': 'Remover do Integris', onclick: () => confirmarRemover(v) }, icone('x'))));
-    const u = S.usuarios.find(x => x.id === v.usuario);
-    if (v.perfil !== '*') return h('div', { style: { borderTop: '1px solid var(--linha)' } }, Object.assign(linha, { style: 'border-top:0' }),
-      h('div', { class: 'locais', style: { padding: '0 14px 12px 52px' } }, h('span', { class: 'origem', title: 'A própria pasta é o perfil ' + A.nomePerfil(v.usuario, v.perfil) }, icone('pasta'), A.nomePerfil(v.usuario, v.perfil))));
-    const nomeP = (id) => u.perfis.find(p => p.id === id).nome;
-    const alternar = (id) => { const s = new Set(v.perfis || []); s.has(id) ? s.delete(id) : s.add(id); A.acoes.definirPerfis(v.id, [...s]); };
-    return h('div', { style: { borderTop: '1px solid var(--linha)' } }, Object.assign(linha, { style: 'border-top:0' }),
-      h('div', { class: 'locais', style: { padding: '0 14px 12px 52px' } },
-        pp.perfis.map(id => h('button', { class: 'origem', title: 'Perfil ' + nomeP(id) + ' · clique para deixar de fora', onclick: () => alternar(id) }, icone('pasta'), nomeP(id))),
-        pp.fora.map(id => h('button', { class: 'origem off', title: 'Fora da seleção: não é lido · clique para incluir', onclick: () => alternar(id) }, icone('x'), nomeP(id))),
-        pp.semPerfil.map(n => h('span', { class: 'origem off', title: 'Nenhum perfil com esse nome: esta pasta não é lida' }, icone('x'), n)),
-        pp.soltos.map(n => h('span', { class: 'origem off', title: 'Arquivo solto fora de um perfil: não é lido' }, icone('x'), n))));
-  }
+    const remover = h('button', { class: 'btn icone fantasma', title: 'Remover do Integris (apaga só a configuração; nada é apagado do disco)', 'aria-label': 'Remover do Integris', onclick: () => confirmarRemover(v) }, icone('x'));
+    const papel = (f.tipo === 'gapi' ? 'API do Google' : f.tipo === 'gdrive' ? 'Drive para computador · ' + f.modo : f.papel + (f.formato ? ' · ' + f.formato : '')) + (f.capacidade ? ' · ' + fmtBytes(f.capacidade) : '');
 
-  /* Barra de espaço do local: o que é do Integris, o resto ocupado e o livre. */
+    // perfis: os que entram e os que ficam de fora
+    let dentro, fora = [];
+    if (v.perfil !== '*') dentro = [h('span', { class: 'origem', title: 'A própria pasta é o perfil ' + A.nomePerfil(v.usuario, v.perfil) }, icone('pasta'), A.nomePerfil(v.usuario, v.perfil))];
+    else {
+      const alternar = (id) => { const st = new Set(v.perfis || []); st.has(id) ? st.delete(id) : st.add(id); A.acoes.definirPerfis(v.id, [...st]); };
+      dentro = pp.perfis.map(id => h('button', { class: 'origem', title: 'Perfil ' + nomeP(id) + ' · clique para deixar de fora', onclick: () => alternar(id) }, icone('pasta'), nomeP(id)));
+      fora = [...pp.fora.map(id => h('button', { class: 'origem off', title: 'Perfil fora da seleção: não é lido · clique para incluir', onclick: () => alternar(id) }, icone('x'), nomeP(id))),
+        ...pp.semPerfil.map(n => h('span', { class: 'origem off', title: 'Nenhum perfil com esse nome: esta pasta não é lida' }, icone('x'), n)),
+        ...pp.soltos.map(n => h('span', { class: 'origem off', title: 'Arquivo solto fora de um perfil: não é lido' }, icone('x'), n))];
+    }
+    const rodape = [r.itens + ' itens', r.previas + ' prévias (' + fmtBytes(r.bytesPrevias) + ')'];
+    if (r.previasGoogle) rodape.push(r.previasGoogle + ' do Google');
+    if (f.tipo === 'gdrive' && r.nuvem) rodape.push(r.nuvem + ' só na nuvem');
+    if (r.ocultos) rodape.push(r.ocultos + ' ocultos ficam no Mac');
+    if (r.arquivados) rodape.push(r.arquivados + ' #Arquivados bloqueados');
+
+    return h('article', { class: 'local-card' + (v.desligado ? ' desligada' : '') },
+      h('div', { class: 'lc-topo' },
+        h('div', { class: 'ic-caixa ' + (f.conectado && !v.desligado ? 'acento' : '') }, icone(iconeDaFonte(f))),
+        h('div', { class: 'lc-titulo' }, h('strong', {}, f.nome), h('span', {}, papel)),
+        h('div', { class: 'lc-acoes' }, estado, abrir, remover)),
+      h('div', { class: 'lc-endereco' }, h('code', { class: 'endereco', title: A.raizAbsoluta(v) + (f.uuid ? ' · reconhecido pelo UUID ' + f.uuid : '') }, A.raizAbsoluta(v)),
+        f.enderecoAjustado ? h('span', { class: 'etiqueta projeto', title: 'O HD voltou em outro endereço e foi achado pelo UUID' }, 'Endereço ajustado') : null),
+      espaco(f, A.ocupaIntegris(v)),
+      h('div', { class: 'lc-perfis' }, h('span', { class: 'lc-rotulo' }, 'Perfis'), h('div', { class: 'locais' }, dentro.length ? dentro : h('em', {}, 'Nenhum marcado'))),
+      fora.length ? h('div', { class: 'lc-perfis' }, h('span', { class: 'lc-rotulo' }, 'Fora'), h('div', { class: 'locais' }, fora)) : null,
+      h('div', { class: 'lc-rodape' }, rodape.join(' · ')));
+  }
   function espaco(f, integris) {
-    if (!f.capacidade) return h('span', { style: { width: '190px' } });
+    if (!f.capacidade) return null;
     const pI = Math.min(1, integris / f.capacidade), pU = Math.min(1, f.usado / f.capacidade);
     const livre = f.capacidade - f.usado;
-    return h('div', { class: 'uso-espaco', title: 'Integris ' + fmtBytes(integris) + ' · ocupado ' + fmtBytes(f.usado) + ' · livre ' + fmtBytes(livre) + ' · total ' + fmtBytes(f.capacidade) },
+    return h('div', { class: 'lc-espaco' },
       h('div', { class: 'barra-uso' }, h('i', { class: 'integris', style: { width: (pI * 100).toFixed(2) + '%' } }), h('i', { class: 'outros', style: { width: (Math.max(0, pU - pI) * 100).toFixed(2) + '%' } })),
-      h('div', { class: 'legenda-uso num' }, h('span', {}, h('b', {}, fmtBytes(integris)), ' Integris'), h('span', {}, fmtBytes(f.usado) + ' de ' + fmtBytes(f.capacidade))));
+      h('div', { class: 'legenda-uso num' },
+        h('span', {}, h('i', { class: 'pt integris' }), h('b', {}, fmtBytes(integris)), ' Integris'),
+        h('span', {}, h('i', { class: 'pt outros' }), fmtBytes(f.usado) + ' ocupado'),
+        h('span', {}, h('i', { class: 'pt livre' }), fmtBytes(livre) + ' livre')));
   }
+
 
   function confirmarDesconectar(v) {
     folha(fechar => h('div', { style: { display: 'grid', gap: '16px' } },
@@ -223,7 +238,7 @@
         el.append(h('section', { class: 'secao', style: { '--i': i++ } },
           h('h3', {}, icone('usuario'), u.nome, h('span', { style: { fontWeight: 500, textTransform: 'none', letterSpacing: 0 }, title: u.perfis.filter(p => !comPasta.has(p.id)).map(p => p.nome).join(', ') ? 'Sem pasta: ' + u.perfis.filter(p => !comPasta.has(p.id)).map(p => p.nome).join(', ') : '' },
             '· ' + dele.length + (dele.length > 1 ? ' pastas · ' : ' pasta · ') + comPasta.size + ' de ' + u.perfis.length + (u.perfis.length > 1 ? ' perfis' : ' perfil'))),
-          h('div', { class: 'lista' }, dele.map(linhaVinculo))));
+          h('div', { class: 'grade-locais' }, dele.map(linhaVinculo))));
       }
       el.append(g);
     }

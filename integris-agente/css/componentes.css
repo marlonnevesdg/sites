@@ -157,3 +157,31 @@ button.cabo:hover { background: color-mix(in srgb, var(--texto) 7%, transparent)
 .resumo-num { display: grid; justify-items: end; line-height: 1.15; min-width: 64px; }
 .resumo-num b { font-size: 15px; font-weight: 700; }
 .resumo-num span { font-size: 11px; color: var(--texto-3); }
+
+/* ---------- cartões de local ---------- */
+.grade-locais { display: grid; grid-template-columns: repeat(auto-fill, minmax(min(100%, 370px), 1fr)); gap: 12px; }
+.local-card { display: flex; flex-direction: column; gap: 12px; padding: 14px 16px 12px; border-radius: 12px; background: var(--superficie); border: 1px solid var(--linha); min-width: 0; transition: border-color .2s, opacity .2s; }
+.local-card:hover { border-color: var(--linha-forte); }
+.local-card.desligada > :not(.lc-topo) { opacity: .45; }
+.lc-topo { display: grid; grid-template-columns: 32px minmax(0, 1fr) auto; align-items: center; gap: 10px; }
+.lc-topo .ic-caixa { width: 32px; height: 32px; border-radius: 8px; display: grid; place-items: center; background: var(--superficie-2); color: var(--texto-2); }
+.lc-topo .ic-caixa.acento { background: var(--acento-suave); color: var(--acento); }
+.lc-titulo { display: grid; gap: 1px; min-width: 0; }
+.lc-titulo strong { font-size: 14.5px; font-weight: 700; }
+.lc-titulo span { font-size: 12px; color: var(--texto-3); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.lc-acoes { display: flex; align-items: center; gap: 2px; }
+.lc-endereco { display: flex; align-items: center; gap: 6px; min-width: 0; }
+.lc-endereco .endereco { margin-left: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 100%; }
+.lc-espaco { display: grid; gap: 6px; }
+.lc-espaco .barra-uso { height: 8px; }
+.lc-espaco .legenda-uso { justify-content: flex-start; gap: 14px; flex-wrap: wrap; row-gap: 2px; font-size: 11.5px; }
+.lc-espaco .legenda-uso .total { margin-left: auto; color: var(--texto-2); font-weight: 600; }
+.legenda-uso .pt { display: inline-block; width: 8px; height: 8px; border-radius: 2px; margin-right: 5px; vertical-align: 0; }
+.legenda-uso .pt.integris { background: var(--acento); }
+.legenda-uso .pt.outros { background: var(--linha-forte); }
+.legenda-uso .pt.livre { background: var(--superficie-2); box-shadow: inset 0 0 0 1px var(--linha-forte); }
+.lc-perfis { display: grid; grid-template-columns: 44px minmax(0, 1fr); gap: 8px; align-items: start; }
+.lc-rotulo { font-size: 10.5px; font-weight: 700; color: var(--texto-3); text-transform: uppercase; letter-spacing: .06em; padding-top: 3px; }
+.lc-perfis .locais { gap: 5px; }
+.lc-perfis em { font-style: normal; font-size: 12px; color: var(--texto-3); }
+.lc-rodape { margin-top: auto; font-size: 11.5px; color: var(--texto-3); padding-top: 10px; border-top: 1px dashed var(--linha); }
