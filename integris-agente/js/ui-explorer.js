@@ -138,24 +138,29 @@
   function abrir(e, opts) {
     opts = opts || {};
     const acao = opts.acao || 'abrir';
-    const origem = opts.origem || 'lan';
-    const url = origem === 'lan' ? 'Hackintosh · ' + A.raizAbsoluta(e.vinculo) + '/' + e.caminho
-      : 'life-dev.online/app_explorer/' + A.nomeUsuario(e.vinculo.usuario).toLowerCase() + '/' + A.nomePerfil(e.vinculo.usuario, e.vinculo.perfil).toLowerCase() + '/' + e.caminho + ' · ' + (opts.aparelho || 'Thinkpad · Chrome');
+    const ac = A.acessoAtual();
+    const origem = opts.origem || ac.origem;
+    const aparelho = opts.aparelho || ac.aparelho;
+    const noMac = !opts.origem && S.acesso === 'mac';
+    const caminhoWeb = A.nomeUsuario(e.vinculo.usuario).toLowerCase() + '/' + A.nomePerfil(e.vinculo.usuario, e.vinculo.perfil).toLowerCase() + '/' + e.caminho;
+    const url = noMac ? 'Hackintosh · ' + A.raizAbsoluta(e.vinculo) + '/' + e.caminho
+      : origem === 'lan' ? window.Dados.maquina.ipLocal + ' · Integris na rede de casa · ' + caminhoWeb + ' · ' + aparelho
+      : 'life-dev.online/app_explorer/' + caminhoWeb + ' · ' + aparelho;
     const m = moldura(e.nome, url);
     const n = e.no;
     m.vista.append(h('div', { class: 'espera' }, n.previa && !n.nuvem ? h('img', { src: n.previa, alt: '' }) : icone('relogio'), origem === 'lan' ? 'Lendo do disco' : 'Pedindo ao Mac'));
     montarFicha(m, e);
-    const item = A.pedir({ vinculo: e.vinculo.id, caminho: e.caminho, acao: acao === 'zip' ? 'baixar' : acao, origem, aparelho: opts.aparelho, senhaOk: origem === 'lan' && S.ocultosLiberados, editar: opts.editar });
+    const item = A.pedir({ vinculo: e.vinculo.id, caminho: e.caminho, acao: acao === 'zip' ? 'baixar' : acao, origem, aparelho, senhaOk: origem === 'lan' && S.ocultosLiberados, editar: opts.editar });
     if (!item.ok) { marcarPassos(m.passos, ['Pedido', 'Agente'], 1); erro(m, item); return; }
     const lista = item.entrega === 'streaming' ? ['Pedido', 'Agente', 'ffmpeg → HLS', 'Tocando']
-      : item.entrega === 'direto' ? ['Pedido', 'Lendo do disco do Mac', 'Pronto']
+      : item.entrega === 'direto' ? (noMac ? ['Pedido', 'Lendo do disco do Mac', 'Pronto'] : ['Pedido', 'Mac pela rede de casa', 'Pronto'])
       : item.entrega === 'google' ? ['Pedido', 'Agente', 'HD → Google Drive', 'Pronto']
       : item.doCache ? ['Pedido', 'Cópia temporária', 'Pronto']
       : item.entrega === 'nuvem' ? ['Pedido', 'Agente', 'Drive do Mac baixa', 'Integris › Temporários', 'Pronto']
       : item.entrega === 'api' ? ['Pedido', 'Agente', 'Baixa pela API do Google', acao === 'baixar' ? 'Enviando' : 'Integris › Temporários', 'Pronto']
       : ['Pedido', 'Agente', 'Lendo do disco', acao === 'baixar' ? 'Enviando' : 'Integris › Temporários', 'Pronto'];
     const real = item.segundos || 0;
-    m.tempo.textContent = (n.pasta ? 'ZIP' : fmtBytes(n.tamanho)) + ' · ' + (item.entrega === 'streaming' ? 'começa em ~2 s' : item.entrega === 'direto' ? 'no próprio Mac' : fmtSegundos(real) + ' a ' + window.Dados.maquina.upload + ' Mb/s');
+    m.tempo.textContent = (n.pasta ? 'ZIP' : fmtBytes(n.tamanho)) + ' · ' + (item.entrega === 'streaming' ? 'começa em ~2 s' : item.entrega === 'direto' ? (noMac ? 'no próprio Mac' : 'rede de casa, sem servidor') : fmtSegundos(real) + ' a ' + window.Dados.maquina.upload + ' Mb/s');
     m.tempo.title = 'Tempo real estimado pelo upload da internet de casa';
     animar(m, lista, Math.min(3200, Math.max(700, real * 1000)), () => {
       m.prog.className = 'barra-prog ok';

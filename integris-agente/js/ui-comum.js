@@ -6,10 +6,11 @@
 
   const TRANSPORTES = { polling: 'Long-polling HTTPS', realtime: 'Supabase Realtime', websocket: 'WebSocket externo' };
 
+  /* Estado do agente com o servidor: tomada verde quando conectado; texto só em pânico ou pausa. */
   function seloConexao() {
     if (S.conexao === 'panico') return h('span', { class: 'selo erro', title: 'Conexão cortada pelo botão de pânico' }, 'Pânico');
     if (S.conexao === 'pausado') return h('span', { class: 'selo aviso' }, 'Pausado');
-    return h('span', { class: 'selo ok', title: 'Só conexão de saída · ' + TRANSPORTES[S.transporte] }, 'Online');
+    return window.UI.cabo('ok', 'Agente conectado ao servidor do Integris (só conexão de saída · ' + TRANSPORTES[S.transporte] + ')');
   }
 
   /* Pânico: sempre confirma, dizendo o que vai acontecer. */

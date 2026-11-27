@@ -21,7 +21,7 @@
   function montar() {
     const pend = S.fila.filter(t => t.estado !== 'pronto');
     const alterados = S.drive.filter(d => d.estado === 'alterado').length;
-    const estado = { online: ['ok', 'Online'], pausado: ['aviso', 'Pausado'], panico: ['erro', 'Pânico'] }[S.conexao];
+    const estado = { online: ['ok', 'Conectado'], pausado: ['aviso', 'Pausado'], panico: ['erro', 'Pânico'] }[S.conexao];
     const it = (ic, texto, lado, acao, extra) => h(acao ? 'button' : 'div', Object.assign({ class: 'item' + (acao ? ' botao' : ''), onclick: acao ? () => { fechar(); acao(); } : null }, extra || {}), ic, h('span', {}, texto), lado ? h('small', { class: 'num' }, lado) : h('span'));
     return [
       h('div', { class: 'topo' }, icone('integris'), h('strong', {}, 'Integris Drive'), h('span', { class: 'selo ' + estado[0] }, estado[1])),

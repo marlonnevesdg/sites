@@ -60,6 +60,8 @@
       h('header', {}, icone('frasco'), h('strong', {}, 'Simulador'), h('span', { class: 'selo sem-ponto', title: 'Painel de teste: não existe no app de verdade' }, 'Teste'),
         h('button', { class: 'btn icone fantasma', 'aria-label': recolhido ? 'Abrir simulador' : 'Recolher simulador', title: recolhido ? 'Abrir' : 'Recolher', onclick: () => { el.classList.toggle('recolhido'); render(); } }, icone(recolhido ? 'mais' : 'baixo'))),
       h('div', { class: 'rolar' },
+        h('div', { class: 'grupo-sim' }, h('b', {}, 'Ver como'),
+          segmento([{ valor: 'mac', texto: 'No Mac', dica: 'Integris Drive no próprio Hackintosh' }, { valor: 'lan', texto: 'Rede de casa', dica: 'Integris no Thinkpad, na mesma rede do Mac' }, { valor: 'internet', texto: 'Internet', dica: 'Integris no DELL16, fora de casa' }], S.acesso, (v) => A.acoes.definir('acesso', v), 'Ver como')),
         h('div', { class: 'grupo-sim' }, h('b', {}, 'Discos'),
           hds.map(f => acao('hd', (f.conectado ? 'Desconectar ' : 'Conectar ') + f.nome, () => A.acoes.alternarHd(f.id), f.conectado ? 'ligado' : 'desligado')),
           acao('girar', 'HD 5TB volta em outro endereço', () => { A.acoes.hdEmOutroEndereco('hd5'); window.App.ir('locais'); }, 'UUID'),

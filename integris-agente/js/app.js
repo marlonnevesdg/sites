@@ -14,7 +14,8 @@
 
   function lateral() {
     const nav = document.getElementById('lateral');
-    nav.replaceChildren(...MENU.map(m => {
+    const remoto = S.acesso !== 'mac';
+    nav.replaceChildren(...MENU.filter(m => !remoto || m === 'perfil' || (m.grupo === 'Integris')).map(m => {
       if (m.grupo) return h('div', { class: 'grupo' }, m.grupo);
       const t = T[m];
       const c = t.contador ? t.contador() : '';
@@ -24,6 +25,11 @@
 
   function render(animar) {
     const el = document.getElementById('conteudo');
+    if (S.acesso !== 'mac' && tela !== 'perfil') tela = 'perfil';
+    // o título da janela diz de onde se está vendo
+    const ac = A.acessoAtual();
+    const t = document.querySelector('.titulo h1');
+    if (t && t.dataset.acesso !== S.acesso) { t.dataset.acesso = S.acesso; t.replaceChildren(h('span', { class: 'corta' }, ac.titulo), ' ', h('small', {}, ac.onde)); }
     const rolagem = el.scrollTop;
     el.classList.toggle('sem-anim', !animar);
     el.replaceChildren();

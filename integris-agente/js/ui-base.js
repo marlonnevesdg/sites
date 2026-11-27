@@ -76,7 +76,7 @@
       const v = props[k];
       if (v == null || v === false) continue;
       if (k.startsWith('on')) e.addEventListener(k.slice(2), v);
-      else if (k === 'style' && typeof v === 'object') Object.assign(e.style, v);
+      else if (k === 'style' && typeof v === 'object') { for (const p in v) { if (v[p] == null) continue; p.startsWith('--') ? e.style.setProperty(p, v[p]) : (e.style[p] = v[p]); } }
       else if (k === 'html') e.innerHTML = v;
       else e.setAttribute(k, v === true ? '' : v);
     }

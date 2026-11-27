@@ -136,6 +136,10 @@
     return null;
   }
 
+  /* Capa sem foto: iniciais sobre uma cor própria de cada perfil. */
+  function iniciais(nome) { return nome.split(/\s+/).filter(w => w.length > 2 || /^[A-ZÁÉÍÓÚ]/.test(w)).slice(0, 2).map(w => w[0]).join('').toUpperCase(); }
+  function matiz(nome) { let x = 0; for (const c of nome) x = (x * 31 + c.charCodeAt(0)) % 360; return x; }
+
   function entrar(u, p) { Object.assign(nav, { usuario: u, perfil: p, rel: '', vinculo: null, modo: 'junto' }); window.App.render(true); }
 
   /* Tela inicial: todos os perfis, por usuário. */
@@ -149,9 +153,11 @@
         const capa = vs.length ? capaDoPerfil(vs) : null;
         const fontes = [...new Set(vs.map(v => v.fonte))].map(id => A.fonte(id));
         return h('button', { class: 'cartao-perfil' + (vs.length ? '' : ' sem-pasta'), style: { '--i': j }, disabled: !vs.length, title: vs.length ? fontes.map(f => f.nome).join(' + ') : 'Nenhuma pasta com este perfil nos locais escolhidos', onclick: () => entrar(u.id, p.id) },
-          h('div', { class: 'miniatura' }, capa ? h('img', { src: capa, alt: '', loading: 'lazy' }) : icone('usuario')),
+          h('div', { class: 'miniatura capa-perfil', style: capa ? null : { '--matiz': String(matiz(p.nome)) } },
+            capa ? h('img', { src: capa, alt: '', loading: 'lazy' }) : h('span', { class: 'iniciais' }, iniciais(p.nome)),
+            vs.length ? h('span', { class: 'abrir-perfil' }, 'Abrir', icone('direita')) : null),
           h('div', { class: 'nome' }, h('strong', {}, p.nome),
-            h('span', {}, vs.length ? origens(vs, 4) : h('em', {}, 'Sem pasta'))));
+            h('span', {}, vs.length ? origens(vs, 3) : h('em', {}, 'Sem pasta'))));
       });
       el.append(h('div', { class: 'grade-perfis', style: { '--i': i + 1 } }, cartoes));
     });
@@ -168,8 +174,10 @@
       if (nav.modo === 'local' && nav.vinculo && !vs.some(v => v.id === nav.vinculo)) { nav.vinculo = null; nav.rel = ''; }
       if (vs.length <= 1 && nav.modo !== 'junto') { nav.modo = 'junto'; nav.vinculo = null; }
 
-      const olho = h('button', { class: 'btn ' + (S.ocultosLiberados ? 'primario' : '') + ' icone', title: S.ocultosLiberados ? 'Esconder ocultos' : 'Mostrar ocultos (só aqui no Mac, com senha; pela internet nunca aparecem)', 'aria-label': 'Ocultos',
-        onclick: () => S.ocultosLiberados ? A.acoes.definir('ocultosLiberados', false) : pedirSenha() }, icone(S.ocultosLiberados ? 'olho' : 'cadeado'));
+      const olho = S.acesso === 'internet'
+        ? null
+        : h('button', { class: 'btn ' + (S.ocultosLiberados ? 'primario' : '') + ' icone', title: S.ocultosLiberados ? 'Esconder ocultos' : 'Mostrar ocultos (no Mac ou na rede de casa, com senha)', 'aria-label': 'Ocultos',
+          onclick: () => S.ocultosLiberados ? A.acoes.definir('ocultosLiberados', false) : pedirSenha() }, icone(S.ocultosLiberados ? 'olho' : 'cadeado'));
 
       el.append(
         h('div', { class: 'cabeca', style: { '--i': 0 } }, h('h2', {}, A.nomePerfil(nav.usuario, nav.perfil), h('small', { style: { fontSize: '14px', fontWeight: 500, color: 'var(--texto-3)', marginLeft: '8px' } }, A.nomeUsuario(nav.usuario))), h('div', { class: 'espaco' }), olho),

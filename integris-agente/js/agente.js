@@ -16,7 +16,8 @@
     cacheDias: 7,
     limiteDownload: 20,
     tema: 'sistema',
-    ocultosLiberados: false,    // só em casa, depois da senha
+    ocultosLiberados: false,    // no Mac ou na rede de casa, depois da senha
+    acesso: 'mac',              // de onde se está vendo (simulador): mac | lan | internet
     senhaOcultos: '2026',
     usuarios: D.usuarios,
     fontes: D.fontesDeArquivos,
@@ -176,7 +177,7 @@
       for (const f of n.filhos || []) {
         const c = classe(f);
         if (c === 'arquivado' || c === 'sistema') continue;
-        if (c === 'oculto' && !S.ocultosLiberados) continue;
+        if (c === 'oculto' && !(S.ocultosLiberados && S.acesso !== 'internet')) continue;
         if (c === 'ignorado') continue;
         const entrada = { no: f, vinculo: v, classe: c, caminho: (rel ? rel + '/' : '') + f.nome };
         if (f.pasta && c === 'pasta') {
@@ -208,7 +209,7 @@
     const n = noDoVinculo(v, rel);
     if (!n) return [];
     return (n.filhos || []).map(f => ({ no: f, nome: f.nome, vinculo: v, classe: classe(f), caminho: (rel ? rel + '/' : '') + f.nome, pasta: f.pasta, origens: f.pasta ? [{ vinculo: v, no: f }] : null }))
-      .filter(e => e.classe !== 'ignorado' && e.classe !== 'arquivado' && e.classe !== 'sistema' && (e.classe !== 'oculto' || S.ocultosLiberados))
+      .filter(e => e.classe !== 'ignorado' && e.classe !== 'arquivado' && e.classe !== 'sistema' && (e.classe !== 'oculto' || (S.ocultosLiberados && S.acesso !== 'internet')))
       .sort((a, b) => (a.pasta ? 0 : 1) - (b.pasta ? 0 : 1) || ordemEstrutura(a, b));
   }
 
@@ -625,7 +626,8 @@
     },
     definir(chave, valor) {
       S[chave] = valor;
-      if (chave === 'lan' && !valor) S.ocultosLiberados = false;
+      if (chave === 'acesso' && valor === 'internet') S.ocultosLiberados = false;
+      if (chave === 'ocultosLiberados' && valor && S.acesso === 'internet') S.ocultosLiberados = false; // pela internet, nunca
       emit('estrutura');
     }
   };
@@ -665,5 +667,13 @@
 
   setInterval(tick, 650);
 
-  window.Agente = { ocupaIntegris, perfisDaPasta, maquinas: D.maquinas, drive, tamanhoDe, S, on, vinculosDoPerfil, listarJunto, listarLocal, emit, acoes, pedir, fonte, vinculo, no, noDoVinculo, classe, resumo, raizAbsoluta, nomeUsuario, nomePerfil, nomeVinculo, diasRestantes, MOTIVOS, ENTREGAS, tempoDeEnvio };
+  /* De onde se está vendo: no próprio Mac, de outro aparelho na rede de casa, ou pela internet. */
+  const ACESSOS = {
+    mac: { origem: 'lan', aparelho: 'Hackintosh · Integris Drive', titulo: 'Integris Drive', onde: 'Hackintosh' },
+    lan: { origem: 'lan', aparelho: 'Thinkpad · Chrome (rede de casa)', titulo: 'Integris', onde: 'Thinkpad · rede de casa' },
+    internet: { origem: 'internet', aparelho: 'DELL16 · Edge (internet)', titulo: 'Integris', onde: 'DELL16 · internet' }
+  };
+  const acessoAtual = () => ACESSOS[S.acesso];
+
+  window.Agente = { acessoAtual, ocupaIntegris, perfisDaPasta, maquinas: D.maquinas, drive, tamanhoDe, S, on, vinculosDoPerfil, listarJunto, listarLocal, emit, acoes, pedir, fonte, vinculo, no, noDoVinculo, classe, resumo, raizAbsoluta, nomeUsuario, nomePerfil, nomeVinculo, diasRestantes, MOTIVOS, ENTREGAS, tempoDeEnvio };
 })();
