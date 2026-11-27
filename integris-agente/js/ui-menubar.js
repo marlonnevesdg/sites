@@ -27,13 +27,12 @@
       h('div', { class: 'topo' }, icone('integris'), h('strong', {}, 'Integris'), h('span', { class: 'selo ' + estado[0] }, estado[1])),
       h('div', { class: 'bloco' },
         it(icone('mac'), window.Dados.maquina.nome, 'acordado'),
-        it(icone('pasta'), 'Pastas no Integris', String(S.vinculos.length), () => window.App.ir('pastas')),
-        it(icone('fila'), pend.length ? pend[0].titulo + ' · ' + pend[0].detalhe : 'Fila em dia', pend.length ? String(pend.length) : '', () => window.App.ir('fila')),
+        it(icone('pasta'), 'Locais', String(S.vinculos.length), () => window.App.ir('locais')),
+        it(icone('fila'), pend.length ? pend[0].titulo + ' · ' + pend[0].detalhe : 'Tarefas em dia', pend.length ? String(pend.length) : '', () => window.App.ir('fila')),
         alterados ? it(icone('nuvem'), 'Alterado no Google Drive', String(alterados), () => window.App.ir('drive')) : null,
         it(icone('upload'), 'Enviado hoje', fmtBytes(S.enviadoHoje))),
-      h('div', { class: 'bloco' }, S.fontes.map(f => it(h('span', { class: 'ponto-estado ' + (f.conectado ? (f.smart && f.smart.estado === 'atencao' ? 'aviso' : 'ok') : '') }), f.nome, f.conectado ? (f.capacidade ? fmtBytes(f.capacidade - f.usado) + ' livres' : 'conectado') : 'desligado'))),
       h('div', { class: 'bloco' },
-        it(icone('casa'), 'Abrir o agente', '', () => window.App.mostrarJanela()),
+        it(icone('usuario'), 'Abrir o agente', '', () => window.App.mostrarJanela()),
         S.conexao === 'panico' ? it(icone('ligar'), 'Religar', '', () => A.acoes.religar()) : it(icone(S.conexao === 'pausado' ? 'play' : 'pausa'), S.conexao === 'pausado' ? 'Retomar' : 'Pausar', '', () => A.acoes.pausar()),
         S.conexao !== 'panico' ? it(icone('raio'), 'Pânico', '', () => A.acoes.panico(), { style: { color: 'var(--erro)' } }) : null)
     ];

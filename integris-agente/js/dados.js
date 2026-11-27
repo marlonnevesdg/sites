@@ -1,5 +1,7 @@
-/* Dados fictícios da demonstração: usuários e perfis, a máquina,
-   os HDs e o Google Drive, com fotos e vídeos baixados da internet (pasta midia/). */
+/* Dados fictícios da demonstração: usuários e perfis, máquinas, discos e Google Drive,
+   com fotos e vídeos baixados da internet (pasta midia/).
+   Em cada local existe uma pasta do usuário; dentro dela, uma subpasta por perfil;
+   dentro do perfil, as categorias (Fotos, Vídeos, Documentos, Projetos, Design, Desenvolvedor...). */
 (function () {
   const MB = 1e6, GB = 1e9, TB = 1e12;
   let seq = 0;
@@ -19,59 +21,93 @@
     return ((h1 >>> 0).toString(16).padStart(8, '0') + (h2 >>> 0).toString(16).padStart(8, '0')).repeat(4);
   }
   const foto = (nome, id, tam, extra) => A(nome, tam || 6.2 * MB, Object.assign({ midia: `midia/foto-${id}.jpg`, previa: `midia/previas/foto-${id}.webp`, dims: '6000 × 4000' }, extra));
-  const video = (nome, arq, tam, extra) => A(nome, tam, Object.assign({ midia: `midia/${arq}.mp4`, previa: `midia/previas/${arq}.webp`, duracao: '0:08' }, extra));
+  const video = (nome, arq, tam, extra) => A(nome, tam, Object.assign({ midia: `midia/${arq}.mp4`, previa: `midia/previas/${arq}.webp`, duracao: arq === 'video-flor' ? '0:08' : '0:10' }, extra));
   const fontes = (n) => Array.from({ length: n }, (_, i) => A(`Fonte ${String(i + 1).padStart(4, '0')}.otf`, 80e3));
+  const arte = (nome, tam, id, extra) => A(nome, tam, Object.assign({ previa: `midia/previas/foto-${id}.webp`, prancheta: `midia/foto-${id}.jpg` }, extra));
 
+  const PERFIS_MARLON = ['Ativação Integral', 'ProLife', 'Crescer na Real', 'Inteligência Analógica', 'LifeStudio', 'LifePrint', 'Pessoal', 'CameraLife',
+    'Projeto Levitas', 'Herdade', 'Marcos', 'Trabalho', 'Liven', 'Design', 'Integris'];
+  const idPerfil = (n) => n.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/[^a-z0-9]+/g, '-');
   const usuarios = [
-    { id: 'marlon', nome: 'Marlon', perfis: [
-      { id: 'pessoal', nome: 'Pessoal' }, { id: 'trabalho', nome: 'Trabalho' }, { id: 'liven', nome: 'Liven' },
-      { id: 'lifestudio', nome: 'LifeStudio' }, { id: 'design', nome: 'Design' }, { id: 'integris', nome: 'Integris' }
-    ] },
-    { id: 'esposa', nome: 'Esposa', perfis: [{ id: 'pessoal', nome: 'Pessoal' }, { id: 'trabalho', nome: 'Trabalho' }] },
-    { id: 'filho', nome: 'Filho', perfis: [{ id: 'pessoal', nome: 'Pessoal' }] }
+    { id: 'marlon', nome: 'Marlon', perfis: PERFIS_MARLON.map(n => ({ id: idPerfil(n), nome: n })) },
+    { id: 'debora', nome: 'Débora', perfis: [{ id: 'pessoal', nome: 'Pessoal' }] },
+    { id: 'matteo', nome: 'Matteo', perfis: [{ id: 'pessoal', nome: 'Pessoal' }] }
   ];
 
-  const siteIgreja = P('2026-03-10 Site Igreja', [
+  /* ---------- HD 5TB (externo principal) ---------- */
+  const siteLevitas = P('2026-03-10 Site Levitas', [
     A('package.json', 2e3), A('index.html', 14e3), P('css', [A('style.css', 22e3)]), P('js', [A('app.js', 40e3)]),
     P('node_modules', Array.from({ length: 6 }, (_, i) => P('pacote-' + i))), P('.git', [A('config', 1e3)]), A('.env', 400), P('dist', [A('index.html', 9e3)])
   ]);
-
-  const acervo = P('Acervo', [
+  const hd5 = P('HD 5TB', [
     A('.DS_Store', 6e3), P('.Spotlight-V100'), P('.Trashes'), P('.fseventsd'),
     P('Marlon', [
-      P('Imagens', [
-        P('Inspirações', [foto('Fiorde ao amanhecer.jpg', 1015), foto('Montanhas.jpg', 1018), A('._Fiorde ao amanhecer.jpg', 4e3), foto('Estrada na serra.jpg', 1036)]),
-        P('Estoque', [foto('Pug de cobertor.jpg', 1025, 4.1 * MB), foto('Filhote.jpg', 237, 3.8 * MB), foto('Café na mesa.jpg', 1062, 5.0 * MB)]),
-        P('Lembranças', [foto('Inverno 2024.jpg', 1043, 9.4 * MB), foto('Lago.jpg', 1050), foto('Ponte.jpg', 1084), A('Thumbs.db', 18e3)]),
-        P('Conteúdos', [])
+      P('Pessoal', [
+        P('Imagens', [
+          P('Lembranças', [foto('Inverno 2024.jpg', 1043, 9.4 * MB), foto('Lago.jpg', 1050), foto('Ponte.jpg', 1084), A('Thumbs.db', 18e3)]),
+          P('Inspirações', [foto('Fiorde ao amanhecer.jpg', 1015), foto('Montanhas.jpg', 1018), A('._Fiorde ao amanhecer.jpg', 4e3)]),
+          P('Estoque', []),
+          P('Conteúdos', [foto('Post café.jpg', 1062, 2.1 * MB)])
+        ]),
+        P('Vídeos', [P('Lembranças', [video('Flor no jardim.mp4', 'video-flor', 842 * MB), video('Viagem 2025.mp4', 'video-viagem', 1.9 * GB)]), P('Tutoriais', [])]),
+        P('Diário', [A('2026-11-26.md', 4e3)]),
+        P('Documentos', [A('Contrato aluguel.docx', 220e3), A('.senhas.txt', 2e3), A('RG.pdf', 1.1 * MB, { flags: { oculto: true } }), P('#Arquivados', [A('IR 2015.pdf', 1.4 * MB)])]),
+        P('Áudios', [A('Rugido.mp3', 39868, { midia: 'midia/audio-t-rex.mp3', previa: 'midia/previas/audio-t-rex.png', duracao: '0:03' })])
       ]),
-      P('Vídeos', [
-        P('Lembranças', [video('Flor no jardim.mp4', 'video-flor', 842 * MB), video('Viagem 2025.mp4', 'video-viagem', 1.9 * GB, { duracao: '0:10' })]),
-        P('Tutoriais', [])
-      ]),
-      P('Projetos', [
-        P('2025.04.23 Casamento Ana', [foto('Capa.jpg', 1080, 7.1 * MB), A('Convite.ai', 38 * MB, { previa: 'midia/previas/foto-1050.webp', prancheta: 'midia/foto-1050.jpg' }), A('Álbum.pdf', 120 * MB), A('Cartaz.psd', 640 * MB, { previa: 'midia/previas/foto-211.webp', prancheta: 'midia/foto-211.jpg', dims: '3 pranchetas' })], { capa: 'midia/previas/foto-1080.webp', cliente: 'Projetos' }),
-        siteIgreja
+      P('LifeStudio', [
+        P('Imagens', [P('Estoque', [foto('Pug de cobertor.jpg', 1025, 4.1 * MB), foto('Filhote.jpg', 237, 3.8 * MB), foto('Café na mesa.jpg', 1062, 5.0 * MB)])]),
+        P('Projetos', [P('2025.04.23 Casamento Ana', [foto('Capa.jpg', 1080, 7.1 * MB), arte('Convite.ai', 38 * MB, 1050), A('Álbum.pdf', 120 * MB), arte('Cartaz.psd', 640 * MB, 211, { dims: '3 pranchetas' })], { capa: 'midia/previas/foto-1080.webp', cliente: 'LifeStudio' })])
       ]),
       P('Design', [
         P('Fontes', fontes(42), { biblioteca: true, familias: 2318 }),
-        P('Mockups', [A('Cartaz Show.psd', 1.2 * GB, { previa: 'midia/previas/foto-1018.webp', prancheta: 'midia/foto-1018.jpg', dims: '5 pranchetas' }), A('Cartão de visita.ai', 22 * MB, { previa: 'midia/previas/foto-1069.webp', prancheta: 'midia/foto-1069.jpg' })])
+        P('Mockups', [arte('Cartaz Show.psd', 1.2 * GB, 1018, { dims: '5 pranchetas' }), arte('Cartão de visita.ai', 22 * MB, 1069)])
       ]),
-      P('Desenvolvedor', [
-        P('tema-liven', [A('style.css', 9e3, { conteudo: '/* Theme Name: Liven Energia */' }), A('functions.php', 31e3), A('screenshot.png', 210e3), A('.htaccess', 300)]),
-        P('landing-estatica', [A('index.html', 8e3), P('assets', [A('logo.svg', 4e3)]), A('capa.jpg', 300e3, { previa: 'midia/previas/foto-1036.webp' })])
+      P('Projeto Levitas', [
+        P('Projetos', [siteLevitas]),
+        P('Vídeos', [P('Conteúdos', [video('Ensaio louvor.mp4', 'video-flor', 1.1 * GB)])])
       ]),
-      P('Áudios', [A('Rugido.mp3', 39868, { midia: 'midia/audio-t-rex.mp3', previa: 'midia/previas/audio-t-rex.png', duracao: '0:03' })]),
-      P('#Arquivados', [A('Contrato antigo.pdf', 900e3), P('Extratos 2018', [A('extrato-01.pdf', 300e3)])]),
-      P('Documentos', [A('Contrato aluguel.docx', 220e3), P('#Arquivados', [A('IR 2015.pdf', 1.4 * MB)]), A('.senhas.txt', 2e3), A('RG.pdf', 1.1 * MB, { flags: { oculto: true } })])
+      P('Liven', [
+        P('Documentos', [A('Relatório Q3.pdf', 4.2 * MB)]),
+        P('Desenvolvedor', [P('tema-liven', [A('style.css', 9e3, { conteudo: '/* Theme Name: Liven Energia */' }), A('functions.php', 31e3), A('screenshot.png', 210e3), A('.htaccess', 300)])])
+      ]),
+      P('Integris', [P('Desenvolvedor', [P('landing-estatica', [A('index.html', 8e3), P('assets', [A('logo.svg', 4e3)]), A('capa.jpg', 300e3, { previa: 'midia/previas/foto-1036.webp' })])])]),
+      P('CameraLife', [P('Imagens', [P('Conteúdos', [foto('Clara 01.jpg', 249, 24 * MB), foto('Estrada na serra.jpg', 1036, 24 * MB)])])]),
+      P('Herdade', [P('Imagens', [P('Lembranças', [foto('Lago da herdade.jpg', 1050, 7.7 * MB)])])]),
+      P('Desenhos antigos', [A('rascunho.jpg', 2e6)]),
+      P('#Arquivados', [A('Contrato antigo.pdf', 900e3), P('Extratos 2018', [A('extrato-01.pdf', 300e3)])])
     ]),
-    P('LifeStudio', [P('Imagens', [P('Estoque', [foto('Escritório.jpg', 1069), foto('Mesa de luz.jpg', 1074)])])]),
-    P('Esposa', [P('Imagens', [P('Lembranças', [foto('Praia.jpg', 211), foto('Jardim.jpg', 177)])])]),
+    P('Débora', [P('Pessoal', [P('Imagens', [P('Lembranças', [foto('Praia.jpg', 211), foto('Jardim.jpg', 177)])]), P('Documentos', [A('Receitas.docx', 400e3)])])]),
+    P('Matteo', [P('Pessoal', [P('Imagens', [P('Lembranças', [foto('Céu.jpg', 103), foto('Dia de sol.jpg', 177)])])])]),
     P('Backup antigo', [A('Fotos 2019.zip', 48 * GB)]),
     P('Séries', [video('Episódio 01.mkv', 'video-viagem', 1.4 * GB)])
   ]);
 
-  const macintosh = P('Macintosh HD', [
+  /* ---------- HD 1TB (externo secundário) ---------- */
+  const hd1 = P('HD 1TB', [
+    A('.DS_Store', 6e3),
+    P('Marlon', [
+      P('Pessoal', [
+        P('Imagens', [
+          P('Lembranças', [foto('Natal 2023.jpg', 1062, 8.8 * MB), foto('Ponte.jpg', 1084), foto('Cachorro no parque.jpg', 237, 6.6 * MB)]),
+          P('Inspirações', [foto('Nevoeiro.jpg', 1080, 7.3 * MB)])
+        ]),
+        P('Vídeos', [P('Lembranças', [video('Aniversário.mp4', 'video-viagem', 2.4 * GB)])])
+      ]),
+      P('CameraLife', [P('Imagens', [P('Estoque', [foto('DSC_0412.jpg', 1074, 24 * MB), foto('DSC_0413.jpg', 1069, 24 * MB)])])]),
+      P('Ativação Integral', [P('Vídeos', [P('Tutoriais', [video('Aula 01.mp4', 'video-viagem', 3.1 * GB)])]), P('Documentos', [A('Apostila.pdf', 12 * MB)])])
+    ]),
+    P('Jogos', [A('save.dat', 2e6)])
+  ]);
+  // "Ponte.jpg" existe nos dois HDs com o mesmo conteúdo: o agente marca como duplicado pelo hash.
+  (function () {
+    const ache = (raiz, cam) => cam.split('/').reduce((n, p) => n && n.filhos.find(f => f.nome === p), raiz);
+    const a = ache(hd5, 'Marlon/Pessoal/Imagens/Lembranças/Ponte.jpg');
+    const b = ache(hd1, 'Marlon/Pessoal/Imagens/Lembranças/Ponte.jpg');
+    if (a && b) b.hash = a.hash;
+  })();
+
+  /* ---------- Hackintosh (disco do sistema) ---------- */
+  const hackintosh = P('Hackintosh', [
     P('Applications', [P('Photoshop.app'), P('Google Drive.app')]),
     P('System'), P('Library'),
     P('Users', [P('marlon', [
@@ -79,73 +115,58 @@
       P('Documents', [P('#Marlon', [P('#Vibercode')]), A('Imposto 2026.pdf', 2.4 * MB)]),
       P('Downloads', [A('instalador.dmg', 600 * MB)]),
       A('.zshrc', 1e3), P('.ssh', [A('id_ed25519', 400)]),
-      P('Integris', [
-        P('Filho', [P('Imagens', [P('Desenhos', [foto('Céu.jpg', 103), foto('Dia de sol.jpg', 177)])])]),
-        P('Marlon Trabalho', [P('Projetos', [P('2026-11-20 Proposta Liven', [A('Proposta.docx', 1.8 * MB), foto('Referência.jpg', 1069)], { capa: 'midia/previas/foto-1069.webp', cliente: 'Projetos' })])])
-      ])
+      P('Integris', [P('Marlon', [
+        P('Trabalho', [P('Documentos', [A('Horas novembro.xlsx', 90e3), A('Apresentação.pptx', 14 * MB)])]),
+        P('Crescer na Real', [P('Documentos', [A('Roteiro episódio 12.docx', 120e3)]), P('Vídeos', [P('Conteúdos', [video('Corte episódio 12.mp4', 'video-flor', 380 * MB)])])]),
+        P('Inteligência Analógica', [P('Projetos', [P('2026-11-20 Ebook', [A('Ebook.docx', 1.8 * MB), foto('Referência.jpg', 1069)], { capa: 'midia/previas/foto-1069.webp', cliente: 'Inteligência Analógica' })])])
+      ])])
     ])])
   ]);
 
-  const hd1 = P('HD 1TB', [
-    A('.DS_Store', 6e3),
-    P('Fotos Marlon', [
-      P('Imagens', [
-        P('Lembranças', [foto('Natal 2023.jpg', 1062, 8.8 * MB), foto('Ponte.jpg', 1084), foto('Cachorro no parque.jpg', 237, 6.6 * MB)]),
-        P('Inspirações', [foto('Nevoeiro.jpg', 1080, 7.3 * MB)])
-      ]),
-      P('Vídeos', [P('Lembranças', [video('Aniversário.mp4', 'video-viagem', 2.4 * GB, { duracao: '0:10' })])])
-    ]),
-    P('Jogos', [A('save.dat', 2e6)])
-  ]);
-  // "Ponte.jpg" existe nos dois HDs com o mesmo conteúdo: o agente marca como duplicado pelo hash.
-  (function () {
-    const a = acervo.filhos[4].filhos[0].filhos[2].filhos.find(f => f.nome === 'Ponte.jpg');
-    const b = hd1.filhos[1].filhos[0].filhos[0].filhos.find(f => f.nome === 'Ponte.jpg');
-    if (a && b) b.hash = a.hash;
-  })();
-
-  const projetosHd = P('Projetos 2TB', [
-    P('2024.11.02 Ensaio Clara', [foto('Clara 01.jpg', 249, 24 * MB), foto('Clara 02.jpg', 1018, 24 * MB)], { capa: 'midia/previas/foto-249.webp', cliente: 'LifeStudio' })
-  ]);
-
+  /* ---------- Google Drive ---------- */
   const gdrive = P('Meu Drive', [
-    P('Liven', [
-      A('Relatório Q3.pdf', 4.2 * MB, { nuvem: true }),
-      A('Apresentação comercial.pptx', 18 * MB),
-      foto('Usina solar.jpg', 1074, 3.2 * MB),
-      foto('Evento Liven.jpg', 1084, 5.6 * MB, { nuvem: true })
-    ]),
+    P('Liven', [A('Relatório Q3.pdf', 4.2 * MB, { nuvem: true }), A('Apresentação comercial.pptx', 18 * MB), foto('Usina solar.jpg', 1074, 3.2 * MB), foto('Evento Liven.jpg', 1084, 5.6 * MB, { nuvem: true })]),
+    P('ProLife', [A('Planejamento 2027.xlsx', 220e3), A('Contrato.pdf', 900e3, { nuvem: true })]),
     P('Backups', [A('painel-2026-11.zip', 340 * MB, { nuvem: true })])
   ]);
 
-  const fontesDeArquivos = [
-    { id: 'mac', nome: 'Macintosh HD', tipo: 'interno', formato: 'APFS', capacidade: 1 * TB, usado: 0.61 * TB, conectado: true, montagem: '/',
-      smart: { estado: 'ok', temperatura: 33, horas: 9120, realocados: 0 }, raiz: macintosh },
-    { id: 'acervo', nome: 'Acervo', tipo: 'hd', uuid: 'A3F2C1D8-4B7E-4E21-9C0A-7F3E5B21D904', formato: 'HFS+', capacidade: 5 * TB, usado: 3.41 * TB, conectado: true, montagem: '/Volumes/Acervo',
-      smart: { estado: 'ok', temperatura: 37, horas: 18420, realocados: 0 }, raiz: acervo },
-    { id: 'hd1', nome: 'HD 1TB', tipo: 'hd', uuid: '5B1D90E4-7C2A-4A63-8F15-C08E3A7B6D21', formato: 'HFS+', capacidade: 1 * TB, usado: 0.74 * TB, conectado: true, montagem: '/Volumes/HD 1TB',
-      smart: { estado: 'ok', temperatura: 35, horas: 22050, realocados: 0 }, raiz: hd1 },
-    { id: 'projetos', nome: 'Projetos 2TB', tipo: 'hd', uuid: '0C9E77A2-15D3-4F8B-B6E1-2A40D9C3E187', formato: 'HFS+', capacidade: 2 * TB, usado: 1.62 * TB, conectado: false, montagem: '/Volumes/Projetos 2TB',
-      smart: { estado: 'atencao', temperatura: 44, horas: 31207, realocados: 12 }, raiz: projetosHd, vistoEm: dia(3, 22) },
-    { id: 'gdrive', nome: 'Google Drive', tipo: 'gdrive', conta: 'conta pessoal', modo: 'streaming', conectado: true, montagem: '~/Library/CloudStorage/GoogleDrive-…/Meu Drive', raiz: gdrive }
+  const maquinas = [
+    { id: 'hackintosh', nome: 'Hackintosh', detalhe: 'Mac de casa · macOS 15.1', agente: true },
+    { id: 'pcbranco', nome: 'PC Branco', detalhe: 'SSD do computador', agente: false },
+    { id: 'thinkpad', nome: 'Thinkpad', detalhe: 'Notebook de casa', agente: false },
+    { id: 'dell16', nome: 'DELL16', detalhe: 'PC do trabalho', agente: false }
   ];
 
+  const fontesDeArquivos = [
+    { id: 'hd5', maquina: 'hackintosh', nome: 'HD 5TB', papel: 'Externo principal', tipo: 'hd', uuid: 'A3F2C1D8-4B7E-4E21-9C0A-7F3E5B21D904', formato: 'HFS+', capacidade: 5 * TB, usado: 3.41 * TB, conectado: true, montagem: '/Volumes/HD 5TB',
+      smart: { estado: 'ok', temperatura: 37, horas: 18420, realocados: 0 }, raiz: hd5 },
+    { id: 'hd1', maquina: 'hackintosh', nome: 'HD 1TB', papel: 'Externo secundário', tipo: 'hd', uuid: '5B1D90E4-7C2A-4A63-8F15-C08E3A7B6D21', formato: 'HFS+', capacidade: 1 * TB, usado: 0.74 * TB, conectado: true, montagem: '/Volumes/HD 1TB',
+      smart: { estado: 'atencao', temperatura: 44, horas: 31207, realocados: 12 }, raiz: hd1 },
+    { id: 'hack', maquina: 'hackintosh', nome: 'Hackintosh', papel: 'Disco do sistema', tipo: 'interno', formato: 'APFS', capacidade: 1 * TB, usado: 0.61 * TB, conectado: true, montagem: '/',
+      smart: { estado: 'ok', temperatura: 33, horas: 9120, realocados: 0 }, raiz: hackintosh },
+    { id: 'gdrive', maquina: 'hackintosh', nome: 'Google Drive', papel: 'Drive para computador', tipo: 'gdrive', conta: 'conta pessoal', modo: 'streaming', conectado: true, montagem: '~/Library/CloudStorage/GoogleDrive-…/Meu Drive', raiz: gdrive }
+  ];
+
+  /* perfil '*': pasta do usuário, cada subpasta com o nome de um perfil vira aquele perfil */
   const vinculos = [
-    { id: 'v1', fonte: 'acervo', caminho: 'Marlon', usuario: 'marlon', perfil: 'pessoal' },
-    { id: 'v7', fonte: 'hd1', caminho: 'Fotos Marlon', usuario: 'marlon', perfil: 'pessoal' },
-    { id: 'v2', fonte: 'acervo', caminho: 'LifeStudio', usuario: 'marlon', perfil: 'lifestudio' },
-    { id: 'v3', fonte: 'acervo', caminho: 'Esposa', usuario: 'esposa', perfil: 'pessoal' },
-    { id: 'v4', fonte: 'projetos', caminho: '', usuario: 'marlon', perfil: 'lifestudio' },
-    { id: 'v5', fonte: 'gdrive', caminho: 'Liven', usuario: 'marlon', perfil: 'liven' },
-    { id: 'v6', fonte: 'mac', caminho: 'Users/marlon/Integris/Filho', usuario: 'filho', perfil: 'pessoal' }
+    { id: 'v1', fonte: 'hd5', caminho: 'Marlon', usuario: 'marlon', perfil: '*' },
+    { id: 'v2', fonte: 'hd1', caminho: 'Marlon', usuario: 'marlon', perfil: '*' },
+    { id: 'v3', fonte: 'hack', caminho: 'Users/marlon/Integris/Marlon', usuario: 'marlon', perfil: '*' },
+    { id: 'v4', fonte: 'gdrive', caminho: 'Liven', usuario: 'marlon', perfil: 'liven' },
+    { id: 'v5', fonte: 'gdrive', caminho: 'ProLife', usuario: 'marlon', perfil: 'prolife' },
+    { id: 'v6', fonte: 'hd5', caminho: 'Débora', usuario: 'debora', perfil: '*' },
+    { id: 'v7', fonte: 'hd5', caminho: 'Matteo', usuario: 'matteo', perfil: '*' }
   ];
 
   const aparelhos = [
-    { id: 'ap1', nome: 'Este Mac', detalhe: 'Agente · macOS 15.1', atual: true, visto: 'agora' },
-    { id: 'ap2', nome: 'Chrome · Notebook', detalhe: 'Passkey · Windows Hello', visto: 'há 12 min' },
-    { id: 'ap3', nome: 'Edge · PC Liven', detalhe: 'Passkey', visto: 'ontem' },
-    { id: 'ap4', nome: 'Safari · iPad', detalhe: 'Passkey · Face ID', visto: 'há 9 dias' }
+    { id: 'ap1', nome: 'Este Mac', detalhe: 'Agente · Hackintosh', atual: true, visto: 'agora' },
+    { id: 'ap2', nome: 'Chrome · Thinkpad', detalhe: 'Passkey · Windows Hello', visto: 'há 12 min' },
+    { id: 'ap3', nome: 'Edge · DELL16', detalhe: 'Passkey', visto: 'ontem' },
+    { id: 'ap4', nome: 'Chrome · PC Branco', detalhe: 'Passkey', visto: 'há 3 dias' }
   ];
 
-  window.Dados = { usuarios, fontesDeArquivos, vinculos, aparelhos, maquina: { nome: 'Hackintosh', so: 'macOS 15.1 Sequoia', ipLocal: '192.168.0.20', upload: 30 }, hash, A, P, MB, GB };
+    /* Estrutura padrão dentro de cada perfil (a ordem é a que o Integris mostra). */
+  const ESTRUTURA = ['Imagens', 'Vídeos', 'Projetos', 'Documentos', 'Design', 'Desenvolvedor', 'Áudios', 'Diário', 'Inspirações', 'Estoque', 'Lembranças', 'Conteúdos', 'Tutoriais'];
+
+  window.Dados = { ESTRUTURA, usuarios, maquinas, fontesDeArquivos, vinculos, aparelhos, idPerfil, maquina: { nome: 'Hackintosh', so: 'macOS 15.1 Sequoia', ipLocal: '192.168.0.20', upload: 30 }, hash, A, P, MB, GB };
 })();

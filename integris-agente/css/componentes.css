@@ -105,3 +105,19 @@
 .arvore button.bloqueado { color: var(--texto-3); }
 .arvore .seta { transition: transform .15s; }
 .arvore .seta.aberta { transform: rotate(90deg); }
+.lista > div:first-child { border-top: 0 !important; }
+
+/* tabela de tarefas: colunas fixas para a barra e o status ficarem alinhados */
+.tabela-tarefas .linha { grid-template-columns: 28px minmax(0, 1fr) minmax(140px, 220px) 56px 124px; }
+.tabela-tarefas .barra-prog { width: 100%; }
+.tabela-tarefas .num-col { font-size: 12px; color: var(--texto-3); text-align: right; }
+.tabela-tarefas .status-col { display: flex; justify-content: flex-start; }
+.tabela-tarefas .status-col .selo { min-width: 112px; }
+.tabela-tarefas .cab-tabela { min-height: 30px; padding-block: 4px; font-size: 11px; font-weight: 650; color: var(--texto-3); text-transform: uppercase; letter-spacing: .06em; background: var(--superficie-2); }
+@media (max-width: 760px) {
+  .tabela-tarefas .linha { grid-template-columns: 28px minmax(0, 1fr) 112px; row-gap: 6px; }
+  .tabela-tarefas .cab-tabela { display: none; }
+  .tabela-tarefas .barra-prog { grid-column: 2 / 3; }
+  .tabela-tarefas .num-col { grid-column: 3; text-align: left; }
+  .tabela-tarefas .status-col { grid-column: 3; grid-row: 1; }
+}

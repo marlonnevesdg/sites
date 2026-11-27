@@ -112,8 +112,8 @@
     });
   }
 
-  window.Telas.integris = {
-    titulo: 'Como fica no Integris', icone: 'integris', nav,
+  window.Telas.perfil = {
+    titulo: 'Perfil', icone: 'usuario', nav,
     render(el) {
       const u = S.usuarios.find(x => x.id === nav.usuario);
       if (!u.perfis.some(p => p.id === nav.perfil)) nav.perfil = u.perfis[0].id;
@@ -125,7 +125,7 @@
         onclick: () => S.ocultosLiberados ? A.acoes.definir('ocultosLiberados', false) : pedirSenha() }, icone('olho')) : h('button', { class: 'btn icone', disabled: true, title: 'Ocultos: só na rede de casa', 'aria-label': 'Ocultos indisponíveis' }, icone('cadeado'));
 
       el.append(
-        h('div', { class: 'cabeca', style: { '--i': 0 } }, h('h2', {}, 'Como fica no Integris'), h('div', { class: 'espaco' }),
+        h('div', { class: 'cabeca', style: { '--i': 0 } }, h('h2', {}, A.nomePerfil(nav.usuario, nav.perfil), h('small', { style: { fontSize: '14px', fontWeight: 500, color: 'var(--texto-3)', marginLeft: '8px' } }, A.nomeUsuario(nav.usuario))), h('div', { class: 'espaco' }),
           h('span', { class: 'selo ' + (S.lan ? 'ok' : 'acento'), title: S.lan ? 'Mesma rede do Mac: arquivos vêm direto' : 'Fora de casa: pelo servidor' }, S.lan ? 'Em casa' : 'Internet')),
         h('div', { class: 'barra-integris', style: { '--i': 1 } },
           suspenso(S.usuarios.map(x => ({ valor: x.id, texto: x.nome, icone: 'usuario' })), nav.usuario, (v) => { nav.usuario = v; nav.perfil = 'pessoal'; nav.rel = ''; nav.vinculo = null; window.App.render(); }, { style: { minWidth: '130px' } }),

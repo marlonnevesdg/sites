@@ -12,28 +12,33 @@
     return h('span', { class: 'selo' }, 'Na fila');
   }
 
+  /* Tarefas em colunas fixas: tarefa | progresso | contagem | status. A barra fica sempre no mesmo lugar. */
   window.Telas.fila = {
-    titulo: 'Fila', icone: 'fila',
+    titulo: 'Tarefas', icone: 'fila',
     contador: () => S.fila.filter(t => t.estado !== 'pronto').length || '',
     render(el) {
-      el.append(h('div', { class: 'cabeca', style: { '--i': 0 } }, h('h2', {}, 'Fila'), h('span', { class: 'selo sem-ponto', title: 'Baixa prioridade: não trava o Mac. A pasta aberta no Explorer passa na frente.' }, 'Baixa prioridade')));
+      el.append(h('div', { class: 'cabeca', style: { '--i': 0 } }, h('h2', {}, 'Tarefas'), h('div', { class: 'espaco' }),
+        h('span', { class: 'selo sem-ponto', title: 'Roda em baixa prioridade para não travar o Mac. A pasta aberta no Explorer passa na frente.' }, 'Baixa prioridade')));
       const vivas = S.fila.filter(t => t.estado !== 'pronto').sort((a, b) => (a.prioridade === 'alta' ? 0 : 1) - (b.prioridade === 'alta' ? 0 : 1));
       const prontas = S.fila.filter(t => t.estado === 'pronto').reverse();
+      const cab = () => h('div', { class: 'linha cab-tabela' }, h('span'), h('span', {}, 'Tarefa'), h('span', {}, 'Progresso'), h('span', { class: 'num-col' }, ''), h('span', {}, 'Status'));
       const linha = (t) => h('div', { class: 'linha', 'data-tarefa': t.id },
-        h('div', { class: 'ic-caixa ' + (t.estado === 'pronto' ? 'ok' : t.prioridade === 'alta' ? 'acento' : '') }, icone(t.estado === 'pronto' ? 'check' : /Prévia/.test(t.titulo) ? 'imagem' : /Pasta aberta/.test(t.titulo) ? 'globo' : 'fila')),
+        h('div', { class: 'ic-caixa ' + (t.estado === 'pronto' ? 'ok' : t.prioridade === 'alta' ? 'acento' : '') }, icone(t.estado === 'pronto' ? 'check' : /Prévia/.test(t.titulo) ? 'imagem' : /Drive/.test(t.titulo) ? 'nuvem' : /Pasta aberta/.test(t.titulo) ? 'globo' : 'fila')),
         h('div', { class: 'principal' }, h('strong', {}, t.titulo), h('span', {}, t.detalhe + (t.prioridade === 'alta' && t.estado !== 'pronto' ? ' · na frente' : ''))),
-        h('div', { class: 'lado' }, h('span', { class: 'num', 'data-cont': '', style: { fontSize: '12px', color: 'var(--texto-3)', minWidth: '52px', textAlign: 'right' } }, t.feito + '/' + t.total),
-          h('div', { class: 'barra-prog' + (t.estado === 'pronto' ? ' ok' : '') }, h('i', { style: { width: (t.feito / t.total * 100) + '%' } })), seloTarefa(t)));
-      el.append(h('section', { class: 'secao', style: { '--i': 1 } }, h('h3', {}, 'Agora'), h('div', { class: 'lista' }, vivas.length ? vivas.map(linha) : h('div', { class: 'vazio' }, 'Tudo em dia'))));
-      if (prontas.length) el.append(h('section', { class: 'secao', style: { '--i': 2 } }, h('h3', {}, 'Concluídas'), h('div', { class: 'lista' }, prontas.map(linha))));
+        h('div', { class: 'barra-prog' + (t.estado === 'pronto' ? ' ok' : '') }, h('i', { style: { width: (t.feito / t.total * 100) + '%' } })),
+        h('span', { class: 'num num-col', 'data-cont': '' }, t.feito + '/' + t.total),
+        h('div', { class: 'status-col' }, seloTarefa(t)));
+      el.append(h('section', { class: 'secao', style: { '--i': 1 } }, h('h3', {}, 'Agora'),
+        h('div', { class: 'lista tabela-tarefas' }, vivas.length ? [cab(), ...vivas.map(linha)] : h('div', { class: 'vazio' }, 'Tudo em dia'))));
+      if (prontas.length) el.append(h('section', { class: 'secao', style: { '--i': 2 } }, h('h3', {}, 'Concluídas'), h('div', { class: 'lista tabela-tarefas' }, [cab(), ...prontas.map(linha)])));
     },
     progresso(t) {
       const l = document.querySelector('[data-tarefa="' + t.id + '"]');
       if (!l) return false;
       l.querySelector('.barra-prog > i').style.width = (t.feito / t.total * 100) + '%';
       l.querySelector('[data-cont]').textContent = t.feito + '/' + t.total;
-      const s = l.querySelector('.selo');
-      if (s && t.estado === 'rodando' && !s.classList.contains('acento')) s.replaceWith(seloTarefa(t));
+      const s = l.querySelector('.status-col');
+      if (s && t.estado === 'rodando' && !s.querySelector('.acento')) s.replaceChildren(seloTarefa(t));
       return true;
     }
   };
@@ -63,7 +68,7 @@
       el.append(h('div', { class: 'lista', style: { '--i': 1 } }, S.cache.length ? S.cache.map(c => {
         const d = A.diasRestantes(c);
         return h('div', { class: 'linha' }, h('div', { class: 'ic-caixa' }, icone(window.UI.iconeDoTipo(c.nome))),
-          h('div', { class: 'principal' }, h('strong', {}, c.nome), h('span', {}, 'Usado ' + fmtRelativo(c.uso) + ' · ' + A.nomeVinculo(A.vinculo(c.vinculo) || { caminho: '?', fonte: 'acervo' }))),
+          h('div', { class: 'principal' }, h('strong', {}, c.nome), h('span', {}, 'Usado ' + fmtRelativo(c.uso) + ' · ' + A.nomeVinculo(A.vinculo(c.vinculo) || { caminho: '?', fonte: 'hd5' }))),
           h('div', { class: 'lado' }, h('span', { class: 'num', style: { fontSize: '12px', color: 'var(--texto-3)', minWidth: '64px', textAlign: 'right' } }, fmtBytes(c.bytes)),
             h('span', { class: 'selo num ' + (d <= 1 ? 'aviso' : ''), style: { minWidth: '92px' } }, d + (d === 1 ? ' dia' : ' dias')),
             h('button', { class: 'btn icone fantasma', title: 'Tirar do cache', 'aria-label': 'Tirar do cache', onclick: () => A.acoes.limparCache(c.id) }, icone('x'))));

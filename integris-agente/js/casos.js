@@ -2,7 +2,7 @@
    Rodam no simulador (botão Testes) e no terminal: node test/regras.test.js */
 (function (raiz) {
   function casos(R) {
-    const ctx = { raiz: '/Volumes/Acervo', driveConectado: true, limiteDownload: 20, links: { 'Atalhos/Mac': '/Users/marlon' } };
+    const ctx = { raiz: '/Volumes/HD 5TB', driveConectado: true, limiteDownload: 20, links: { 'Atalhos/Mac': '/Users/marlon' } };
     const ped = (caminho, extra) => R.avaliarPedido(Object.assign({ caminho, origem: 'internet', acao: 'abrir' }, extra), Object.assign({}, ctx, extra && extra.ctx));
     return [
       ['.env é oculto', () => R.ehOculto('.env') === true],

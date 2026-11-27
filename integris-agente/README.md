@@ -2,7 +2,7 @@
 
 Prévia, no navegador, do app de macOS que coloca no Integris as pastas escolhidas do Mac, dos HDs externos e do Google Drive. Simula a mesa do macOS: o ícone na barra de menus, a janela do agente e o Explorer de quem abre o arquivo de fora. O painel **Simulador** à direita dispara eventos e pedidos de teste. Ele não existe no app de verdade.
 
-**Como abrir:** sirva a pasta (`python3 -m http.server`) e abra `index.html`. Para ir direto a uma tela, use `#integris`, `#pastas`, `#drive` etc.
+**Como abrir:** sirva a pasta (`python3 -m http.server`) e abra `index.html`. Para ir direto a uma tela, use `#perfil` (inicial), `#locais`, `#drive` etc.
 
 **Testes das regras:** `node test/regras.test.js` (os mesmos casos rodam no botão "Rodar testes das regras" do simulador).
 
@@ -10,7 +10,10 @@ Fotos e vídeos de exemplo vieram da internet: fotos do Picsum (picsum.photos), 
 
 ## Como o agente funciona (o que a prévia mostra)
 
-- **Só pastas escolhidas.** O Mac e os HDs nunca vão inteiros. Você escolhe uma pasta (no disco do Mac ou num HD externo) e diz de qual **usuário** e **perfil** ela é. Hierarquia: **Usuários > Perfis**, e um usuário tem vários perfis.
+- **Só pastas escolhidas.** O Mac e os HDs nunca vão inteiros. Você escolhe a **pasta do usuário** num local (HD 5TB, HD 1TB, disco do Hackintosh, Google Drive); cada subpasta com o nome de um perfil vira aquele perfil. Subpasta sem perfil com esse nome não sobe. Também dá para ligar uma pasta a um perfil só.
+- **Hierarquia:** Usuário › Perfil › Imagens (Inspirações, Estoque, Lembranças, Conteúdos) · Vídeos (as mesmas e Tutoriais) · Projetos · Documentos · Design · Desenvolvedor · Áudios · Diário. O Integris mostra nessa ordem.
+- **Usuários e perfis:** Marlon (Ativação Integral, ProLife, Crescer na Real, Inteligência Analógica, LifeStudio, LifePrint, Pessoal, CameraLife, Projeto Levitas, Herdade, Marcos, Trabalho, Liven, Design, Integris), Débora (Pessoal) e Matteo (Pessoal).
+- **Máquinas:** Hackintosh (com o agente: HD 5TB, HD 1TB, disco do sistema e Google Drive), PC Branco, Thinkpad e DELL16 (aparecem como "sem agente" até ele ser instalado nelas).
 - **Juntas ou por local.** Um perfil pode ter pastas em lugares diferentes. Por padrão o Integris mostra tudo junto (em Imagens aparece o que está no HD de 5 TB e no de 1 TB, cada item com um selo do local). "Por local" mostra cada pasta como ela está no disco. Arquivos iguais (mesmo hash) em dois locais aparecem como duplicados.
 - **HD desligado:** o catálogo e as prévias continuam online. Só o original fica indisponível.
 - **Google Drive em streaming:** cataloga só os metadados e não gera prévia do que está só na nuvem, para não baixar o arquivo.
@@ -52,7 +55,7 @@ Fora do escopo por enquanto: app de celular, IA dentro do app (a IA será o Clau
 index.html
 css/   base · componentes · janela · telas
 js/    regras (regras puras) · casos (testes) · dados (fictícios) · agente (motor simulado)
-       ui-base · ui-visao · ui-pastas · ui-integris · ui-atividade · ui-drive · ui-seguranca
+       ui-base · ui-comum · ui-pastas (Locais) · ui-integris (Perfil) · ui-atividade · ui-drive · ui-seguranca
        ui-explorer · ui-menubar · simulador · app
 midia/ fotos e vídeos de exemplo + previas/
 test/  regras.test.js

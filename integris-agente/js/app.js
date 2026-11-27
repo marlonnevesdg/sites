@@ -3,11 +3,11 @@
   const { h, icone } = window.UI;
   const A = window.Agente, S = A.S, T = window.Telas;
   const MENU = [
-    { grupo: 'Agente' }, 'visao', 'pastas', 'discos', 'integris',
-    { grupo: 'Trabalho' }, 'fila', 'pedidos', 'drive', 'cache',
+    { grupo: 'Integris' }, 'perfil', 'locais',
+    { grupo: 'Agente' }, 'fila', 'pedidos', 'drive', 'cache',
     { grupo: 'Mac' }, 'seguranca', 'ajustes'
   ];
-  let tela = 'visao';
+  let tela = 'perfil';
   let pendente = false;
 
   function lerHash() { const x = (location.hash || '').slice(1); return T[x] && x !== 'util' ? x : null; }
@@ -18,7 +18,7 @@
       if (m.grupo) return h('div', { class: 'grupo' }, m.grupo);
       const t = T[m];
       const c = t.contador ? t.contador() : '';
-      return h('button', { 'aria-current': m === tela ? 'page' : null, onclick: () => ir(m), title: t.titulo }, icone(t.icone), h('span', { class: 'corta' }, m === 'integris' ? 'No Integris' : t.titulo), h('span', { class: 'contador num' }, c === '' ? '' : String(c)));
+      return h('button', { 'aria-current': m === tela ? 'page' : null, onclick: () => ir(m), title: t.titulo }, icone(t.icone), h('span', { class: 'corta' }, t.titulo), h('span', { class: 'contador num' }, c === '' ? '' : String(c)));
     }), h('div', { class: 'pe' }, h('span', {}, 'Agente 0.1 · prévia'), h('span', { class: 'mono' }, window.Dados.maquina.ipLocal)));
   }
 
@@ -72,7 +72,7 @@
   });
 
   function iniciar() {
-    tela = lerHash() || 'visao';
+    tela = lerHash() || 'perfil';
     window.Barra.iniciar();
     window.Simulador.render();
     if (window.matchMedia('(max-width: 1180px)').matches) { document.getElementById('simulador').classList.add('recolhido'); window.Simulador.render(); }
