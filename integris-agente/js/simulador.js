@@ -12,7 +12,7 @@
   function pedirTeste(caminho, extra, vId) {
     const v = vId ? A.vinculo(vId) : v1();
     if (!v) return;
-    window.Explorer.abrir(entrada(v, caminho), extra);
+    window.Explorer.abrir(entrada(v, caminho), Object.assign({ origem: 'internet', aparelho: 'Thinkpad · Chrome' }, extra));
   }
 
   /* ---------- simulações de atividade ---------- */
@@ -60,8 +60,6 @@
       h('header', {}, icone('frasco'), h('strong', {}, 'Simulador'), h('span', { class: 'selo sem-ponto', title: 'Painel de teste: não existe no app de verdade' }, 'Teste'),
         h('button', { class: 'btn icone fantasma', 'aria-label': recolhido ? 'Abrir simulador' : 'Recolher simulador', title: recolhido ? 'Abrir' : 'Recolher', onclick: () => { el.classList.toggle('recolhido'); render(); } }, icone(recolhido ? 'mais' : 'baixo'))),
       h('div', { class: 'rolar' },
-        h('div', { class: 'grupo-sim' }, h('b', {}, 'Onde está quem abre'),
-          segmento([{ valor: false, texto: 'Fora de casa', icone: 'globo' }, { valor: true, texto: 'Em casa', icone: 'wifi' }], S.lan, (v) => A.acoes.definir('lan', v), 'Rede')),
         h('div', { class: 'grupo-sim' }, h('b', {}, 'Discos'),
           hds.map(f => acao('hd', (f.conectado ? 'Desconectar ' : 'Conectar ') + f.nome, () => A.acoes.alternarHd(f.id), f.conectado ? 'ligado' : 'desligado')),
           acao('girar', 'HD 5TB volta em outro endereço', () => { A.acoes.hdEmOutroEndereco('hd5'); window.App.ir('locais'); }, 'UUID'),
@@ -85,8 +83,8 @@
         h('div', { class: 'grupo-sim' }, h('b', {}, 'Pedidos de teste'),
           acao('imagem', 'Abrir foto', () => pedirTeste('Imagens/Lembranças/Inverno 2024.jpg')),
           acao('video', 'Abrir vídeo', () => pedirTeste('Vídeos/Lembranças/Flor no jardim.mp4')),
-          acao('cadeado', 'Pedir .senhas.txt', () => pedirTeste('Documentos/.senhas.txt', { }), S.lan ? 'em casa' : 'internet'),
-          acao('cadeado', 'Pedir #Arquivados', () => pedirTeste('Documentos/#Arquivados/IR 2015.pdf'), S.lan ? 'em casa' : 'internet'),
+          acao('cadeado', 'Pedir .senhas.txt', () => pedirTeste('Documentos/.senhas.txt'), 'Thinkpad'),
+          acao('cadeado', 'Pedir #Arquivados', () => pedirTeste('Documentos/#Arquivados/IR 2015.pdf'), 'Thinkpad'),
           acao('x', 'Pedir pasta sem perfil', () => pedirTeste('Desenhos antigos/rascunho.jpg', null, 'v1')),
           acao('x', 'Pedir ../../.ssh/id_ed25519', () => pedirTeste('../../Users/marlon/.ssh/id_ed25519')),
           acao('x', 'Pedir node_modules', () => pedirTeste('Projetos/2026-03-10 Site Levitas/node_modules/pacote-1', null, 'v1:projeto-levitas')),

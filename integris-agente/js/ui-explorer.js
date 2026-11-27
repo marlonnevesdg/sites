@@ -138,22 +138,24 @@
   function abrir(e, opts) {
     opts = opts || {};
     const acao = opts.acao || 'abrir';
-    const url = 'life-dev.online/app_explorer/' + A.nomeUsuario(e.vinculo.usuario).toLowerCase() + '/' + A.nomePerfil(e.vinculo.usuario, e.vinculo.perfil).toLowerCase() + '/' + e.caminho;
+    const origem = opts.origem || 'lan';
+    const url = origem === 'lan' ? 'Hackintosh · ' + A.raizAbsoluta(e.vinculo) + '/' + e.caminho
+      : 'life-dev.online/app_explorer/' + A.nomeUsuario(e.vinculo.usuario).toLowerCase() + '/' + A.nomePerfil(e.vinculo.usuario, e.vinculo.perfil).toLowerCase() + '/' + e.caminho + ' · ' + (opts.aparelho || 'Thinkpad · Chrome');
     const m = moldura(e.nome, url);
     const n = e.no;
-    m.vista.append(h('div', { class: 'espera' }, n.previa && !n.nuvem ? h('img', { src: n.previa, alt: '' }) : icone('relogio'), 'Pedindo ao Mac'));
+    m.vista.append(h('div', { class: 'espera' }, n.previa && !n.nuvem ? h('img', { src: n.previa, alt: '' }) : icone('relogio'), origem === 'lan' ? 'Lendo do disco' : 'Pedindo ao Mac'));
     montarFicha(m, e);
-    const item = A.pedir({ vinculo: e.vinculo.id, caminho: e.caminho, acao: acao === 'zip' ? 'baixar' : acao, origem: S.lan ? 'lan' : 'internet', senhaOk: S.ocultosLiberados, editar: opts.editar });
+    const item = A.pedir({ vinculo: e.vinculo.id, caminho: e.caminho, acao: acao === 'zip' ? 'baixar' : acao, origem, aparelho: opts.aparelho, senhaOk: origem === 'lan' && S.ocultosLiberados, editar: opts.editar });
     if (!item.ok) { marcarPassos(m.passos, ['Pedido', 'Agente'], 1); erro(m, item); return; }
     const lista = item.entrega === 'streaming' ? ['Pedido', 'Agente', 'ffmpeg → HLS', 'Tocando']
-      : item.entrega === 'direto' ? ['Pedido', 'Mac na rede de casa', 'Pronto']
+      : item.entrega === 'direto' ? ['Pedido', 'Lendo do disco do Mac', 'Pronto']
       : item.entrega === 'google' ? ['Pedido', 'Agente', 'HD → Google Drive', 'Pronto']
       : item.doCache ? ['Pedido', 'Cópia temporária', 'Pronto']
       : item.entrega === 'nuvem' ? ['Pedido', 'Agente', 'Drive do Mac baixa', 'Integris › Temporários', 'Pronto']
       : item.entrega === 'api' ? ['Pedido', 'Agente', 'Baixa pela API do Google', acao === 'baixar' ? 'Enviando' : 'Integris › Temporários', 'Pronto']
       : ['Pedido', 'Agente', 'Lendo do disco', acao === 'baixar' ? 'Enviando' : 'Integris › Temporários', 'Pronto'];
     const real = item.segundos || 0;
-    m.tempo.textContent = (n.pasta ? 'ZIP' : fmtBytes(n.tamanho)) + ' · ' + (item.entrega === 'streaming' ? 'começa em ~2 s' : item.entrega === 'direto' ? 'rede local' : fmtSegundos(real) + ' a ' + window.Dados.maquina.upload + ' Mb/s');
+    m.tempo.textContent = (n.pasta ? 'ZIP' : fmtBytes(n.tamanho)) + ' · ' + (item.entrega === 'streaming' ? 'começa em ~2 s' : item.entrega === 'direto' ? 'no próprio Mac' : fmtSegundos(real) + ' a ' + window.Dados.maquina.upload + ' Mb/s');
     m.tempo.title = 'Tempo real estimado pelo upload da internet de casa';
     animar(m, lista, Math.min(3200, Math.max(700, real * 1000)), () => {
       m.prog.className = 'barra-prog ok';
@@ -181,7 +183,7 @@
   }
 
   function salvarDeVolta(e) {
-    const item = A.pedir({ vinculo: e.vinculo.id, caminho: e.caminho, acao: 'gravar', origem: S.lan ? 'lan' : 'internet' });
+    const item = A.pedir({ vinculo: e.vinculo.id, caminho: e.caminho, acao: 'gravar', origem: 'lan' });
     if (!atual) return;
     const m = { vista: atual.querySelector('.vista'), ficha: atual.querySelector('.ficha'), passos: atual.querySelector('.passos'), prog: atual.querySelector('.barra-prog'), tempo: atual.querySelector('.estado > span') };
     if (!item.ok) return erro(m, item);

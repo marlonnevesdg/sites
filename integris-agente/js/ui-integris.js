@@ -168,8 +168,8 @@
       if (nav.modo === 'local' && nav.vinculo && !vs.some(v => v.id === nav.vinculo)) { nav.vinculo = null; nav.rel = ''; }
       if (vs.length <= 1 && nav.modo !== 'junto') { nav.modo = 'junto'; nav.vinculo = null; }
 
-      const olho = S.lan ? h('button', { class: 'btn ' + (S.ocultosLiberados ? 'primario' : '') + ' icone', title: S.ocultosLiberados ? 'Esconder ocultos' : 'Mostrar ocultos (só em casa, com senha)', 'aria-label': 'Ocultos',
-        onclick: () => S.ocultosLiberados ? A.acoes.definir('ocultosLiberados', false) : pedirSenha() }, icone('olho')) : h('button', { class: 'btn icone', disabled: true, title: 'Ocultos: só na rede de casa', 'aria-label': 'Ocultos indisponíveis' }, icone('cadeado'));
+      const olho = h('button', { class: 'btn ' + (S.ocultosLiberados ? 'primario' : '') + ' icone', title: S.ocultosLiberados ? 'Esconder ocultos' : 'Mostrar ocultos (só aqui no Mac, com senha; pela internet nunca aparecem)', 'aria-label': 'Ocultos',
+        onclick: () => S.ocultosLiberados ? A.acoes.definir('ocultosLiberados', false) : pedirSenha() }, icone(S.ocultosLiberados ? 'olho' : 'cadeado'));
 
       el.append(
         h('div', { class: 'cabeca', style: { '--i': 0 } }, h('h2', {}, A.nomePerfil(nav.usuario, nav.perfil), h('small', { style: { fontSize: '14px', fontWeight: 500, color: 'var(--texto-3)', marginLeft: '8px' } }, A.nomeUsuario(nav.usuario))), h('div', { class: 'espaco' }), olho),

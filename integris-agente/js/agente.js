@@ -176,7 +176,7 @@
       for (const f of n.filhos || []) {
         const c = classe(f);
         if (c === 'arquivado' || c === 'sistema') continue;
-        if (c === 'oculto' && !(S.lan && S.ocultosLiberados)) continue;
+        if (c === 'oculto' && !S.ocultosLiberados) continue;
         if (c === 'ignorado') continue;
         const entrada = { no: f, vinculo: v, classe: c, caminho: (rel ? rel + '/' : '') + f.nome };
         if (f.pasta && c === 'pasta') {
@@ -208,7 +208,7 @@
     const n = noDoVinculo(v, rel);
     if (!n) return [];
     return (n.filhos || []).map(f => ({ no: f, nome: f.nome, vinculo: v, classe: classe(f), caminho: (rel ? rel + '/' : '') + f.nome, pasta: f.pasta, origens: f.pasta ? [{ vinculo: v, no: f }] : null }))
-      .filter(e => e.classe !== 'ignorado' && e.classe !== 'arquivado' && e.classe !== 'sistema' && (e.classe !== 'oculto' || (S.lan && S.ocultosLiberados)))
+      .filter(e => e.classe !== 'ignorado' && e.classe !== 'arquivado' && e.classe !== 'sistema' && (e.classe !== 'oculto' || S.ocultosLiberados))
       .sort((a, b) => (a.pasta ? 0 : 1) - (b.pasta ? 0 : 1) || ordemEstrutura(a, b));
   }
 
@@ -289,7 +289,7 @@
     if (S.conexao === 'pausado') res = { ok: false, motivo: 'pausado' };
     else if (raizV && raizV.desligado) res = { ok: false, motivo: 'local-desligado' };
     else if (forados && !p.caminho.split('/').some(x => x === '..' || R.ehOculto(x) || R.ehArquivado(x))) res = { ok: false, motivo: 'sem-perfil' };
-    else res = R.avaliarPedido({ caminho: p.caminho, origem: p.origem || (S.lan ? 'lan' : 'internet'), senhaOk: p.senhaOk, acao: p.acao || 'abrir', quantidade: p.quantidade },
+    else res = R.avaliarPedido({ caminho: p.caminho, origem: p.origem || 'internet', senhaOk: p.senhaOk, acao: p.acao || 'abrir', quantidade: p.quantidade },
       { panico: S.conexao === 'panico', driveConectado: f.conectado, raiz: raizAbsoluta(v), links: p.links, limiteDownload: S.limiteDownload });
     const alvo = res.ok ? noDoVinculo(v, p.caminho) : null;
     if (res.ok && !alvo && p.acao !== 'baixar') res = { ok: false, motivo: 'nao-existe' };
@@ -300,7 +300,7 @@
 
     const oculto = p.caminho.split('/').some(x => R.ehOculto(x) || R.ehArquivado(x));
     const item = {
-      id: novoId('pd'), hora: agora(), aparelho: p.aparelho || (S.lan ? 'Thinkpad · Chrome (em casa)' : 'Thinkpad · Chrome'),
+      id: novoId('pd'), hora: agora(), aparelho: p.aparelho || (p.origem === 'lan' ? 'Hackintosh · Integris Drive' : 'Thinkpad · Chrome'),
       acao: p.acao || 'abrir', arquivo: pedidoTxt.split('/').pop() || nomeVinculo(v), caminho: pedidoTxt, vinculo: v.id,
       ok: res.ok, via: res.ok ? ENTREGAS[res.entrega] : null, entrega: res.entrega, motivo: res.ok ? null : MOTIVOS[res.motivo] || res.motivo,
       bytes: alvo ? alvo.tamanho : 0, no: alvo, editar: !!p.editar, comFontes: !!p.comFontes
