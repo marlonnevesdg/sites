@@ -20,7 +20,16 @@
       if (m.grupo) return h('div', { class: 'grupo' }, m.grupo);
       const t = T[m];
       const c = t.contador ? t.contador() : '';
-      return h('button', { 'aria-current': m === tela ? 'page' : null, onclick: () => ir(m), title: t.dica || t.titulo }, icone(t.icone), h('span', { class: 'corta' }, t.titulo), h('span', { class: 'contador num' }, c === '' ? '' : String(c)));
+      const botao = h('button', { 'aria-current': m === tela && !(m === 'perfil' && T.perfil.nav.perfil) ? 'page' : null, onclick: () => ir(m), title: t.dica || t.titulo }, icone(t.icone), h('span', { class: 'corta' }, t.titulo), h('span', { class: 'contador num' }, c === '' ? '' : String(c)));
+      if (m !== 'perfil') return botao;
+      // lista de perfis do usuário escolhido, logo abaixo de Perfis
+      const nv = T.perfil.nav;
+      const u = S.usuarios.find(x => x.id === nv.usuario);
+      return h('div', { class: 'lat-perfis' }, botao, u.perfis.map(p => {
+        const tem = A.vinculosDoPerfil(u.id, p.id).length > 0;
+        return h('button', { class: 'lat-perfil' + (tem ? '' : ' sem'), 'aria-current': tela === 'perfil' && nv.perfil === p.id ? 'page' : null, disabled: !tem, title: tem ? p.nome : p.nome + ' · sem pasta',
+          onclick: () => T.perfil.entrarColunas(u.id, p.id) }, h('span', { class: 'corta' }, p.nome));
+      }));
     }), h('div', { class: 'pe' }, h('span', {}, 'Integris Drive 0.1 · prévia'), h('span', { class: 'mono' }, window.Dados.maquina.ipLocal)));
   }
 

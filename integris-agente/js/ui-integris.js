@@ -150,7 +150,61 @@
     });
   }
 
+  /* Colunas (como no Finder): cada pasta escolhida abre a próxima coluna; arquivo mostra a prévia. */
+  const navegavel = (e) => (e.pasta || (e.no && e.no.pasta)) && ['pasta', 'projeto', undefined].includes(e.classe);
+  function listarEm(rel, vinculoId) {
+    if (nav.modo === 'local' && vinculoId) return A.listarLocal(A.vinculo(vinculoId), rel);
+    return A.listarJunto(nav.usuario, nav.perfil, rel);
+  }
+  function vistaColunas(vs) {
+    const caixa = h('div', { class: 'colunas', style: { '--i': 4 } });
+    const partes = nav.rel ? nav.rel.split('/') : [];
+    const vinc = nav.modo === 'local' ? nav.vinculo : null;
+    // primeira coluna em "Por origem" sem local escolhido: os locais
+    if (nav.modo === 'local' && !vinc) {
+      caixa.append(h('div', { class: 'coluna' }, vs.map(v => h('button', { class: 'col-item pasta', onclick: () => { nav.vinculo = v.id; nav.rel = ''; nav.selArquivo = null; window.App.render(); } },
+        icone(iconeDaFonte(A.fonte(v.fonte))), h('span', { class: 'corta' }, A.fonte(v.fonte).nome + ' › ' + A.nomeVinculo(v)), icone('direita', 'col-seta')))));
+    } else {
+      for (let k = 0; k <= partes.length; k++) {
+        const rel = partes.slice(0, k).join('/');
+        const sel = partes[k];
+        const itens = listarEm(rel, vinc);
+        caixa.append(h('div', { class: 'coluna' }, itens.length ? itens.map(e => {
+          const ehDir = navegavel(e);
+          const ativo = ehDir ? e.nome === sel : nav.selArquivo === e.caminho;
+          return h('button', { class: 'col-item' + (ehDir ? ' pasta' : '') + (ativo ? ' ativo' : ''), title: e.nome,
+            onclick: () => { if (ehDir) { nav.rel = e.caminho; nav.selArquivo = null; } else { nav.rel = rel; nav.selArquivo = e.caminho; } window.App.render(); },
+            ondblclick: () => { if (!ehDir) abrir(e); } },
+            icone(ehDir ? 'pasta' : window.UI.iconeDoTipo(e.nome, e.classe)), h('span', { class: 'corta' }, e.nome),
+            ehDir ? icone('direita', 'col-seta') : (e.classe === 'dev' ? h('span', { class: 'etiqueta dev' }, 'DEV') : null));
+        }) : h('div', { class: 'col-vazia' }, 'Pasta vazia')));
+      }
+      // arquivo escolhido: coluna de prévia
+      if (nav.selArquivo) {
+        const e = listarEm(nav.rel, vinc).find(x => x.caminho === nav.selArquivo);
+        if (e) {
+          const n = e.no;
+          caixa.append(h('div', { class: 'coluna previa-col' },
+            h('div', { class: 'miniatura' }, n.previa && (!n.nuvem || n.previaGoogle) ? h('img', { src: n.previa, alt: '' }) : icone(window.UI.iconeDoTipo(n.nome, e.classe))),
+            h('strong', {}, n.nome),
+            h('div', { class: 'locais' }, origens([e.vinculo], 1)),
+            h('dl', {}, h('dt', {}, 'Tamanho'), h('dd', {}, fmtBytes(A.tamanhoDe(n))), h('dt', {}, 'Atualizado'), h('dd', {}, fmtData(n.mod))),
+            h('button', { class: 'btn primario', onclick: () => abrir(e) }, 'Abrir')));
+        }
+      }
+    }
+    requestAnimationFrame(() => { caixa.scrollLeft = caixa.scrollWidth; });
+    return caixa;
+  }
+
+  /* Entrar num perfil pela lateral: abre em colunas. */
+  function entrarColunas(u, p) {
+    Object.assign(nav, { usuario: u, perfil: p, rel: '', vinculo: null, modo: 'junto', exibir: 'colunas', selArquivo: null });
+    window.App.ir('perfil');
+  }
+
   window.Telas.perfil = {
+    entrarColunas,
     intro: () => nav.perfil && A.vinculosDoPerfil(nav.usuario, nav.perfil).length > 1
       ? 'Unificado mostra as pastas deste perfil que estão em lugares diferentes como se fossem uma só. Por origem separa cada pasta no lugar de onde ela vem. O selo em cada item diz onde o arquivo está de verdade.'
       : null,
@@ -200,6 +254,7 @@
       } else if (nav.modo === 'local') itens = A.listarLocal(A.vinculo(nav.vinculo), nav.rel);
       else itens = A.listarJunto(nav.usuario, nav.perfil, nav.rel);
 
+      if (nav.exibir === 'colunas') { el.append(vistaColunas(vs)); return; }
       if (nav.exibir === 'lista' && itens.length) { el.append(listaDetalhada(itens)); return; }
       const grade = h('div', { class: 'grade tam-' + nav.exibir, style: { '--i': 4 } });
       itens.forEach((e, i) => {
@@ -264,7 +319,7 @@
 
   /* Miniaturas pequenas, médias, grandes ou lista detalhada. */
   function seletorExibir() {
-    const ops = [['p', 'grade-p', 'Miniaturas pequenas'], ['m', 'grade', 'Miniaturas médias'], ['g', 'grade-g', 'Miniaturas grandes'], ['lista', 'lista', 'Lista detalhada']];
+    const ops = [['p', 'grade-p', 'Miniaturas pequenas'], ['m', 'grade', 'Miniaturas médias'], ['g', 'grade-g', 'Miniaturas grandes'], ['lista', 'lista', 'Lista detalhada'], ['colunas', 'colunas', 'Colunas']];
     return h('div', { class: 'segmento exibir', role: 'radiogroup', 'aria-label': 'Exibição' },
       ops.map(([v, ic, nome]) => h('button', { 'aria-pressed': String(nav.exibir === v), 'aria-label': nome, title: nome, onclick: () => { nav.exibir = v; window.App.render(true); } }, icone(ic))));
   }
