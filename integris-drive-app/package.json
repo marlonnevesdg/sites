@@ -1,0 +1,56 @@
+{
+  "name": "integris-drive",
+  "productName": "Integris Drive",
+  "version": "0.1.0",
+  "description": "Integris Drive: coloca no Integris as pastas escolhidas do Mac e dos HDs externos",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "start": "npm run ui && electron .",
+    "ui": "node build/copiar-ui.js",
+    "test": "node ../integris-agente/test/regras.test.js && npm run ui && node build/testar-motor.js",
+    "dist:mac": "npm run ui && electron-builder --mac dmg zip --x64 --publish never",
+    "dist:mac-universal": "npm run ui && electron-builder --mac dmg --universal --publish never"
+  },
+  "devDependencies": {
+    "electron": "33.2.0",
+    "electron-builder": "25.1.8"
+  },
+  "build": {
+    "appId": "online.life-dev.integris.drive",
+    "productName": "Integris Drive",
+    "files": [
+      "main.js",
+      "preload.js",
+      "motor/**",
+      "ui/**",
+      "assets/**",
+      "package.json"
+    ],
+    "mac": {
+      "category": "public.app-category.productivity",
+      "target": [
+        "dmg",
+        "zip"
+      ],
+      "identity": null,
+      "extendInfo": {
+        "LSUIElement": false,
+        "NSDocumentsFolderUsageDescription": "Para ler as pastas que você escolher no Integris Drive.",
+        "NSDownloadsFolderUsageDescription": "Para mostrar seus Downloads e enviar arquivos para os perfis.",
+        "NSRemovableVolumesUsageDescription": "Para ler as pastas escolhidas nos HDs externos.",
+        "NSDesktopFolderUsageDescription": "Para ler as pastas que você escolher na Mesa."
+      },
+      "icon": "build/icon.png"
+    },
+    "dmg": {
+      "title": "Integris Drive"
+    },
+    "directories": {
+      "buildResources": "build",
+      "output": "dist"
+    },
+    "artifactName": "Integris-Drive-${version}-${arch}.${ext}",
+    "publish": null
+  }
+}

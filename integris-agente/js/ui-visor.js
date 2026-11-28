@@ -10,7 +10,8 @@
     imagem: ['Pré-visualização', 'Photoshop', 'Lightroom'], video: ['Integris Player', 'QuickTime', 'VLC', 'Premiere'], audio: ['Integris Player', 'Música', 'Audition'],
     psd: ['Photoshop', 'Photopea'], ai: ['Illustrator', 'Photopea'], pdf: ['Pré-visualização', 'Acrobat'], documento: ['Word', 'Pages', 'Google Docs'], outro: ['Finder']
   };
-  const appsPara = (nome) => {
+  const appsPara = (nome) => window.Dados.real ? ['Padrão do Mac'].concat(appsBase(nome).filter(a => !/Google|Photopea|Integris Player/.test(a))) : appsBase(nome);
+  const appsBase = (nome) => {
     const e = R.extensao(nome), t = R.tipoDoArquivo(nome);
     if (['xlsx', 'xls'].includes(e)) return ['Excel', 'Numbers', 'Planilhas Google'];
     if (['pptx', 'ppt'].includes(e)) return ['PowerPoint', 'Keynote', 'Apresentações Google'];
@@ -113,11 +114,12 @@
 
     // topo
     const acoes = [];
-    if (['video', 'audio'].includes(t)) acoes.push(botao('play', 'Abrir no Integris Player', () => window.App.aviso('Abrindo ' + n.nome + ' no Integris Player')));
+    if (['video', 'audio'].includes(t)) acoes.push(botao('play', 'Abrir no Integris Player', () => { if (window.Nativo && n.abs) window.Nativo.abrirCom(n.abs, 'padrao'); window.App.aviso('Abrindo ' + n.nome + ' no Integris Player'); }));
     const abrirCom = botao('direita', 'Abrir com…', (ev) => {
       const apps = appsPara(n.nome);
       window.UI.abrirMenu(ev.currentTarget, [{ titulo: 'Abrir com' }, ...apps.map(a => ({ valor: a, texto: a, icone: a.includes('Google') ? 'gdrive' : a === 'Integris Player' ? 'play' : 'arquivo' }))], (app) => {
         if (app.includes('Google')) { const d = A.drive.enviar(e.vinculo.id, e.caminho, true); window.App.aviso(d.ok ? 'Enviando ao Google Drive para abrir no ' + app : 'Recusado: ' + d.motivo); return; }
+        if (window.Nativo && n.abs) { window.Nativo.abrirCom(n.abs, app).then(ok => window.App.aviso(ok ? 'Abrindo no ' + app + ': ' + n.nome : 'Não achei o ' + app + ' neste Mac')); return; }
         if (EDITAVEIS.includes(ext) && !o.noMac) { A.pedir({ vinculo: e.vinculo.id, caminho: e.caminho, acao: 'baixar', origem: o.origem, aparelho: o.aparelho, editar: true }); n.emEdicao = { onde: app, desde: new Date() }; }
         window.App.aviso((o.noMac ? 'Abrindo no ' : 'Baixando e abrindo no ') + app + ': ' + n.nome);
         mostrar(item);
@@ -129,9 +131,9 @@
       const r = A.pedir({ vinculo: e.vinculo.id, caminho: e.caminho, acao: 'gravar', origem: 'lan' });
       window.App.aviso(r.ok ? 'Nova versão gravada · anterior: ' + r.anterior : 'Recusado: ' + r.motivo); mostrar(item);
     }));
-    acoes.push(botao('download', 'Baixar', () => { const r = A.pedir({ vinculo: e.vinculo.id, caminho: e.caminho, acao: 'baixar', origem: o.origem, aparelho: o.aparelho }); window.App.aviso(r.ok ? 'Download pronto: ' + n.nome : 'Recusado: ' + r.motivo); }));
+    acoes.push(botao('download', window.Nativo ? 'Mostrar no Finder' : 'Baixar', () => { if (window.Nativo && n.abs) { window.Nativo.revelar(n.abs); return; } const r = A.pedir({ vinculo: e.vinculo.id, caminho: e.caminho, acao: 'baixar', origem: o.origem, aparelho: o.aparelho }); window.App.aviso(r.ok ? 'Download pronto: ' + n.nome : 'Recusado: ' + r.motivo); }));
     const d = S.drive.find(x => x.no === n);
-    acoes.push(botao('gdrive', d ? 'No Google Drive (Arquivos Online)' : 'Enviar ao Google Drive', () => {
+    if (!window.Dados.real) acoes.push(botao('gdrive', d ? 'No Google Drive (Arquivos Online)' : 'Enviar ao Google Drive', () => {
       if (d) { fechar(); window.App.ir('drive'); return; }
       const r = A.drive.enviar(e.vinculo.id, e.caminho); window.App.aviso(r.ok ? 'Enviando ao Google Drive · aviso quando terminar' : 'Recusado: ' + r.motivo); mostrar(item);
     }, d ? { class: 'vs-bt ativo' } : null));

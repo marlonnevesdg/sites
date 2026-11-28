@@ -16,7 +16,7 @@
     cacheDias: 7,
     limiteDownload: 20,
     tema: 'sistema',
-    acesso: 'hackintosh',       // de onde se está vendo (simulador): id de uma máquina com o app, ou 'navegador'
+    acesso: D.real ? 'este' : 'hackintosh',       // de onde se está vendo (simulador): id de uma máquina com o app, ou 'navegador'
     usuarios: D.usuarios,
     fontes: D.fontesDeArquivos,
     vinculos: D.vinculos.map(v => Object.assign({ estado: 'pronto' }, v)),
@@ -92,6 +92,7 @@
   const noDoVinculo = (v, rel) => no(no(fonte(v.fonte).raiz, v.caminho), rel || '');
   function raizAbsoluta(v) {
     const f = fonte(v.fonte);
+    if (f.base) return (f.base + '/' + v.caminho).replace(/\/\/+/g, '/');
     if (f.windows) return f.montagem + '\\' + v.caminho.split('/').filter(Boolean).join('\\');
     const base = f.tipo === 'interno' ? '' : f.montagem;
     return (base + '/' + v.caminho).replace(/\/+$/, '').replace(/\/\/+/g, '/') || '/';
@@ -672,6 +673,7 @@
 
   /* Estado inicial: as pastas já escolhidas estão catalogadas, com algum trabalho na fila. */
   (function inicio() {
+    if (D.real) { registrar('power', 'Integris Drive iniciado'); S.vinculos.forEach(v => { v.estado = 'pronto'; }); return; }
     registrar('power', 'Agente iniciado pelo launchd');
     D.maquina.uploadMedidoEm = new Date(Date.now() - 2 * 36e5);
     setInterval(() => acoes.medirUpload(), 6 * 36e5); // mede de novo a cada 6 horas

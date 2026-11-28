@@ -40,7 +40,7 @@
       : v.estado === 'indexando' ? window.UI.cabo('indexando', 'Conectado · indexando · clique para desconectar', () => confirmarDesconectar(v))
       : window.UI.cabo('ok', 'Conectado · clique para desconectar', () => confirmarDesconectar(v));
     const abrir = h('button', { class: 'btn icone fantasma', title: (f.tipo === 'gapi' ? 'Abrir no navegador: ' : 'Abrir no Finder: ') + A.raizAbsoluta(v), 'aria-label': 'Abrir local', disabled: !f.conectado || !editavel,
-      onclick: () => { window.App.aviso((f.tipo === 'gapi' ? 'Abrindo no navegador: ' : 'Abrindo no Finder: ') + A.raizAbsoluta(v)); } }, icone(f.tipo === 'gapi' ? 'globo' : 'pasta'));
+      onclick: () => { if (window.Nativo) { window.Nativo.revelar(A.raizAbsoluta(v)); return; } window.App.aviso((f.tipo === 'gapi' ? 'Abrindo no navegador: ' : 'Abrindo no Finder: ') + A.raizAbsoluta(v)); } }, icone(f.tipo === 'gapi' ? 'globo' : 'pasta'));
     const remover = h('button', { class: 'btn icone fantasma', title: 'Remover do Integris (apaga só a configuração; nada é apagado do disco)', 'aria-label': 'Remover do Integris', disabled: !editavel, onclick: () => confirmarRemover(v) }, icone('x'));
     const papel = (f.tipo === 'gapi' ? 'API do Google' : f.tipo === 'gdrive' ? 'Drive para computador · ' + f.modo : f.papel + (f.formato ? ' · ' + f.formato : '')) + (f.capacidade ? ' · ' + fmtBytes(f.capacidade) : '');
 
@@ -123,6 +123,7 @@
 
   /* Seletor de pasta: navega pelos discos, escolhe a pasta, o usuário e o perfil. */
   function escolher(fonteInicial) {
+    if (window.Nativo) return window.Telas.nativo.escolherPasta();
     const daqui = S.fontes.filter(x => x.maquina === S.acesso && !x.removida);
     const st = { fonte: fonteInicial || (daqui.find(x => x.tipo === 'interno') || daqui[0] || {}).id, caminho: '', abertos: new Set(['', 'Users', 'Users/marlon']), usuario: 'marlon', modo: 'usuario', perfil: 'pessoal', perfis: null };
     folha(fechar => {

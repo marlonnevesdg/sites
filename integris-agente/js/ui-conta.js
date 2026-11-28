@@ -6,8 +6,8 @@
 
   /* Downloads da máquina em que o app está. */
   const DL = { hackintosh: ['hack', 'Users/marlon/Downloads'], thinkpad: ['tp', 'Users/Marlon/Downloads'] };
-  const pastaDownloads = () => { const d = DL[S.acesso]; return (d && A.no(A.fonte(d[0]).raiz, d[1])) || { filhos: [] }; };
-  const enderecoDownloads = () => { const d = DL[S.acesso]; if (!d) return '—'; const f = A.fonte(d[0]); return f.windows ? f.montagem + '\\' + d[1].replace(/\//g, '\\') : '/' + d[1]; };
+  const pastaDownloads = () => { if (window.Dados.real) return window.Dados.downloads; const d = DL[S.acesso]; return (d && A.no(A.fonte(d[0]).raiz, d[1])) || { filhos: [] }; };
+  const enderecoDownloads = () => { if (window.Dados.real) return window.Dados.enderecoDownloads; const d = DL[S.acesso]; if (!d) return '—'; const f = A.fonte(d[0]); return f.windows ? f.montagem + '\\' + d[1].replace(/\//g, '\\') : '/' + d[1]; };
 
   /* Destinos sugeridos para um arquivo num perfil: a pasta da categoria e as subpastas dela, e os projetos. */
   function destinos(uId, pId, nomeArquivo) {

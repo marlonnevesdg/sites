@@ -16,7 +16,7 @@
     const nav = document.getElementById('lateral');
     const remoto = S.acesso === 'navegador';
     const SO_MAC = ['seguranca', 'ajustes', 'conta', 'downloads'];
-    nav.replaceChildren(...MENU.filter(m => !remoto || (m.grupo ? m.grupo !== 'Esta máquina' : !SO_MAC.includes(m))).map(m => {
+    nav.replaceChildren(...MENU.filter(m => !(window.Dados.real && ['drive', 'cache'].includes(m))).filter(m => !remoto || (m.grupo ? m.grupo !== 'Esta máquina' : !SO_MAC.includes(m))).map(m => {
       if (m.grupo) return h('div', { class: 'grupo' }, m.grupo);
       const t = T[m];
       const c = t.contador ? t.contador() : '';
@@ -30,7 +30,7 @@
         return h('button', { class: 'lat-perfil' + (tem ? '' : ' sem'), 'aria-current': tela === 'perfil' && nv.perfil === p.id ? 'page' : null, disabled: !tem, title: tem ? p.nome : p.nome + ' · sem pasta',
           onclick: () => T.perfil.entrarColunas(u.id, p.id) }, h('span', { class: 'corta' }, p.nome));
       }));
-    }), h('div', { class: 'pe' }, h('span', {}, 'Integris Drive 0.1 · prévia'), h('span', { class: 'mono' }, window.Dados.maquina.ipLocal)));
+    }), h('div', { class: 'pe' }, h('span', {}, window.Dados.real ? 'Integris Drive ' + (window.Dados.versao || '0.1') : 'Integris Drive 0.1 · prévia'), h('span', { class: 'mono' }, window.Dados.maquina.ipLocal)));
   }
 
   function render(animar) {
