@@ -30,8 +30,16 @@ class Config {
   }
   salvar() {
     const tmp = this.arquivo + '.tmp';
-    fs.writeFileSync(tmp, JSON.stringify(this.dados, null, 2));
-    fs.renameSync(tmp, this.arquivo);
+    const txt = JSON.stringify(this.dados, null, 2);
+    fs.writeFileSync(tmp, txt);
+    // no Windows o antivírus (ou outro programa) pode estar lendo o arquivo: tenta de novo antes de desistir
+    for (let i = 0; i < 6; i++) {
+      try { fs.renameSync(tmp, this.arquivo); return true; } catch (e) {
+        if (!['EPERM', 'EBUSY', 'EACCES'].includes(e.code)) throw e;
+        const ate = Date.now() + 80 * (i + 1); while (Date.now() < ate) { /* espera curta */ }
+      }
+    }
+    try { fs.writeFileSync(this.arquivo, txt); fs.rmSync(tmp, { force: true }); return true; } catch (e) { console.error('Não consegui gravar a configuração:', e.message); return false; }
   }
   idPerfil(n) { return idPerfil(n); }
 }

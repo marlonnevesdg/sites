@@ -25,7 +25,13 @@
     s.onerror = () => carregar(i + 1);
     document.body.append(s);
   }
-  window.Nativo.snapshot().then(snap => {
+  // lê as pastas; se falhar (ex.: arquivo ocupado no Windows), tenta mais duas vezes antes de avisar
+  const ler = (tentativa) => window.Nativo.snapshot().catch(e => {
+    if (tentativa >= 2) throw e;
+    return new Promise(r => setTimeout(r, 700)).then(() => ler(tentativa + 1));
+  });
+  let falhou = false;
+  ler(0).then(snap => {
     snap.fontesDeArquivos.forEach(f => preparar(f.raiz));
     (snap.downloads.filhos || []).forEach(preparar);
     window.Dados = Object.assign(snap, {
@@ -34,6 +40,8 @@
     });
     return window.Nativo.versao().then(v => { window.Dados.versao = v; });
   }).catch(e => {
-    document.getElementById('conteudo').textContent = 'Não consegui ler as pastas: ' + e.message;
-  }).then(() => carregar(0));
+    falhou = true;
+    const el = document.getElementById('conteudo') || document.body;
+    el.textContent = 'Não consegui ler as pastas: ' + (e && e.message || e);
+  }).then(() => { if (!falhou) carregar(0); });
 })();

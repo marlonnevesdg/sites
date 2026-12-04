@@ -143,7 +143,7 @@ function permitido(abs) {
 }
 const dentroDeUmLocal = (p) => config.dados.vinculos.some(v => disco.dentro(p, v.caminho));
 function registrarIpc() {
-  ipcMain.handle('snapshot', () => montarSnapshot());
+  ipcMain.handle('snapshot', () => montarSnapshot().catch((e) => { app.ultimoErro = 'snapshot: ' + (e && e.stack || e); console.error(app.ultimoErro); throw e; }));
   ipcMain.handle('escolherPasta', async () => {
     const r = await dialog.showOpenDialog(janela, { title: 'Escolher pasta para o Integris', properties: ['openDirectory'] });
     if (r.canceled || !r.filePaths[0]) return null;

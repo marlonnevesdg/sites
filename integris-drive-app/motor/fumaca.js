@@ -27,6 +27,7 @@ function rodar({ app, janela }) {
       })()`);
       r.snapshot = JSON.stringify(await janela.webContents.executeJavaScript('window.Nativo.snapshot()'));
     } catch (e) { erros.push('fumaca: ' + e.message); }
+    if (app.ultimoErro) erros.push(app.ultimoErro);
     r.erros = erros;
     fs.writeFileSync(process.env.INTEGRIS_FUMACA, JSON.stringify(r, null, 1));
     app.saindo = true;
