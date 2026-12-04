@@ -69,7 +69,9 @@ function lerArvore(raizAbs, opts) {
   const ocultos = opts.ocultos || null;   // Windows: caminhos com atributo oculto/sistema (em minúsculas)
   const vistos = opts.vistos || null;     // tudo que foi mostrado: o servidor só entrega o que está aqui
   const escondido = (abs) => !!(ocultos && ocultos.has(abs.toLowerCase()));
-  const ver = (abs) => { if (vistos) vistos.add(chave(abs)); };
+  // a lista guarda o endereço real (sem atalhos acima da pasta, ex.: /var -> /private/var no Mac), igual ao que o servidor confere
+  let raizReal = raizAbs; try { raizReal = fs.realpathSync.native(raizAbs); } catch (e) { /* segue */ }
+  const ver = (abs) => { if (vistos) vistos.add(chave(raizReal + abs.slice(raizAbs.length))); };
   function no(abs, nome, st) {
     return { nome, abs, tamanho: st.size, mod: st.mtime.toISOString() };
   }
@@ -125,7 +127,7 @@ function lerArvore(raizAbs, opts) {
     return pasta;
   }
   // Windows: endereço completo (sem nomes curtos tipo RUNNER~1), igual ao que o servidor confere
-  if (WIN) { try { raizAbs = fs.realpathSync.native(raizAbs); } catch (e) { /* segue como veio */ } }
+  if (WIN) raizAbs = raizReal;
   ver(raizAbs);
   const arvore = lerPasta(raizAbs, path.basename(raizAbs), 0);
   arvore.contados = contador;
