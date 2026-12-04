@@ -124,6 +124,8 @@ function lerArvore(raizAbs, opts) {
     }
     return pasta;
   }
+  // Windows: endereço completo (sem nomes curtos tipo RUNNER~1), igual ao que o servidor confere
+  if (WIN) { try { raizAbs = fs.realpathSync.native(raizAbs); } catch (e) { /* segue como veio */ } }
   ver(raizAbs);
   const arvore = lerPasta(raizAbs, path.basename(raizAbs), 0);
   arvore.contados = contador;
