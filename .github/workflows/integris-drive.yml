@@ -1,7 +1,12 @@
-name: Integris Drive · apps (Mac e Windows)
+name: Integris Drive · apps (Windows; Mac só quando pedido)
 
 on:
   workflow_dispatch:
+    inputs:
+      mac:
+        description: 'Gerar também o app do Mac'
+        type: boolean
+        default: false
   push:
     branches: ['claude/**', 'main']
     paths: ['integris-agente/**', 'integris-drive-app/**', '.github/workflows/integris-drive.yml']
@@ -11,6 +16,8 @@ permissions:
 
 jobs:
   mac:
+    # o foco agora é o Windows: o Mac só roda quando pedido pelo botão "Run workflow"
+    if: github.event_name == 'workflow_dispatch' && inputs.mac
     runs-on: macos-latest
     defaults:
       run:
@@ -66,6 +73,7 @@ jobs:
 
   publicar:
     needs: [mac, windows]
+    if: always() && needs.windows.result == 'success'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/download-artifact@v4
@@ -80,4 +88,4 @@ jobs:
           ls -la arquivos
           gh release delete integris-drive-ultima --yes --cleanup-tag || true
           gh release create integris-drive-ultima arquivos/* --prerelease --target "$GITHUB_SHA" \
-            --title "Integris Drive (última versão)" --notes "Windows: Integris-Drive-Instalar-….exe · Mac: Integris-Drive-…-mac-x64.dmg. Gerado automaticamente a partir de $GITHUB_SHA."
+            --title "Integris Drive (última versão)" --notes "Windows: Integris-Drive-Instalar-….exe (ou o .zip, que roda sem instalar). Gerado automaticamente a partir de $GITHUB_SHA."
