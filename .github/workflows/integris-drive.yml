@@ -64,6 +64,8 @@ jobs:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
       - name: Teste de fumaça no app empacotado (oculto do Windows, #Arquivados, junção, fora da pasta)
         run: node build/fumaca-ci.js "dist/win-unpacked/Integris Drive.exe"
+      - name: Conta do Integris no app empacotado (login, senha errada, perfis do app Perfis)
+        run: node build/testar-conta.js "dist/win-unpacked/Integris Drive.exe"
       - uses: actions/upload-artifact@v4
         with:
           name: Integris-Drive-windows

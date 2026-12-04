@@ -1,7 +1,7 @@
 /* Integris Drive · processo principal (Electron), no Mac e no Windows.
    Janela do app, ícone na barra de menus (Mac) ou na bandeja (Windows), menus, abrir junto com o computador
    e o servidor de arquivos "integris://" que nunca entrega ocultos nem nada fora das pastas escolhidas. */
-const { app, BrowserWindow, Tray, Menu, nativeImage, ipcMain, dialog, shell, protocol, net, powerSaveBlocker } = require('electron');
+const { app, BrowserWindow, Tray, Menu, nativeImage, ipcMain, dialog, shell, protocol, net, powerSaveBlocker, safeStorage } = require('electron');
 const path = require('path');
 const fs = require('fs');
 const os = require('os');
@@ -11,12 +11,14 @@ const { Config } = require('./motor/config');
 const disco = require('./motor/disco');
 const { Previas } = require('./motor/previas');
 const { montar, ipDaRede } = require('./motor/snapshot');
+const { Integris, aplicarConta, SITE } = require('./motor/integris');
 const R = require('./ui/js/regras.js');
 const WIN = process.platform === 'win32';
 
 protocol.registerSchemesAsPrivileged([{ scheme: 'integris', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, bypassCSP: true } }]);
 
 let janela = null, tray = null, config = null, previas = null, acordado = null, nomeMaquina = os.hostname();
+let integris = null; // conta do Integris (mesmo login do life-dev.online)
 let vistos = new Set(); // Windows: o que a última leitura mostrou (o servidor só entrega isso)
 const vigias = [];
 const urlArquivo = (abs) => 'integris://arquivo/?p=' + encodeURIComponent(abs);
@@ -28,11 +30,38 @@ const montarSnapshot = async () => {
   const novos = new Set();
   const snap = await montar({ config, nomeMaquina, urlArquivo, urlPrevia, home: os.homedir(), vistos: novos, downloadsDir: pastaDownloads() });
   vistos = novos;
+  snap.conta = estadoConta();
   return snap;
 };
 const listaDeVistos = () => WIN ? vistos : null;
 const normalizar = (abs) => WIN && abs ? path.normalize(String(abs)) : abs;
 const ipLocal = ipDaRede;
+
+/* ---------- conta do Integris ---------- */
+function estadoConta() {
+  const c = config.dados.conta || {};
+  return { logado: !!(integris && integris.logado), email: (integris && integris.email) || c.email || '', nome: c.nome || '', sincronizado: c.sincronizado || null, erro: integris && integris.erro, site: SITE };
+}
+/* Traz o nome e os perfis da conta do Integris para o app (os perfis do app Perfis substituem a lista fixa). */
+async function sincronizarConta() {
+  if (!integris || !integris.logado) return false;
+  try {
+    const c = await integris.conta();
+    const eu = () => JSON.stringify((config.dados.usuarios.find(u => u.titular) || {}));
+    const antes = eu();
+    aplicarConta(config.dados, c);
+    const mudou = eu() !== antes;
+    config.salvar();
+    integris.erro = null;
+    if (tray) tray.setContextMenu(menuBarra());
+    if (janela) janela.webContents.send('integris:conta', Object.assign(estadoConta(), { mudou }));
+    return true;
+  } catch (e) {
+    integris.erro = e.message; // sem internet: segue com os perfis guardados da última vez
+    if (janela) janela.webContents.send('integris:conta', estadoConta());
+    return false;
+  }
+}
 
 /* ---------- vigia mudanças nas pastas (FSEvents por baixo do fs.watch no macOS) ---------- */
 let avisoTimer = null;
@@ -90,6 +119,7 @@ function iconeBarra() {
 function menuBarra() {
   return Menu.buildFromTemplate([
     { label: 'Integris Drive · ' + nomeMaquina, enabled: false },
+    integris && integris.logado ? { label: 'Conta: ' + integris.email, enabled: false } : { label: 'Entrar com a conta do Integris…', click: () => mostrar('entrar') },
     { type: 'separator' },
     { label: 'Abrir o Integris Drive', click: () => mostrar() },
     { label: 'Perfis', click: () => mostrar('perfil') }, { label: 'Locais', click: () => mostrar('locais') }, { label: 'Downloads', click: () => mostrar('downloads') },
@@ -208,6 +238,14 @@ function registrarIpc() {
     return { ok: true, destino };
   });
   ipcMain.handle('versao', () => app.getVersion());
+  ipcMain.handle('conta', () => estadoConta());
+  ipcMain.handle('entrar', async (e, email, senha) => {
+    try { await integris.entrar(email, senha); } catch (x) { return { erro: x.message }; }
+    const ok = await sincronizarConta();
+    return ok ? { ok: true, conta: estadoConta() } : { erro: integris.erro || 'Não consegui ler os perfis do Integris' };
+  });
+  ipcMain.handle('sairConta', () => { integris.esquecer(); delete config.dados.conta; config.salvar(); if (tray) tray.setContextMenu(menuBarra()); return true; });
+  ipcMain.handle('sincronizarConta', () => sincronizarConta().then(() => estadoConta()));
   // Windows: cor dos botões minimizar/maximizar/fechar acompanha o tema da interface
   ipcMain.handle('corBarra', (e, cor) => { if (WIN && janela && /^#[0-9a-f]{6}$|^rgb/i.test(String(cor))) try { janela.setTitleBarOverlay({ color: '#00000000', symbolColor: String(cor), height: 44 }); } catch (x) { /* nada */ } });
 }
@@ -229,6 +267,10 @@ app.on('second-instance', () => mostrar());
 app.whenReady().then(async () => {
   config = new Config(app.getPath('userData'));
   previas = new Previas(path.join(app.getPath('userData'), 'previas'));
+  integris = new Integris({
+    pasta: app.getPath('userData'), buscar: (u, o) => net.fetch(u, o),
+    cofre: { disponivel: () => safeStorage.isEncryptionAvailable(), cifrar: (t) => safeStorage.encryptString(t), decifrar: (b) => safeStorage.decryptString(b) }
+  });
   if (WIN) nomeMaquina = process.env.COMPUTERNAME || os.hostname();
   else disco.sh('scutil', ['--get', 'ComputerName']).then(n => { if (n.trim()) nomeMaquina = n.trim(); });
   registrarProtocolo();
@@ -242,6 +284,7 @@ app.whenReady().then(async () => {
   // abriu junto com o computador: fica só na barra de menus / bandeja
   criarJanela(WIN ? process.argv.includes('--oculto') : app.getLoginItemSettings().wasOpenedAsHidden);
   vigiar();
+  sincronizarConta(); // perfis da conta do Integris (se já tiver entrado antes)
   if (process.env.INTEGRIS_FUMACA) require('./motor/fumaca').rodar({ app, janela, permitido, montarSnapshot });
 });
 app.on('activate', () => mostrar());

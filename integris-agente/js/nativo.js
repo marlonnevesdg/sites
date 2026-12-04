@@ -113,9 +113,67 @@
   }
   window.Telas.nativo = { escolherPasta };
 
+  /* ---------- conta do Integris (o mesmo login do life-dev.online, como uma conta Google) ---------- */
+  function entrarConta() {
+    folha(fechar => {
+      const email = h('input', { type: 'email', id: 'conta-email', autocomplete: 'username', value: (window.Dados.conta && window.Dados.conta.email) || '' });
+      const senha = h('input', { type: 'password', id: 'conta-senha', autocomplete: 'current-password' });
+      const erro = h('div', { role: 'alert', style: { color: 'var(--perigo, #e5534b)', fontSize: '12.5px', minHeight: '16px' } });
+      const botao = h('button', { type: 'submit', class: 'btn primario l120' }, icone('conta'), 'Entrar');
+      setTimeout(() => (email.value ? senha : email).focus(), 50);
+      return h('form', { class: 'form-conta', style: { display: 'grid', gap: '14px' }, onsubmit: async (ev) => {
+          ev.preventDefault(); erro.textContent = ''; botao.disabled = true;
+          const r = await N.entrar(email.value, senha.value).catch(e => ({ erro: e.message }));
+          botao.disabled = false;
+          if (!r || r.erro) { erro.textContent = (r && r.erro) || 'Não deu para entrar'; return; }
+          fechar(); recarregarTudo();
+        } },
+        h('h4', {}, icone('integris'), 'Conta do Integris'),
+        h('div', { class: 'campo' }, h('label', { for: 'conta-email' }, 'E-mail'), email),
+        h('div', { class: 'campo' }, h('label', { for: 'conta-senha' }, 'Senha'), senha),
+        erro,
+        h('div', { class: 'acoes' },
+          h('button', { type: 'button', class: 'btn l120', onclick: () => { try { sessionStorage.setItem('integris:semConta', '1'); } catch (e) { /* nada */ } fechar(); } }, 'Agora não'),
+          botao));
+    });
+  }
+  window.Telas.nativo.entrarConta = entrarConta;
+
+  // tela Conta: a conta do Integris no lugar do titular; os perfis vêm do app Perfis do Integris
+  const contaRender = window.Telas.conta.render;
+  window.Telas.conta.render = function (el) {
+    contaRender.call(this, el);
+    const c = window.Dados.conta || {};
+    const eu = S.usuarios.find(u => u.titular);
+    const linha = el.querySelector('.secao .lista .linha');
+    if (!linha || !eu) return;
+    const sub = linha.querySelector('.principal span'), lado = linha.querySelector('.lado');
+    if (c.logado) {
+      if (sub) sub.textContent = c.email + ' · conta do Integris · ' + eu.perfis.length + ' perfis' + (c.erro ? ' · sem conexão agora' : '');
+      if (lado) lado.replaceChildren(
+        h('button', { class: 'btn icone fantasma', title: 'Atualizar os perfis do Integris', 'aria-label': 'Atualizar os perfis', onclick: () => N.sincronizarConta().then(recarregarTudo) }, icone('girar')),
+        h('button', { class: 'btn l120', title: 'Sair da conta do Integris neste computador', onclick: () => N.sairConta().then(recarregarTudo) }, icone('sair'), 'Sair'));
+      // no cartão do titular, criar ou tirar perfil é no app Perfis do Integris
+      const cartao = el.querySelector('.conta-card');
+      if (cartao) cartao.querySelectorAll('.tirar-perfil, .locais > button.origem').forEach(b => b.remove());
+    } else {
+      if (sub) sub.textContent = 'Sem conta do Integris · perfis só neste computador';
+      if (lado) lado.replaceChildren(h('button', { class: 'btn primario l120', onclick: entrarConta }, icone('conta'), 'Entrar'));
+    }
+  };
+
+  // perfis mudaram no Integris (sincronizou ao abrir): recarrega a interface
+  if (N.aoConta) N.aoConta((c) => { if (c && c.mudou && !document.querySelector('.visor, .folha')) recarregarTudo(); });
+  // sem conta: pede o login ao abrir (uma vez por sessão, se a pessoa disser "Agora não")
+  setTimeout(() => {
+    let pulou = false; try { pulou = !!sessionStorage.getItem('integris:semConta'); } catch (e) { /* nada */ }
+    if (!(window.Dados.conta && window.Dados.conta.logado) && !pulou && !document.querySelector('.folha')) entrarConta();
+  }, 600);
+
   /* ---------- menus do macOS e mudanças nas pastas ---------- */
   N.aoIr((tela) => {
     if (tela === 'escolher') { window.App.ir('locais'); escolherPasta(); return; }
+    if (tela === 'entrar') { window.App.ir('conta'); entrarConta(); return; }
     if (window.Telas[tela]) window.App.ir(tela);
   });
   let mudou = false;

@@ -1,7 +1,7 @@
 {
   "name": "integris-drive",
   "productName": "Integris Drive",
-  "version": "0.2.0",
+  "version": "0.3.0",
   "description": "Integris Drive: coloca no Integris só as pastas escolhidas do Mac, do PC com Windows e dos HDs externos",
   "main": "main.js",
   "private": true,
@@ -12,7 +12,8 @@
     "dist:mac": "npm run ui && electron-builder --mac dmg zip --x64 --publish never",
     "dist:mac-universal": "npm run ui && electron-builder --mac dmg --universal --publish never",
     "dist:win": "npm run ui && electron-builder --win nsis zip --x64 --publish never",
-    "fumaca": "npm run ui && node build/fumaca-ci.js electron ."
+    "fumaca": "npm run ui && node build/fumaca-ci.js electron .",
+    "conta": "npm run ui && node build/testar-conta.js electron"
   },
   "devDependencies": {
     "electron": "33.2.0",

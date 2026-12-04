@@ -26,6 +26,13 @@ function rodar({ app, janela }) {
         };
       })()`);
       r.snapshot = JSON.stringify(await janela.webContents.executeJavaScript('window.Nativo.snapshot()'));
+      if (process.env.INTEGRIS_FUMACA_CONTA) { // "email|senha": testa o login com a conta do Integris
+        const [email, senha] = process.env.INTEGRIS_FUMACA_CONTA.split('|');
+        r.telaEntrar = await janela.webContents.executeJavaScript("!!document.querySelector('.form-conta')");
+        r.loginErrado = await janela.webContents.executeJavaScript('window.Nativo.entrar(' + JSON.stringify(email) + ', "senha-errada")');
+        r.login = await janela.webContents.executeJavaScript('window.Nativo.entrar(' + JSON.stringify(email) + ', ' + JSON.stringify(senha) + ')');
+        r.conta = await janela.webContents.executeJavaScript('window.Nativo.conta()');
+      }
     } catch (e) { erros.push('fumaca: ' + e.message); }
     if (app.ultimoErro) erros.push(app.ultimoErro);
     r.erros = erros;

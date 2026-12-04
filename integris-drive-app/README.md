@@ -6,6 +6,7 @@ App instalável do Integris Drive para o Mac (Hackintosh) e para o PC com Window
 
 ## O que já funciona
 
+- **Conta do Integris**: entra com o mesmo e-mail e senha do life-dev.online; o nome e os perfis vêm do app Perfis do Integris (as pastas já marcadas continuam marcadas). A sessão fica cifrada pelo sistema (DPAPI no Windows, Keychain no Mac); a senha não é guardada
 - Janela do app (semáforo do macOS; no Windows, minimizar/maximizar/fechar à direita) e um ícone na barra de menus do Mac ou na bandeja do Windows (fechar a janela não fecha o app)
 - Abre junto com o computador (Ajustes › Abrir com o Mac / Abrir com o Windows) e mantém o computador acordado
 - **Escolher pasta** pelo Finder: pasta do usuário (cada subpasta com nome de perfil vira o perfil, você marca quais) ou pasta de um perfil
@@ -79,5 +80,6 @@ npm run dist:mac
 | `motor/disco.js` | Lê as pastas com as regras do Integris; UUID dos volumes; checagem de caminho; pastas proibidas |
 | `motor/windows.js` | Só no Windows: discos e o atributo oculto/sistema (PowerShell), programas instalados |
 | `motor/snapshot.js` | Monta os dados que a interface usa |
+| `motor/integris.js` | Conta do Integris: login (Supabase do LifeDEV), sessão cifrada e perfis do app Perfis |
 | `motor/previas.js` | Miniaturas (Quick Look no Mac, miniaturas do Windows), com cache |
 | `motor/config.js` | Usuários, perfis, pastas escolhidas e ajustes |

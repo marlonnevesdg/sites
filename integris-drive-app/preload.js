@@ -14,6 +14,11 @@ contextBridge.exposeInMainWorld('Nativo', {
   versao: () => ipcRenderer.invoke('versao'),
   windows: process.platform === 'win32',
   corBarra: (cor) => ipcRenderer.invoke('corBarra', cor),
+  conta: () => ipcRenderer.invoke('conta'),
+  entrar: (email, senha) => ipcRenderer.invoke('entrar', email, senha),
+  sairConta: () => ipcRenderer.invoke('sairConta'),
+  sincronizarConta: () => ipcRenderer.invoke('sincronizarConta'),
+  aoConta: (fn) => ipcRenderer.on('integris:conta', (e, c) => fn(c)),
   aoMudar: (fn) => ipcRenderer.on('integris:mudou', (e, nome) => fn(nome)),
   aoIr: (fn) => ipcRenderer.on('integris:ir', (e, tela) => fn(tela))
 });

@@ -240,6 +240,7 @@ Crie o módulo compartilhado `inicio/js/drive-destino.js`:
 
 ## 6. Como o app vai entrar com a conta (para você conferir o servidor)
 
+- **Já está feito no app (versão 0.3.0):** login com a conta do Integris e leitura de `/inicio/api.php?a=tudo` (nome) e `/app_perfis/api.php?a=lista` (perfis, sem os arquivados). Não mude o formato dessas duas rotas sem me avisar.
 - O app (Electron) faz login no Supabase Auth do LifeDEV com e-mail e senha. Usa `POST /auth/v1/token?grant_type=password` com a chave publicável, igual ao `/login.html`.
 - Ele guarda o refresh token cifrado no computador (Keychain no Mac, DPAPI no Windows).
 - O app chama as rotas do `/app_drive/api.php` do processo principal (não do navegador, então não precisa de CORS), com `X-Sessao: <access_token>`, como as páginas do Integris.
