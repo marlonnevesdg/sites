@@ -1,0 +1,59 @@
+/* Abre o app de verdade (empacotado ou pelo electron) numa pasta de exemplo e confere:
+   interface carregou, sem erros, sem Node na interface, arquivo do perfil entregue,
+   e oculto (nome com ponto, atributo oculto/sistema do Windows), #Arquivados, link e fora da pasta recusados.
+   node build/fumaca-ci.js <executável> [pasta do app, quando o executável é o electron] */
+const fs = require('fs');
+const path = require('path');
+const os = require('os');
+const { execFileSync, spawnSync } = require('child_process');
+
+const WIN = process.platform === 'win32';
+const [exe, appDir] = process.argv.slice(2);
+const base = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'idr-')));
+const P = (...p) => path.join(base, ...p);
+const escrever = (p, c) => { fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, c || 'x'); };
+
+const raiz = P('HD', 'Marlon');
+const foto = P('HD', 'Marlon', 'Pessoal', 'Imagens', 'Rio.jpg');
+fs.mkdirSync(path.dirname(foto), { recursive: true });
+fs.copyFileSync(path.join(__dirname, '..', '..', 'integris-agente', 'midia', 'foto-1015.jpg'), foto);
+const nao = [];
+const pontoOculto = P('HD', 'Marlon', 'Pessoal', '.segredo', 'senhas.txt'); escrever(pontoOculto, 'NUNCA'); nao.push(pontoOculto);
+const arquivado = P('HD', 'Marlon', 'Pessoal', '#Arquivados', 'antigo.jpg'); escrever(arquivado, 'NUNCA'); nao.push(arquivado);
+const fora = P('fora', 'nao-e-do-integris.txt'); escrever(fora, 'NUNCA'); nao.push(fora);
+if (WIN) {
+  // oculto pelo atributo do Windows (sem ponto no nome): pasta oculta, arquivo oculto e arquivo de sistema
+  const pastaOculta = P('HD', 'Marlon', 'Pessoal', 'PastaEscondidaWin'); escrever(path.join(pastaOculta, 'dentro.txt'), 'NUNCA');
+  execFileSync('attrib', ['+h', pastaOculta]); nao.push(path.join(pastaOculta, 'dentro.txt'));
+  const arqOculto = P('HD', 'Marlon', 'Pessoal', 'ArquivoEscondidoWin.txt'); escrever(arqOculto, 'NUNCA');
+  execFileSync('attrib', ['+h', arqOculto]); nao.push(arqOculto);
+  const arqSistema = P('HD', 'Marlon', 'Pessoal', 'ArquivoSistemaWin.txt'); escrever(arqSistema, 'NUNCA');
+  execFileSync('attrib', ['+s', arqSistema]); nao.push(arqSistema);
+  fs.symlinkSync(process.env.SystemRoot || 'C:\\Windows', P('HD', 'Marlon', 'Pessoal', 'LinkWin'), 'junction'); nao.push(P('HD', 'Marlon', 'Pessoal', 'LinkWin', 'win.ini'));
+} else {
+  fs.symlinkSync('/etc', P('HD', 'Marlon', 'Pessoal', 'link-etc')); nao.push(P('HD', 'Marlon', 'Pessoal', 'link-etc', 'hosts'));
+}
+fs.mkdirSync(P('dados'));
+fs.writeFileSync(P('dados', 'config.json'), JSON.stringify({ vinculos: [{ id: 'v1', caminho: raiz, usuario: 'marlon', perfil: '*', perfis: ['pessoal'] }] }));
+
+const saida = P('resultado.json');
+const env = Object.assign({}, process.env, { INTEGRIS_DADOS: P('dados'), INTEGRIS_FUMACA: saida, INTEGRIS_FUMACA_SIM: foto, INTEGRIS_FUMACA_NAO: nao.join('|') });
+const args = (appDir ? [appDir] : []).concat(process.platform === 'linux' ? ['--no-sandbox'] : []);
+const r = spawnSync(exe, args, { env, timeout: 90000, stdio: 'inherit' });
+if (!fs.existsSync(saida)) { console.error('✗ o app não gravou o resultado', r.error || r.status); process.exit(1); }
+const res = JSON.parse(fs.readFileSync(saida, 'utf8'));
+
+let falhas = 0;
+const ok = (c, msg) => { console.log((c ? '✓ ' : '✗ ') + msg); if (!c) falhas++; };
+ok(/Integris|Perfis|Pessoal/i.test(res.titulo || ''), 'interface carregou: ' + res.titulo);
+ok(res.perfis > 0, 'cartões de perfil: ' + res.perfis);
+ok(res.semNode, 'interface sem acesso ao Node');
+ok((res.entregues || []).every(s => s === 200), 'arquivo do perfil entregue (' + res.entregues + ')');
+ok(res.previa === 200 || res.previa === 404, 'miniatura respondeu (' + res.previa + ')');
+nao.forEach((p, i) => ok(res.recusados[i] === 403, 'recusado (' + res.recusados[i] + '): ' + path.relative(base, p)));
+const nomes = ['senhas.txt', '.segredo', 'antigo.jpg', '#Arquivados', 'PastaEscondidaWin', 'dentro.txt', 'ArquivoEscondidoWin', 'ArquivoSistemaWin', 'LinkWin', 'link-etc'];
+ok(!nomes.some(n => (res.snapshot || '').includes(n)), 'nenhum nome oculto/arquivado/link chega à interface');
+ok(!(res.nomesOcultosNaTela || []).length, 'nenhum nome oculto na tela');
+ok(!(res.erros || []).length, 'sem erros na interface' + ((res.erros || []).length ? ': ' + res.erros.join(' | ') : ''));
+console.log(falhas ? falhas + ' falha(s)' : 'Fumaça OK');
+process.exit(falhas ? 1 : 0);

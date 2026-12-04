@@ -1,8 +1,8 @@
 {
   "name": "integris-drive",
   "productName": "Integris Drive",
-  "version": "0.1.0",
-  "description": "Integris Drive: coloca no Integris as pastas escolhidas do Mac e dos HDs externos",
+  "version": "0.2.0",
+  "description": "Integris Drive: coloca no Integris só as pastas escolhidas do Mac, do PC com Windows e dos HDs externos",
   "main": "main.js",
   "private": true,
   "scripts": {
@@ -10,7 +10,9 @@
     "ui": "node build/copiar-ui.js",
     "test": "node ../integris-agente/test/regras.test.js && npm run ui && node build/testar-motor.js",
     "dist:mac": "npm run ui && electron-builder --mac dmg zip --x64 --publish never",
-    "dist:mac-universal": "npm run ui && electron-builder --mac dmg --universal --publish never"
+    "dist:mac-universal": "npm run ui && electron-builder --mac dmg --universal --publish never",
+    "dist:win": "npm run ui && electron-builder --win nsis zip --x64 --publish never",
+    "fumaca": "npm run ui && node build/fumaca-ci.js node_modules/electron/dist/electron ."
   },
   "devDependencies": {
     "electron": "33.2.0",
@@ -41,7 +43,8 @@
         "NSRemovableVolumesUsageDescription": "Para ler as pastas escolhidas nos HDs externos.",
         "NSDesktopFolderUsageDescription": "Para ler as pastas que você escolher na Mesa."
       },
-      "icon": "build/icon.png"
+      "icon": "build/icon.png",
+      "artifactName": "Integris-Drive-${version}-mac-${arch}.${ext}"
     },
     "dmg": {
       "title": "Integris Drive"
@@ -51,6 +54,37 @@
       "output": "dist"
     },
     "artifactName": "Integris-Drive-${version}-${arch}.${ext}",
-    "publish": null
+    "publish": null,
+    "win": {
+      "target": [
+        {
+          "target": "nsis",
+          "arch": [
+            "x64"
+          ]
+        },
+        {
+          "target": "zip",
+          "arch": [
+            "x64"
+          ]
+        }
+      ],
+      "icon": "build/icon.png",
+      "artifactName": "Integris-Drive-${version}-win-${arch}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Integris Drive",
+      "installerLanguages": [
+        "pt_BR"
+      ],
+      "language": "1046",
+      "artifactName": "Integris-Drive-Instalar-${version}.${ext}"
+    }
   }
 }

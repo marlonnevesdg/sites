@@ -1,4 +1,5 @@
-/* Janela de verdade do macOS: sem área de trabalho falsa, barra de título arrastável e semáforo nativo. */
+/* Janela de verdade: sem área de trabalho falsa, barra de título arrastável e os botões do sistema
+   (semáforo do macOS à esquerda; minimizar, maximizar e fechar do Windows à direita). */
 .nativo body { background: var(--janela); }
 .nativo .barra-menus, .nativo .simulador, .nativo .semaforo { display: none !important; }
 .nativo .mesa { grid-template-rows: 1fr; }
@@ -7,3 +8,4 @@
 .nativo .janela { width: 100%; height: 100%; border-radius: 0; border: 0; box-shadow: none; animation: none; }
 .nativo .titulo { -webkit-app-region: drag; padding-left: 78px; }
 .nativo .titulo button, .nativo .titulo a, .nativo .titulo [role="button"] { -webkit-app-region: no-drag; }
+.nativo.win .titulo { padding-left: 14px; padding-right: 146px; min-height: 44px; }

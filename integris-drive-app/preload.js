@@ -1,4 +1,4 @@
-/* Ponte segura entre a interface e o Mac: só estas ações existem. */
+/* Ponte segura entre a interface e o computador (Mac ou Windows): só estas ações existem. */
 const { contextBridge, ipcRenderer } = require('electron');
 
 contextBridge.exposeInMainWorld('Nativo', {
@@ -12,6 +12,8 @@ contextBridge.exposeInMainWorld('Nativo', {
   excluir: (abs) => ipcRenderer.invoke('excluir', abs),
   copiar: (origem, destinoPasta) => ipcRenderer.invoke('copiar', origem, destinoPasta),
   versao: () => ipcRenderer.invoke('versao'),
+  windows: process.platform === 'win32',
+  corBarra: (cor) => ipcRenderer.invoke('corBarra', cor),
   aoMudar: (fn) => ipcRenderer.on('integris:mudou', (e, nome) => fn(nome)),
   aoIr: (fn) => ipcRenderer.on('integris:ir', (e, tela) => fn(tela))
 });

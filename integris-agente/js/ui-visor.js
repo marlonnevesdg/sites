@@ -10,7 +10,13 @@
     imagem: ['Pré-visualização', 'Photoshop', 'Lightroom'], video: ['Integris Player', 'QuickTime', 'VLC', 'Premiere'], audio: ['Integris Player', 'Música', 'Audition'],
     psd: ['Photoshop', 'Photopea'], ai: ['Illustrator', 'Photopea'], pdf: ['Pré-visualização', 'Acrobat'], documento: ['Word', 'Pages', 'Google Docs'], outro: ['Finder']
   };
-  const appsPara = (nome) => window.Dados.real ? ['Padrão do Mac'].concat(appsBase(nome).filter(a => !/Google|Photopea|Integris Player/.test(a))) : appsBase(nome);
+  const SO_MAC = /^(Pré-visualização|QuickTime|Música|Pages|Numbers|Keynote|Finder)$/;
+  const appsPara = (nome) => {
+    if (!window.Dados.real) return appsBase(nome);
+    const win = window.Nativo && window.Nativo.windows;
+    const lista = appsBase(nome).filter(a => !/Google|Photopea|Integris Player/.test(a) && !(win && SO_MAC.test(a)));
+    return win ? ['Padrão do Windows'].concat(lista, ['Outro app…']) : ['Padrão do Mac'].concat(lista);
+  };
   const appsBase = (nome) => {
     const e = R.extensao(nome), t = R.tipoDoArquivo(nome);
     if (['xlsx', 'xls'].includes(e)) return ['Excel', 'Numbers', 'Planilhas Google'];

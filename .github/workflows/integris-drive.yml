@@ -1,0 +1,83 @@
+name: Integris Drive · apps (Mac e Windows)
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['claude/**', 'main']
+    paths: ['integris-agente/**', 'integris-drive-app/**', '.github/workflows/integris-drive.yml']
+
+permissions:
+  contents: write
+
+jobs:
+  mac:
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: integris-drive-app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: integris-drive-app/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - name: Teste de fumaça (abre o app e confere o servidor de arquivos)
+        run: npm run fumaca
+      - name: Gerar .dmg e .zip (Intel x64, sem assinatura da Apple)
+        run: npm run dist:mac
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Integris-Drive-mac
+          path: |
+            integris-drive-app/dist/*.dmg
+            integris-drive-app/dist/*.zip
+
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: integris-drive-app
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: integris-drive-app/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - name: Gerar o instalador .exe e o .zip (x64, sem assinatura)
+        run: npm run dist:win
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - name: Teste de fumaça no app empacotado (oculto do Windows, #Arquivados, junção, fora da pasta)
+        run: node build/fumaca-ci.js "dist/win-unpacked/Integris Drive.exe"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Integris-Drive-windows
+          path: |
+            integris-drive-app/dist/*.exe
+            integris-drive-app/dist/*.zip
+
+  publicar:
+    needs: [mac, windows]
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: arquivos
+          merge-multiple: true
+      - name: Publicar em Releases (integris-drive-ultima)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          ls -la arquivos
+          gh release delete integris-drive-ultima --yes --cleanup-tag || true
+          gh release create integris-drive-ultima arquivos/* --prerelease --target "$GITHUB_SHA" \
+            --title "Integris Drive (última versão)" --notes "Windows: Integris-Drive-Instalar-….exe · Mac: Integris-Drive-…-mac-x64.dmg. Gerado automaticamente a partir de $GITHUB_SHA."

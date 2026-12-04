@@ -1,5 +1,6 @@
-/* Miniaturas com o Quick Look do macOS (qlmanage): fotos, vídeos, PDF, PSD, AI, documentos.
-   Ficam em cache em ~/Library/Application Support/Integris Drive/previas */
+/* Miniaturas: no macOS pelo Quick Look (qlmanage); no Windows pelas miniaturas do próprio Windows
+   (as mesmas do Explorador de Arquivos). Fotos, vídeos, PDF, PSD, AI, documentos.
+   Ficam em cache na pasta de configuração do app, em previas/ */
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
@@ -24,6 +25,19 @@ class Previas {
     const destino = path.join(this.pasta, k + '.png');
     if (fs.existsSync(destino)) return Promise.resolve(destino);
     if (this.emAndamento.has(k)) return this.emAndamento.get(k);
+    if (process.platform === 'win32') {
+      const p = (async () => {
+        try {
+          const { nativeImage } = require('electron');
+          const img = await nativeImage.createThumbnailFromPath(abs, { width: tamanho, height: tamanho });
+          if (img.isEmpty()) return null;
+          fs.writeFileSync(destino, img.toPNG());
+          return destino;
+        } catch (e) { return null; } finally { this.emAndamento.delete(k); }
+      })();
+      this.emAndamento.set(k, p);
+      return p;
+    }
     const tmp = path.join(this.pasta, 'tmp-' + k);
     const p = new Promise((res) => {
       fs.mkdirSync(tmp, { recursive: true });

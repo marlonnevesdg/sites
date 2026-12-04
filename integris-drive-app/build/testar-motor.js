@@ -23,7 +23,9 @@ arq('HD/Marlon/Design/Desenvolvedor/site/node_modules/x/index.js');
 arq('HD/Marlon/Herdade/Documentos/a.pdf');
 arq('HD/Marlon/Solta/coisa.txt');
 arq('HD/Marlon/arquivo-solto.txt');
-fs.symlinkSync('/etc', path.join(base, 'HD/Marlon/Pessoal/link-etc'));
+// link para fora (no Windows, junção para C:\\Windows, que não precisa de administrador)
+if (process.platform === 'win32') fs.symlinkSync(process.env.SystemRoot || 'C:\\Windows', path.join(base, 'HD/Marlon/Pessoal/link-etc'), 'junction');
+else fs.symlinkSync('/etc', path.join(base, 'HD/Marlon/Pessoal/link-etc'));
 arq('home/Downloads/nota.pdf'); arq('home/Downloads/.escondido');
 
 const cfgDir = path.join(base, 'cfg');
@@ -52,6 +54,19 @@ const ok = (c, msg) => { console.log((c ? '✓ ' : '✗ ') + msg); if (!c) falha
   ok(!disco.caminhoPermitido(path.join(base, 'HD/Marlon/Pessoal/link-etc/passwd'), permitidos), 'servidor recusa link para fora');
   ok(!disco.caminhoPermitido(path.join(base, 'HD/Marlon/../../cfg/config.json'), permitidos), 'servidor recusa ../');
   ok(!disco.caminhoPermitido('/etc/passwd', permitidos), 'servidor recusa fora das pastas');
+  // pasta que não pode ser escolhida: o disco inteiro, a pasta pessoal e as do sistema
+  const raizDisco = path.parse(base).root;
+  ok(!!disco.pastaProibida(raizDisco, os.homedir()), 'não deixa escolher o disco inteiro (' + raizDisco + ')');
+  ok(!!disco.pastaProibida(os.homedir(), os.homedir()), 'não deixa escolher a pasta pessoal inteira');
+  ok(!disco.pastaProibida(process.platform === 'win32' ? 'D:\\HD 5TB\\Marlon' : '/Volumes/HD 5TB/Marlon', os.homedir()), 'deixa escolher uma pasta dentro do disco');
+  if (process.platform !== 'win32') ok(!!disco.pastaProibida('/Volumes/HD 5TB', os.homedir()), 'não deixa escolher o HD externo inteiro');
+  // lista do que foi mostrado: o servidor do Windows só entrega o que está nela
+  const vistos = new Set();
+  disco.lerArvore(path.join(base, 'HD/Marlon'), { urlArquivo: String, urlPrevia: String, vistos });
+  arq('HD/Marlon/Pessoal/Imagens/novo-depois.jpg');
+  ok(disco.caminhoPermitido(path.join(base, 'HD/Marlon/Pessoal/Imagens/Estoque/Rio.jpg'), permitidos, vistos), 'com a lista: entrega o que foi mostrado');
+  ok(!disco.caminhoPermitido(path.join(base, 'HD/Marlon/Pessoal/Imagens/novo-depois.jpg'), permitidos, vistos), 'com a lista: recusa o que ainda não foi lido');
+  ok(![...vistos].some(v => /senhas|#arquivados|ds_store|index\.js/i.test(v)), 'lista não tem oculto, #Arquivados nem node_modules');
   if (process.argv[2]) fs.writeFileSync(process.argv[2], JSON.stringify(snap, null, 1));
   console.log(falhas ? falhas + ' falha(s)' : 'Motor OK');
   process.exit(falhas ? 1 : 0);

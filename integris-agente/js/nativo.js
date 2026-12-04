@@ -122,6 +122,15 @@
   N.aoMudar((nome) => { mudou = true; if (!document.hasFocus()) return; window.App.aviso('Mudou: ' + nome + ' · atualiza quando voltar para a janela'); });
   window.addEventListener('focus', () => { if (mudou && !document.querySelector('.visor, .folha')) recarregarTudo(); });
 
+  // Windows: os botões minimizar/maximizar/fechar pegam a cor do texto do tema (claro ou escuro)
+  if (N.windows && N.corBarra) {
+    let ultima = '';
+    const pintar = () => { const c = getComputedStyle(document.body).color; if (c !== ultima) { ultima = c; const m = c.match(/\d+/g); if (m) N.corBarra('#' + m.slice(0, 3).map(x => (+x).toString(16).padStart(2, '0')).join('')); } };
+    new MutationObserver(pintar).observe(document.documentElement, { attributes: true, attributeFilter: ['class', 'data-tema', 'style'] });
+    try { matchMedia('(prefers-color-scheme: dark)').addEventListener('change', pintar); } catch (e) { /* nada */ }
+    setTimeout(pintar, 300);
+  }
+
   // volta para a tela em que estava depois de recarregar
   try { const t = sessionStorage.getItem('integris:tela'); if (t) { sessionStorage.removeItem('integris:tela'); location.hash = '#' + t; } } catch (e) { /* nada */ }
 })();
