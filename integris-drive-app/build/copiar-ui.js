@@ -29,11 +29,18 @@ for (const f of fs.readdirSync(path.join(ORIGEM, 'js'))) {
 }
 fs.copyFileSync(path.join(__dirname, 'nativo.css'), path.join(DESTINO, 'css', 'nativo.css'));
 
-let html = fs.readFileSync(path.join(ORIGEM, 'index.html'), 'utf8');
+// no Windows o Git pode baixar com quebra de linha CRLF: normaliza antes de trocar
+let html = fs.readFileSync(path.join(ORIGEM, 'index.html'), 'utf8').replace(/\r\n/g, '\n');
 html = html.replace('<html lang="pt-BR">', '<html lang="pt-BR" class="nativo' + (WIN ? ' win' : '') + '">')
   .replace(/<meta name="claude:[^>]*>\n/g, '')
   .replace('<link rel="stylesheet" href="css/telas.css">', '<link rel="stylesheet" href="css/telas.css">\n<link rel="stylesheet" href="css/nativo.css">\n<meta http-equiv="Content-Security-Policy" content="default-src \'self\' integris:; img-src \'self\' integris: data:; media-src \'self\' integris:; style-src \'self\' \'unsafe-inline\' https://fonts.googleapis.com; font-src \'self\' https://fonts.gstatic.com; script-src \'self\'">')
   .replace(/<script src="js\/[^"]+"><\/script>\n/g, '')
   .replace('</body>', '<script src="js/regras.js"></script>\n<script src="js/dados-real.js"></script>\n</body>');
+// confere: no app só podem carregar direto as regras e o dados-real (o resto vem depois dos dados reais)
+const scripts = html.match(/<script src="[^"]+"/g) || [];
+if (scripts.length !== 2 || !html.includes('js/dados-real.js') || !html.includes('Content-Security-Policy')) {
+  console.error('A cópia da interface não ficou certa:', scripts);
+  process.exit(1);
+}
 fs.writeFileSync(path.join(DESTINO, 'index.html'), html);
 console.log('Interface copiada para', DESTINO, WIN ? '(Windows)' : '(Mac)');
