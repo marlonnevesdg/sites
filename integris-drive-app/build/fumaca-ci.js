@@ -8,7 +8,9 @@ const os = require('os');
 const { execFileSync, spawnSync } = require('child_process');
 
 const WIN = process.platform === 'win32';
-const [exe, appDir] = process.argv.slice(2);
+// "electron" = o electron do node_modules (o pacote sabe o caminho certo em cada sistema)
+const [exeArg, appDir] = process.argv.slice(2);
+const exe = exeArg === 'electron' ? require('electron') : exeArg;
 const base = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'idr-')));
 const P = (...p) => path.join(base, ...p);
 const escrever = (p, c) => { fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, c || 'x'); };

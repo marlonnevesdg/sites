@@ -12,7 +12,7 @@
     "dist:mac": "npm run ui && electron-builder --mac dmg zip --x64 --publish never",
     "dist:mac-universal": "npm run ui && electron-builder --mac dmg --universal --publish never",
     "dist:win": "npm run ui && electron-builder --win nsis zip --x64 --publish never",
-    "fumaca": "npm run ui && node build/fumaca-ci.js node_modules/electron/dist/electron ."
+    "fumaca": "npm run ui && node build/fumaca-ci.js electron ."
   },
   "devDependencies": {
     "electron": "33.2.0",
