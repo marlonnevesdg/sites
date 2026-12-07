@@ -17,6 +17,7 @@ contextBridge.exposeInMainWorld('Nativo', {
   conta: () => ipcRenderer.invoke('conta'),
   entrar: (email, senha) => ipcRenderer.invoke('entrar', email, senha),
   sairConta: () => ipcRenderer.invoke('sairConta'),
+  abrirIntegris: (caminho) => ipcRenderer.invoke('abrirIntegris', caminho),
   sincronizarConta: () => ipcRenderer.invoke('sincronizarConta'),
   aoConta: (fn) => ipcRenderer.on('integris:conta', (e, c) => fn(c)),
   aoMudar: (fn) => ipcRenderer.on('integris:mudou', (e, nome) => fn(nome)),

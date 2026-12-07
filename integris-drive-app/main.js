@@ -245,6 +245,8 @@ function registrarIpc() {
     return ok ? { ok: true, conta: estadoConta() } : { erro: integris.erro || 'Não consegui ler os perfis do Integris' };
   });
   ipcMain.handle('sairConta', () => { integris.esquecer(); delete config.dados.conta; config.salvar(); if (tray) tray.setContextMenu(menuBarra()); return true; });
+  // abre páginas do Integris no navegador (só do life-dev.online): esqueci a senha, criar senha
+  ipcMain.handle('abrirIntegris', (e, caminho) => { const c = String(caminho || '/login.html'); if (/^\/[\w\-./?=&#%]*$/.test(c) && !c.startsWith('//')) shell.openExternal(SITE + c); });
   ipcMain.handle('sincronizarConta', () => sincronizarConta().then(() => estadoConta()));
   // Windows: cor dos botões minimizar/maximizar/fechar acompanha o tema da interface
   ipcMain.handle('corBarra', (e, cor) => { if (WIN && janela && /^#[0-9a-f]{6}$|^rgb/i.test(String(cor))) try { janela.setTitleBarOverlay({ color: '#00000000', symbolColor: String(cor), height: 44 }); } catch (x) { /* nada */ } });

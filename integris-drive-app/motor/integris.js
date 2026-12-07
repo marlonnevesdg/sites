@@ -9,6 +9,7 @@ const path = require('path');
 const SUPABASE = process.env.INTEGRIS_SUPABASE || 'https://liwbuoosxtzjuogphkwn.supabase.co';
 const CHAVE = 'sb_publishable_IZbvVFej1QxKLzxdzzVSzw_UvdYg1i1'; // chave publicável (a mesma que está nas páginas do Integris)
 const SITE = process.env.INTEGRIS_SITE || 'https://life-dev.online';
+const SEM_CONEXAO = 'Sem conexão com o Integris. Confira a internet e tente de novo.';
 
 class Integris {
   constructor({ pasta, cofre, buscar }) {
@@ -41,9 +42,12 @@ class Integris {
 
   /* ---------- login no Supabase ---------- */
   async token(grant, corpo) {
-    const r = await this.buscar(SUPABASE + '/auth/v1/token?grant_type=' + grant, {
-      method: 'POST', headers: { apikey: CHAVE, 'Content-Type': 'application/json' }, body: JSON.stringify(corpo)
-    });
+    let r;
+    try {
+      r = await this.buscar(SUPABASE + '/auth/v1/token?grant_type=' + grant, {
+        method: 'POST', headers: { apikey: CHAVE, 'Content-Type': 'application/json' }, body: JSON.stringify(corpo)
+      });
+    } catch (e) { throw Object.assign(new Error(SEM_CONEXAO), { status: 0 }); }
     const j = await r.json().catch(() => ({}));
     if (!r.ok || !j.access_token) {
       const msg = j.error_description || j.msg || j.error || ('Erro ' + r.status);
@@ -70,11 +74,13 @@ class Integris {
 
   /* ---------- APIs do Integris (X-Sessao, como as páginas) ---------- */
   async api(caminho, corpo, tentou) {
-    const r = await this.buscar(SITE + caminho, {
+    const token = await this.acesso();
+    let r;
+    try { r = await this.buscar(SITE + caminho, {
       method: corpo === undefined ? 'GET' : 'POST', cache: 'no-store',
-      headers: { 'X-Sessao': await this.acesso(), 'Content-Type': 'application/json' },
+      headers: { 'X-Sessao': token, 'Content-Type': 'application/json' },
       body: corpo === undefined ? undefined : JSON.stringify(corpo)
-    });
+    }); } catch (e) { throw Object.assign(new Error(SEM_CONEXAO), { status: 0 }); }
     const j = await r.json().catch(() => ({ erro: 'Resposta inválida do Integris' }));
     if ((r.status === 401 || /login de novo/i.test(j.erro || '')) && !tentou) { this.sessao.expira = 0; return this.api(caminho, corpo, true); }
     if (!r.ok || j.erro) throw Object.assign(new Error(j.erro || ('Erro ' + r.status)), { status: r.status });

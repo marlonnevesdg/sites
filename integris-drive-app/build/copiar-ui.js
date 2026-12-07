@@ -28,6 +28,8 @@ for (const f of fs.readdirSync(path.join(ORIGEM, 'js'))) {
   fs.writeFileSync(path.join(DESTINO, 'js', f), js);
 }
 fs.copyFileSync(path.join(__dirname, 'nativo.css'), path.join(DESTINO, 'css', 'nativo.css'));
+fs.mkdirSync(path.join(DESTINO, 'img'), { recursive: true });
+fs.copyFileSync(path.join(__dirname, 'integris-logo.png'), path.join(DESTINO, 'img', 'integris.png')); // logo do Integris (tela de entrar)
 
 // no Windows o Git pode baixar com quebra de linha CRLF: normaliza antes de trocar
 let html = fs.readFileSync(path.join(ORIGEM, 'index.html'), 'utf8').replace(/\r\n/g, '\n');

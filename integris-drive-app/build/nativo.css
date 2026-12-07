@@ -1,3 +1,4 @@
+@import url('https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&display=swap');
 /* Janela de verdade: sem área de trabalho falsa, barra de título arrastável e os botões do sistema
    (semáforo do macOS à esquerda; minimizar, maximizar e fechar do Windows à direita). */
 .nativo body { background: var(--janela); }
@@ -9,3 +10,27 @@
 .nativo .titulo { -webkit-app-region: drag; padding-left: 78px; }
 .nativo .titulo button, .nativo .titulo a, .nativo .titulo [role="button"] { -webkit-app-region: no-drag; }
 .nativo.win .titulo { padding-left: 14px; padding-right: 146px; min-height: 44px; }
+
+/* Tela de entrar com a conta do Integris (o mesmo visual do login do life-dev.online) */
+.entrar-integris { position: fixed; inset: 0; z-index: 900; display: grid; place-items: center; padding: 24px 16px;
+  background: #0f0f13; color: #e8e6e0; font-family: 'Onest', system-ui, sans-serif; -webkit-app-region: drag; }
+.entrar-integris form { -webkit-app-region: no-drag; width: 100%; max-width: 380px; background: #1a1a22; border: 1px solid #2a2a36;
+  border-radius: 16px; padding: 36px 32px 28px; display: grid; gap: 0; }
+.entrar-integris .marca { display: flex; flex-direction: column; align-items: center; gap: 10px; margin-bottom: 28px; text-align: center; }
+.entrar-integris .marca img { width: 64px; height: auto; }
+.entrar-integris .marca b { font-size: 22px; font-weight: 600; color: #fff; letter-spacing: -0.5px; }
+.entrar-integris .marca span { font-size: 13px; color: #8a8896; margin-top: -6px; }
+.entrar-integris label { font-size: 12px; color: #888; margin-bottom: 6px; letter-spacing: .3px; }
+.entrar-integris input { width: 100%; min-height: 46px; padding: 12px 14px; margin-bottom: 16px; background: #111118; border: 1px solid #2a2a36;
+  border-radius: 8px; color: #e8e6e0; font: inherit; font-size: 14px; outline: none; transition: border-color .2s; }
+.entrar-integris input:focus { border-color: #4a6fa5; }
+.entrar-integris button { font: inherit; min-height: 46px; border: 0; border-radius: 8px; cursor: pointer; transition: background .2s, color .2s; }
+.entrar-integris .principal { width: 100%; margin-top: 4px; background: #3c5a8a; color: #fff; font-size: 14px; font-weight: 500; }
+.entrar-integris .principal:hover { background: #4a6fa5; }
+.entrar-integris .principal:disabled { background: #2a2a36; color: #555; cursor: default; }
+.entrar-integris .outras { display: flex; gap: 8px; margin-top: 10px; }
+.entrar-integris .outras button { flex: 1 1 0; min-width: 0; background: #22222c; color: #c9c7c0; font-size: 13px; white-space: nowrap; }
+.entrar-integris .outras button:hover { background: #2c2c38; color: #fff; }
+.entrar-integris .erro { font-size: 13px; color: #e07070; margin-top: 14px; text-align: center; min-height: 20px; }
+/* campos de texto das folhas do app: e-mail também (antes ficava sem estilo) */
+.folha input[type="email"] { height: 34px; border-radius: 7px; border: 1px solid var(--linha-forte); background: var(--superficie); color: var(--texto); padding: 0 11px; font: inherit; }

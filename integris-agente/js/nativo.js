@@ -115,27 +115,30 @@
 
   /* ---------- conta do Integris (o mesmo login do life-dev.online, como uma conta Google) ---------- */
   function entrarConta() {
-    folha(fechar => {
-      const email = h('input', { type: 'email', id: 'conta-email', autocomplete: 'username', value: (window.Dados.conta && window.Dados.conta.email) || '' });
-      const senha = h('input', { type: 'password', id: 'conta-senha', autocomplete: 'current-password' });
-      const erro = h('div', { role: 'alert', style: { color: 'var(--perigo, #e5534b)', fontSize: '12.5px', minHeight: '16px' } });
-      const botao = h('button', { type: 'submit', class: 'btn primario l120' }, icone('conta'), 'Entrar');
-      setTimeout(() => (email.value ? senha : email).focus(), 50);
-      return h('form', { class: 'form-conta', style: { display: 'grid', gap: '14px' }, onsubmit: async (ev) => {
-          ev.preventDefault(); erro.textContent = ''; botao.disabled = true;
-          const r = await N.entrar(email.value, senha.value).catch(e => ({ erro: e.message }));
-          botao.disabled = false;
-          if (!r || r.erro) { erro.textContent = (r && r.erro) || 'Não deu para entrar'; return; }
-          fechar(); recarregarTudo();
-        } },
-        h('h4', {}, icone('integris'), 'Conta do Integris'),
-        h('div', { class: 'campo' }, h('label', { for: 'conta-email' }, 'E-mail'), email),
-        h('div', { class: 'campo' }, h('label', { for: 'conta-senha' }, 'Senha'), senha),
-        erro,
-        h('div', { class: 'acoes' },
-          h('button', { type: 'button', class: 'btn l120', onclick: () => { try { sessionStorage.setItem('integris:semConta', '1'); } catch (e) { /* nada */ } fechar(); } }, 'Agora não'),
-          botao));
-    });
+    if (document.querySelector('.entrar-integris')) return;
+    const email = h('input', { type: 'email', id: 'conta-email', autocomplete: 'username', placeholder: 'seu@email.com', value: (window.Dados.conta && window.Dados.conta.email) || '' });
+    const senha = h('input', { type: 'password', id: 'conta-senha', autocomplete: 'current-password', placeholder: '••••••••' });
+    const erro = h('div', { class: 'erro', role: 'alert' });
+    const botao = h('button', { type: 'submit', class: 'principal' }, 'Entrar');
+    const tela = h('div', { class: 'entrar-integris' });
+    const fechar = () => tela.remove();
+    tela.append(h('form', { class: 'form-conta', onsubmit: async (ev) => {
+        ev.preventDefault(); erro.textContent = ''; botao.disabled = true; botao.textContent = 'Entrando…';
+        const r = await N.entrar(email.value, senha.value).catch(e => ({ erro: e.message }));
+        botao.disabled = false; botao.textContent = 'Entrar';
+        if (!r || r.erro) { erro.textContent = (r && r.erro) || 'Não deu para entrar'; return; }
+        fechar(); recarregarTudo();
+      } },
+      h('div', { class: 'marca' }, h('img', { src: 'img/integris.png', alt: '' }), h('b', {}, 'Integris'), h('span', {}, 'Integris Drive')),
+      h('label', { for: 'conta-email' }, 'Email'), email,
+      h('label', { for: 'conta-senha' }, 'Senha'), senha,
+      botao,
+      h('div', { class: 'outras' },
+        h('button', { type: 'button', title: 'Abre o login do Integris no navegador', onclick: () => N.abrirIntegris && N.abrirIntegris('/login.html') }, 'Esqueci a senha'),
+        h('button', { type: 'button', onclick: () => { try { sessionStorage.setItem('integris:semConta', '1'); } catch (e) { /* nada */ } fechar(); } }, 'Agora não')),
+      erro));
+    document.body.append(tela);
+    setTimeout(() => (email.value ? senha : email).focus(), 50);
   }
   window.Telas.nativo.entrarConta = entrarConta;
 
@@ -167,7 +170,7 @@
   // sem conta: pede o login ao abrir (uma vez por sessão, se a pessoa disser "Agora não")
   setTimeout(() => {
     let pulou = false; try { pulou = !!sessionStorage.getItem('integris:semConta'); } catch (e) { /* nada */ }
-    if (!(window.Dados.conta && window.Dados.conta.logado) && !pulou && !document.querySelector('.folha')) entrarConta();
+    if (!(window.Dados.conta && window.Dados.conta.logado) && !pulou) entrarConta();
   }, 600);
 
   /* ---------- menus do macOS e mudanças nas pastas ---------- */
