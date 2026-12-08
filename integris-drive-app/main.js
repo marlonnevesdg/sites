@@ -167,6 +167,13 @@ async function abrirNoWindows(abs, appNome) {
   return true;
 }
 
+/* Nome do perfil -> nome de pasta seguro no Windows e no Mac (sem oculta, #Arquivados ou nomes reservados). */
+function nomeDePasta(nome) {
+  let s = String(nome || '').replace(/[\\/:*?"<>|\u0000-\u001f]/g, ' ').replace(/\s+/g, ' ').trim().replace(/[. ]+$/, '');
+  if (!s || s.length > 120 || R.ehOculto(s) || R.ehArquivado(s) || /^\.+$/.test(s)) return null;
+  if (/^(con|prn|aux|nul|com\d|lpt\d)(\..*)?$/i.test(s)) return null;
+  return s;
+}
 /* ---------- ações pedidas pela interface ---------- */
 function permitido(abs) {
   return disco.caminhoPermitido(normalizar(abs), config.dados.vinculos.map(v => v.caminho).concat([pastaDownloads()]), listaDeVistos());
@@ -194,6 +201,37 @@ function registrarIpc() {
     const info = await disco.infoVolume(disco.raizDoVolume(v.caminho));
     config.dados.vinculos.push({ id: 'v' + Date.now(), caminho: v.caminho, uuid: info.uuid, usuario: v.usuario, perfil: v.perfil, perfis: v.perfis || [] });
     config.salvar(); vigiar(); return true;
+  });
+  /* Perfil sem pasta: cria (ou usa, se já existe) a pasta do perfil dentro de uma pasta do usuário já escolhida.
+     Só cria pasta: nunca move nem apaga nada. */
+  ipcMain.handle('criarPastaPerfil', async (e, vinculoId, perfilId) => {
+    const v = config.dados.vinculos.find(x => x.id === vinculoId);
+    if (!v || v.perfil !== '*') return { erro: 'Esse local não é uma pasta de usuário' };
+    const u = (config.dados.usuarios || []).find(x => x.id === v.usuario);
+    const p = u && (u.perfis || []).find(x => x.id === perfilId);
+    if (!p) return { erro: 'Perfil não encontrado' };
+    const nome = nomeDePasta(p.nome);
+    if (!nome) return { erro: 'O nome do perfil não serve como nome de pasta' };
+    const raiz = v.caminho;
+    if (disco.pastaProibida(raiz, os.homedir())) return { erro: 'Esse local não pode receber pastas' };
+    let itens;
+    try { itens = fs.readdirSync(raiz, { withFileTypes: true }); } catch (err) { return { erro: 'Não deu para abrir ' + raiz + '. O disco está conectado?' }; }
+    const n = (s) => s.normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+    const ocultos = WIN ? await disco.win.ocultos(raiz, 0) : null;
+    const existente = itens.find(i => i.isDirectory() && n(i.name) === n(p.nome));
+    let alvo;
+    if (existente) {
+      alvo = path.join(raiz, existente.name);
+      if (R.ehOculto(existente.name) || R.ehArquivado(existente.name) || (ocultos && ocultos.has(alvo.toLowerCase()))) return { erro: 'Já existe uma pasta ' + existente.name + ' oculta aí; ela não entra no Integris' };
+    } else {
+      if (itens.some(i => i.name.toLowerCase() === nome.toLowerCase())) return { erro: 'Já existe um arquivo chamado ' + nome + ' nesse local' };
+      alvo = path.join(raiz, nome);
+      if (!disco.dentro(alvo, raiz) || disco.chave(alvo) === disco.chave(raiz)) return { erro: 'Nome de pasta inválido' };
+      try { fs.mkdirSync(alvo); } catch (err) { return { erro: 'Não deu para criar a pasta: ' + (err.code === 'EACCES' || err.code === 'EPERM' ? 'sem permissão' : err.code || err.message) }; }
+    }
+    if (!(v.perfis || []).includes(perfilId)) v.perfis = (v.perfis || []).concat(perfilId);
+    config.salvar(); vigiar();
+    return { ok: true, caminho: alvo, criada: !existente };
   });
   ipcMain.handle('salvar', (e, dados) => {
     // a interface manda usuários e o estado de cada local (perfis marcados, desligado, removidos)
@@ -287,7 +325,7 @@ app.whenReady().then(async () => {
   criarJanela(WIN ? process.argv.includes('--oculto') : app.getLoginItemSettings().wasOpenedAsHidden);
   vigiar();
   sincronizarConta(); // perfis da conta do Integris (se já tiver entrado antes)
-  if (process.env.INTEGRIS_FUMACA) require('./motor/fumaca').rodar({ app, janela, permitido, montarSnapshot });
+  if (process.env.INTEGRIS_FUMACA) require('./motor/fumaca').rodar({ app, janela, permitido, montarSnapshot, config });
 });
 app.on('activate', () => mostrar());
 app.on('before-quit', () => { app.saindo = true; });

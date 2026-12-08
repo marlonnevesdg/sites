@@ -70,12 +70,20 @@
   };
 
   /* ---------- escolher pasta pelo Finder ---------- */
-  function escolherPasta() {
+  function escolherPasta(para) {
     N.escolherPasta().then(r => {
       if (!r) return;
       if (r.erro) { window.App.aviso(r.erro); return; }
       const st = { usuario: (S.usuarios.find(u => u.titular) || S.usuarios[0]).id, modo: null, perfil: null, perfis: null };
       const norm = (s) => s.normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+      if (para) { // veio de um perfil sem pasta: já deixa esse perfil escolhido
+        const u = S.usuarios.find(x => x.id === para.usuario), p = u && u.perfis.find(x => x.id === para.perfil);
+        if (p) {
+          const comSub = u.perfis.filter(x => r.subpastas.some(s => norm(s) === norm(x.nome)));
+          st.usuario = u.id; st.perfil = p.id;
+          if (comSub.some(x => x.id === p.id)) { st.modo = 'usuario'; st.perfis = comSub.map(x => x.id); } else st.modo = 'perfil';
+        }
+      }
       folha(fechar => {
         const caixa = h('div', { style: { display: 'grid', gap: '14px' } });
         const desenhar = () => {
@@ -111,7 +119,30 @@
       });
     });
   }
-  window.Telas.nativo = { escolherPasta };
+
+  /* ---------- perfil sem pasta: criar a pasta num local já escolhido, ou escolher outra pasta ---------- */
+  function menuSemPasta(ancora, u, p, ponto) {
+    const norm = (s) => (s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
+    const locais = S.vinculos.filter(v => v.usuario === u.id && v.perfil === '*');
+    const opcoes = locais.map(v => {
+      const f = A.fonte(v.fonte);
+      const raiz = f && A.no(f.raiz, v.caminho);
+      const existe = raiz && (raiz.filhos || []).some(x => x.pasta && norm(x.nome) === norm(p.nome));
+      return { valor: v.id, texto: A.nomeVinculo(v), icone: existe ? 'pasta' : 'mais', desativado: !!v.desligado,
+        detalhe: v.desligado ? 'desligado' : (f ? f.nome + ' · ' : '') + (existe ? 'usar a pasta' : 'criar pasta'),
+        dica: A.raizAbsoluta(v) + (f && f.windows ? '\\' : '/') + p.nome };
+    });
+    const lista = (opcoes.length ? [{ titulo: 'Pasta ' + p.nome + ' em' }].concat(opcoes, ['sep']) : [])
+      .concat([{ valor: '#outra', texto: 'Escolher outra pasta…', icone: 'pasta', dica: 'Uma pasta que já é deste perfil, ou a pasta onde ficam os perfis' }]);
+    const alvo = ponto ? { getBoundingClientRect: () => ({ left: ponto.x, right: ponto.x, top: ponto.y, bottom: ponto.y, width: 0, height: 0 }) } : ancora;
+    window.UI.abrirMenu(alvo, lista, async (valor) => {
+      if (valor === '#outra') return escolherPasta({ usuario: u.id, perfil: p.id });
+      const r = await N.criarPastaPerfil(valor, p.id);
+      if (!r || r.erro) { window.App.aviso((r && r.erro) || 'Não deu para criar a pasta'); return; }
+      recarregarTudo();
+    });
+  }
+  window.Telas.nativo = { escolherPasta, menuSemPasta };
 
   /* ---------- conta do Integris (o mesmo login do life-dev.online, como uma conta Google) ---------- */
   function entrarConta() {

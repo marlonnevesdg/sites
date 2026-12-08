@@ -2,7 +2,7 @@
    Abre a janela, espera a interface, confere o servidor integris:// e grava o resultado em JSON. */
 const fs = require('fs');
 
-function rodar({ app, janela }) {
+function rodar({ app, janela, config }) {
   const erros = [];
   janela.webContents.on('console-message', (e, nivel, msg) => { if (nivel >= 3) erros.push(msg); });
   janela.webContents.on('render-process-gone', (e, d) => erros.push('render: ' + d.reason));
@@ -26,6 +26,30 @@ function rodar({ app, janela }) {
         };
       })()`);
       r.snapshot = JSON.stringify(await janela.webContents.executeJavaScript('window.Nativo.snapshot()'));
+      if (process.env.INTEGRIS_FUMACA_FOTO) { // foto da tela de perfis com o menu do perfil sem pasta aberto
+        await janela.webContents.executeJavaScript("document.querySelectorAll('.entrar-integris').forEach(e => e.remove()); const c = document.querySelector('.cartao-perfil.sem-pasta'); c && c.dispatchEvent(new MouseEvent('contextmenu', { bubbles: true, clientX: c.getBoundingClientRect().left + 60, clientY: c.getBoundingClientRect().top + 80 }))");
+        await new Promise(res => setTimeout(res, 700));
+        fs.writeFileSync(process.env.INTEGRIS_FUMACA_FOTO, (await janela.webContents.capturePage()).toPNG());
+        await janela.webContents.executeJavaScript("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))");
+      }
+      // perfil sem pasta: o cartão abre o menu e a pasta do perfil é criada no local já escolhido
+      r.semPasta = await janela.webContents.executeJavaScript(`(() => {
+        const c = document.querySelector('.cartao-perfil.sem-pasta');
+        if (!c || c.disabled) return { ativo: false };
+        c.click();
+        const itens = [...document.querySelectorAll('.menu-suspenso button')].map(b => b.textContent);
+        document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
+        return { ativo: true, itens };
+      })()`);
+      const eu = (config.dados.usuarios || []).find(u => u.titular);
+      const outro = eu && eu.perfis.find(p => !(config.dados.vinculos[0].perfis || []).includes(p.id));
+      if (outro && !process.env.INTEGRIS_FUMACA_CONTA) { // no teste da conta a lista de perfis é conferida depois
+        r.criar = await janela.webContents.executeJavaScript('window.Nativo.criarPastaPerfil("v1", ' + JSON.stringify(outro.id) + ')');
+        r.criarNome = outro.nome;
+        r.criarDeNovo = await janela.webContents.executeJavaScript('window.Nativo.criarPastaPerfil("v1", ' + JSON.stringify(outro.id) + ')');
+        r.perfisDepois = config.dados.vinculos[0].perfis;
+      }
+      r.criarErrado = await janela.webContents.executeJavaScript('window.Nativo.criarPastaPerfil("nao-existe", "pessoal")');
       if (process.env.INTEGRIS_FUMACA_CONTA) { // "email|senha": testa o login com a conta do Integris
         const [email, senha] = process.env.INTEGRIS_FUMACA_CONTA.split('|');
         r.telaEntrar = await janela.webContents.executeJavaScript("!!document.querySelector('.form-conta')");

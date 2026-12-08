@@ -163,6 +163,9 @@
 .cartao-perfil.sem-pasta { background: none; border-style: dashed; }
 .cartao-perfil.sem-pasta .capa-perfil { filter: grayscale(1); opacity: .5; }
 .cartao-perfil:disabled { cursor: default; }
+.cartao-perfil .mais-local { position: absolute; top: 12px; right: 12px; z-index: 2; width: 28px; height: 28px; border-radius: 50%; display: grid; place-items: center; background: var(--superficie); color: var(--acento); border: 1px solid var(--linha); box-shadow: 0 1px 4px rgba(0,0,0,.12); transition: transform .2s, background .2s, color .2s; }
+.cartao-perfil .mais-local svg { width: 16px; height: 16px; }
+.cartao-perfil.sem-pasta:hover .mais-local, .cartao-perfil.sem-pasta:focus-visible .mais-local { transform: scale(1.12); background: var(--acento); color: #fff; border-color: var(--acento); }
 .troca-usuario { display: inline-flex; align-items: center; gap: 6px; height: 30px; padding: 0 10px 0 9px; border-radius: 15px; border: 1px solid var(--linha-forte); background: var(--superficie); color: var(--texto); font-weight: 600; font-size: 14px; transition: border-color .15s, background .15s; }
 .troca-usuario svg.ic { color: var(--texto-3); }
 .troca-usuario:hover, .troca-usuario[aria-expanded="true"] { border-color: var(--texto-3); background: var(--superficie-2); }

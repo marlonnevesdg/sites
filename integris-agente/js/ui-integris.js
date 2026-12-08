@@ -146,7 +146,14 @@
         const vs = A.vinculosDoPerfil(u.id, p.id);
         const capa = vs.length ? capaDoPerfil(vs) : null;
         const fontes = [...new Set(vs.map(v => v.fonte))].map(id => A.fonte(id));
-        return h('button', { class: 'cartao-perfil' + (vs.length ? '' : ' sem-pasta'), style: { '--i': j }, disabled: !vs.length, title: vs.length ? fontes.map(f => f.nome).join(' + ') : 'Nenhuma pasta com este perfil nos locais escolhidos', onclick: () => entrar(u.id, p.id) },
+        // no app instalado, perfil sem pasta abre o menu para dar um local a ele (clique ou botão direito)
+        const semLocal = !vs.length && window.Telas.nativo && window.Telas.nativo.menuSemPasta;
+        const menu = (ev, ponto) => { ev.preventDefault(); window.Telas.nativo.menuSemPasta(ev.currentTarget, u, p, ponto); };
+        return h('button', { class: 'cartao-perfil' + (vs.length ? '' : ' sem-pasta'), style: { '--i': j }, disabled: !vs.length && !semLocal, 'aria-haspopup': semLocal ? 'menu' : null,
+          title: vs.length ? fontes.map(f => f.nome).join(' + ') : semLocal ? 'Dar um local a este perfil' : 'Nenhuma pasta com este perfil nos locais escolhidos',
+          onclick: semLocal ? (ev) => menu(ev) : () => entrar(u.id, p.id),
+          oncontextmenu: semLocal ? (ev) => menu(ev, { x: ev.clientX, y: ev.clientY }) : null },
+          semLocal ? h('span', { class: 'mais-local', 'aria-hidden': 'true' }, icone('mais')) : null,
           h('div', { class: 'miniatura capa-perfil', style: capa ? null : { '--matiz': String(matiz(p.nome)) } },
             capa ? h('img', { src: capa, alt: '', loading: 'lazy' }) : h('span', { class: 'iniciais' }, iniciais(p.nome))),
           h('div', { class: 'nome' }, h('strong', {}, p.nome),

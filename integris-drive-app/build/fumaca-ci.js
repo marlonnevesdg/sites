@@ -56,6 +56,12 @@ nao.forEach((p, i) => ok(res.recusados[i] === 403, 'recusado (' + res.recusados[
 const nomes = ['senhas.txt', '.segredo', 'antigo.jpg', '#Arquivados', 'PastaEscondidaWin', 'dentro.txt', 'ArquivoEscondidoWin', 'ArquivoSistemaWin', 'LinkWin', 'link-etc'];
 ok(!nomes.some(n => (res.snapshot || '').includes(n)), 'nenhum nome oculto/arquivado/link chega à interface');
 ok(!(res.nomesOcultosNaTela || []).length, 'nenhum nome oculto na tela');
+ok(res.semPasta && res.semPasta.ativo && res.semPasta.itens.some(t => /Escolher outra pasta/.test(t)) && res.semPasta.itens.some(t => /Marlon/.test(t)), 'perfil sem pasta abre o menu: ' + JSON.stringify(res.semPasta && res.semPasta.itens));
+ok(res.criar && res.criar.ok && res.criar.criada && fs.statSync(P('HD', 'Marlon', res.criarNome)).isDirectory(), 'cria a pasta do perfil no local escolhido: ' + res.criarNome);
+ok(res.criarDeNovo && res.criarDeNovo.ok && !res.criarDeNovo.criada, 'pasta que já existe é só usada, nada é apagado');
+ok((res.perfisDepois || []).length === 2, 'o perfil passa a ser lido nesse local: ' + JSON.stringify(res.perfisDepois));
+ok(res.criarErrado && res.criarErrado.erro, 'local que não existe é recusado');
+ok(fs.readFileSync(foto).length > 1000 && fs.existsSync(pontoOculto) && fs.existsSync(arquivado), 'nada foi apagado');
 ok(!(res.erros || []).length, 'sem erros na interface' + ((res.erros || []).length ? ': ' + res.erros.join(' | ') : ''));
 console.log(falhas ? falhas + ' falha(s)' : 'Fumaça OK');
 process.exit(falhas ? 1 : 0);

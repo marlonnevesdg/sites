@@ -1,7 +1,7 @@
 {
   "name": "integris-drive",
   "productName": "Integris Drive",
-  "version": "0.3.1",
+  "version": "0.3.2",
   "description": "Integris Drive: coloca no Integris só as pastas escolhidas do Mac, do PC com Windows e dos HDs externos",
   "main": "main.js",
   "private": true,
