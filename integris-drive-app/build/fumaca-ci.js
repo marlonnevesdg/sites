@@ -11,7 +11,8 @@ const WIN = process.platform === 'win32';
 // "electron" = o electron do node_modules (o pacote sabe o caminho certo em cada sistema)
 const [exeArg, appDir] = process.argv.slice(2);
 const exe = exeArg === 'electron' ? require('electron') : exeArg;
-const base = fs.realpathSync.native(fs.mkdtempSync(path.join(os.tmpdir(), 'idr-')));
+// no Windows o temporário fica dentro de AppData (pasta do sistema, que o app recusa); no CI usa o temporário do runner
+const base = fs.realpathSync.native(fs.mkdtempSync(path.join(process.env.RUNNER_TEMP || os.tmpdir(), 'idr-')));
 const P = (...p) => path.join(base, ...p);
 const escrever = (p, c) => { fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, c || 'x'); };
 
@@ -57,7 +58,7 @@ const nomes = ['senhas.txt', '.segredo', 'antigo.jpg', '#Arquivados', 'PastaEsco
 ok(!nomes.some(n => (res.snapshot || '').includes(n)), 'nenhum nome oculto/arquivado/link chega à interface');
 ok(!(res.nomesOcultosNaTela || []).length, 'nenhum nome oculto na tela');
 ok(res.semPasta && res.semPasta.ativo && res.semPasta.itens.some(t => /Escolher outra pasta/.test(t)) && res.semPasta.itens.some(t => /Marlon/.test(t)), 'perfil sem pasta abre o menu: ' + JSON.stringify(res.semPasta && res.semPasta.itens));
-ok(res.criar && res.criar.ok && res.criar.criada && fs.statSync(P('HD', 'Marlon', res.criarNome)).isDirectory(), 'cria a pasta do perfil no local escolhido: ' + res.criarNome);
+ok(res.criar && res.criar.ok && res.criar.criada && fs.statSync(P('HD', 'Marlon', res.criarNome)).isDirectory(), 'cria a pasta do perfil no local escolhido: ' + res.criarNome + (res.criar && res.criar.erro ? ' (' + res.criar.erro + ')' : ''));
 ok(res.criarDeNovo && res.criarDeNovo.ok && !res.criarDeNovo.criada, 'pasta que já existe é só usada, nada é apagado');
 ok((res.perfisDepois || []).length === 2, 'o perfil passa a ser lido nesse local: ' + JSON.stringify(res.perfisDepois));
 ok(res.criarErrado && res.criarErrado.erro, 'local que não existe é recusado');
