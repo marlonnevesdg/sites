@@ -166,6 +166,9 @@ servidor.listen(0, '127.0.0.1', () => {
     ok(temErro(ap.gravouDeNovo, 'Já existe'), 'não grava por cima sem pedir');
     ok(ap.substituiu && ap.substituiu.ok && ap.substituiu.ok.anterior === '« Lixeira/Documentos/nota.txt' && ap.leuNova.ok === 'nova', 'gravar por cima guarda a versão anterior na « Lixeira: ' + JSON.stringify(ap.substituiu));
     ok(ap.bytes && ap.bytes.ok === 4 && ap.url === 'nova', 'lê em bytes e pelo endereço da ponte');
+    ok(ap.urlNome && ap.urlNome.endsWith('/foto2.png'), 'o endereço da ponte termina com o nome do arquivo: ' + ap.urlNome);
+    ok(ap.faixa === '206 bytes 1-2/4 ov' && ap.faixaFim === '206 bytes 1-3/4 ova' && ap.faixaAberta === '206 bytes 2-3/4 va', 'pedaço do arquivo pelo endereço da ponte: 206 com Content-Range: ' + [ap.faixa, ap.faixaFim, ap.faixaAberta].join(' | '));
+    ok(ap.faixaFora && ap.faixaFora.startsWith('416 bytes */4'), 'pedaço fora do arquivo: 416: ' + ap.faixaFora);
     ok(JSON.stringify(ap.binario && ap.binario.ok) === '[1,2,3,250]', 'grava e lê bytes');
     ok(temErro(ap.oculto) && temErro(ap.arquivado) && temErro(ap.fora) && temErro(ap.absoluto), 'oculto, #Arquivados, .. e caminho absoluto são recusados: ' + [ap.oculto, ap.arquivado, ap.fora, ap.absoluto].map(x => x && x.erro).join(' | '));
     ok(ap.urlOculto === 403, 'nem pelo endereço da ponte o oculto sai: ' + ap.urlOculto);

@@ -1,0 +1,98 @@
+/* Integris no Explorer (só no Launcher): o controle Unificado | Por origem com os selos dos locais (o mesmo desenho
+   do Integris Drive, nas cores do Explorer), o selo do local nos cartões e os perfis no Início. */
+
+.ig-vista{
+  --ig-sup:var(--card); --ig-sup2:var(--card-2); --ig-linha:var(--line);
+  --ig-forte:color-mix(in srgb, var(--ink) 26%, var(--card));
+  --ig-tx:var(--ink); --ig-tx2:var(--muted); --ig-tx3:color-mix(in srgb, var(--muted) 78%, var(--card));
+  --ig-ac:var(--accent); --ig-acs:color-mix(in srgb, var(--accent) 16%, var(--card));
+  margin:0 0 20px;
+}
+
+/* ---------- Unificado | Por origem ---------- */
+.ig-vista .vista-toggle{position:relative;display:inline-grid;grid-auto-flow:column;grid-auto-columns:1fr;padding:3px;border-radius:12px;background:var(--ig-sup2);border:1px solid var(--ig-linha);isolation:isolate}
+.ig-vista .vista-toggle button{position:relative;z-index:1;display:inline-flex;align-items:center;justify-content:center;gap:8px;height:34px;padding:0 16px 0 12px;border-radius:9px;corner-shape:round;
+  font-weight:600;color:var(--ig-tx3);background:none;box-shadow:none;transition:color .3s;white-space:nowrap}
+.ig-vista .vista-toggle button:hover{background:none}
+.ig-vista .vista-toggle button:active{transform:none}
+.ig-vista .vista-toggle button[aria-checked="true"]{color:var(--ig-tx)}
+.ig-vista .vista-toggle button:hover .vt-ic{transform:translateY(-1px) rotate(-3deg)}
+.ig-vista .vt-destaque{position:absolute;z-index:0;top:3px;bottom:3px;left:3px;width:calc(50% - 3px);border-radius:9px;background:var(--ig-sup);border:1px solid var(--ig-linha);box-sizing:border-box;
+  transition:transform .45s cubic-bezier(.34,1.56,.64,1)}
+.ig-vista .vista-toggle[data-modo="origem"] .vt-destaque{transform:translateX(100%)}
+
+.ig-vista .vt-ic{width:30px;height:20px;overflow:visible;transition:transform .25s}
+.ig-vista .vt-ic rect,.ig-vista .vt-ic circle{transform-box:fill-box;transform-origin:center;transition:transform .5s cubic-bezier(.34,1.56,.64,1),opacity .35s,fill .3s}
+.ig-vista .vt-ic rect{fill:var(--ig-forte)}
+.ig-vista .vt-ic .c2{fill:color-mix(in srgb, var(--ig-forte) 70%, var(--ig-tx3))}
+.ig-vista .vt-ic .c3{fill:var(--ig-tx3)}
+.ig-vista .vista-toggle button[aria-checked="true"] .vt-ic .c1{fill:color-mix(in srgb, var(--ig-ac) 35%, var(--ig-sup))}
+.ig-vista .vista-toggle button[aria-checked="true"] .vt-ic .c2{fill:color-mix(in srgb, var(--ig-ac) 65%, var(--ig-sup))}
+.ig-vista .vista-toggle button[aria-checked="true"] .vt-ic .c3{fill:var(--ig-ac)}
+
+/* unificado: separados quando inativo, empilhados quando ativo */
+.ig-vista .vt-ic.unificado .c1{transform:translate(-1px,0)}
+.ig-vista .vt-ic.unificado .c3{transform:translate(1px,0)}
+.ig-vista .vista-toggle button[aria-checked="true"] .vt-ic.unificado .c1{transform:translate(8px,-3px) rotate(-6deg)}
+.ig-vista .vista-toggle button[aria-checked="true"] .vt-ic.unificado .c2{transform:translate(0,0)}
+.ig-vista .vista-toggle button[aria-checked="true"] .vt-ic.unificado .c3{transform:translate(-8px,3px) rotate(6deg)}
+
+/* por origem: juntos quando inativo, separados com um pino em cada quando ativo */
+.ig-vista .vt-ic.origem .c1{transform:translate(6px,0)}
+.ig-vista .vt-ic.origem .c3{transform:translate(-6px,0)}
+.ig-vista .vt-ic.origem circle{fill:var(--ig-ac);opacity:0;transform:translateY(-6px) scale(.4)}
+.ig-vista .vista-toggle button[aria-checked="true"] .vt-ic.origem .c1,.ig-vista .vista-toggle button[aria-checked="true"] .vt-ic.origem .c3{transform:translate(0,0)}
+.ig-vista .vista-toggle button[aria-checked="true"] .vt-ic.origem circle{opacity:1;transform:translateY(0) scale(1)}
+.ig-vista .vista-toggle button[aria-checked="true"] .vt-ic.origem .p2{transition-delay:.08s}
+.ig-vista .vista-toggle button[aria-checked="true"] .vt-ic.origem .p3{transition-delay:.16s}
+
+/* ---------- selos dos locais ao lado do controle ---------- */
+.ig-vista .chips-locais{display:flex;align-items:center;min-height:34px}
+.ig-vista .chips-locais .loc{position:relative;display:inline-flex;align-items:center;gap:0;height:30px;padding:0 9px;margin-left:6px;border-radius:15px;corner-shape:round;
+  background:var(--ig-sup);box-shadow:none;border:1px solid var(--ig-linha);color:var(--ig-tx2);font-size:12px;font-weight:650;
+  transition:margin .55s cubic-bezier(.34,1.56,.64,1),transform .55s cubic-bezier(.34,1.56,.64,1),opacity .3s,border-color .2s,background .2s,color .2s}
+.ig-vista .chips-locais .loc:first-child{margin-left:0}
+.ig-vista .chips-locais .loc .ic{width:15px;height:15px;flex:none}
+.ig-vista .chips-locais .loc .rot{display:inline-block;max-width:52px;margin-left:5px;overflow:hidden;white-space:nowrap;text-overflow:clip;transition:max-width .45s ease,margin .45s ease,opacity .3s}
+.ig-vista .chips-locais .loc:hover{border-color:var(--ig-ac);color:var(--ig-tx);background:var(--ig-sup);transform:translateY(-2px)}
+.ig-vista .chips-locais .loc.off{opacity:.55}
+.ig-vista .chips-legenda{margin-left:10px;font-size:12px;color:var(--ig-tx3);white-space:nowrap;max-width:0;opacity:0;overflow:hidden;transition:max-width .4s ease,opacity .3s}
+
+/* unificado: pilha de ícones sobrepostos */
+.ig-vista[data-modo="junto"] .chips-locais .loc{margin-left:-6px;padding:0 7px;border-color:var(--ig-linha);box-shadow:0 0 0 2.5px var(--ig-sup2)}
+.ig-vista[data-modo="junto"] .chips-locais .loc:first-child{margin-left:0}
+.ig-vista[data-modo="junto"] .chips-locais .loc .rot{max-width:0;margin-left:0;opacity:0}
+.ig-vista[data-modo="junto"] .chips-legenda{max-width:90px;opacity:1}
+.ig-vista[data-modo="junto"] .chips-locais .loc:hover{transform:translateY(-3px)}
+
+/* por origem dentro de um local: destaca ele, apaga os outros */
+.ig-vista.com-sel .chips-locais .loc:not(.sel){opacity:.35;transform:scale(.94)}
+.ig-vista.com-sel .chips-locais .loc.sel{border-color:var(--ig-ac);background:var(--ig-acs);color:var(--ig-ac);transform:translateY(-1px) scale(1.04)}
+
+/* controle e selos na mesma caixa */
+.ig-vista.vista-caixa{display:inline-flex;align-items:center;flex-wrap:wrap;gap:10px;padding:3px 12px 3px 3px;border-radius:12px;background:var(--ig-sup2);border:1px solid var(--ig-linha);max-width:100%}
+.ig-vista.vista-caixa .vista-toggle{background:none;border:0;padding:0}
+.ig-vista.vista-caixa .vt-destaque{top:0;bottom:0;left:0;width:50%}
+.ig-vista .vista-divisor{width:1px;height:22px;background:var(--ig-forte);flex:none}
+@media (max-width:760px){
+  .ig-vista .vista-divisor{display:none}
+  .ig-vista.vista-caixa{padding-right:3px}
+  .ig-vista .chips-locais{padding:0 0 4px 9px}
+}
+@media (prefers-reduced-motion:reduce){
+  .ig-vista *{transition:none !important}
+}
+
+/* ---------- selo do local nos cartões (Unificado) ---------- */
+.card .ig-origem{position:absolute;left:8px;bottom:8px;z-index:2;display:inline-flex;align-items:center;gap:3px;height:20px;padding:0 5px;border-radius:7px;corner-shape:round;
+  background:color-mix(in srgb, var(--card) 80%, transparent);backdrop-filter:blur(8px);color:var(--ink);box-shadow:0 1px 3px rgba(0,0,0,.2);opacity:.88;transition:opacity .15s;pointer-events:auto}
+.card:hover .ig-origem{opacity:1}
+.card .ig-origem .ic{width:13px;height:13px}
+.card .ig-origem b{font-size:10.5px;font-weight:650}
+
+/* ---------- perfis no Início ---------- */
+.ig-tile .ig-locs{display:inline-flex;justify-content:center;gap:4px;margin-top:3px;color:var(--muted)}
+.ig-tile .ig-loc{display:inline-flex}
+.ig-tile .ig-locs .ic{width:15px;height:15px}
+.ig-sem-pasta{opacity:.55;cursor:default}
+.ig-sem-pasta .flabel{align-items:center;text-align:center}

@@ -275,9 +275,23 @@ function criarPonte(opts) {
   async function servirArquivo(req, u) {
     try {
       const r = await resolver(u.searchParams.get('perfil'), u.searchParams.get('c') || '', null, u.searchParams.get('l'));
-      if (!r.existe || !fs.statSync(r.abs).isFile()) return new Response('Não encontrado', { status: 404 });
-      const h = {}; const range = req.headers.get('range'); if (range) h.Range = range;
-      return net.fetch(pathToFileURL(r.abs).toString(), { headers: h });
+      const st = r.existe && fs.statSync(r.abs);
+      if (!st || !st.isFile()) return new Response('Não encontrado', { status: 404 });
+      const arquivo = pathToFileURL(r.abs).toString();
+      // um pedaço só ("bytes=ini-fim", "bytes=ini-" ou "bytes=-n"): 206 com Content-Range; fora do arquivo: 416.
+      // Sem Range (ou com um pedido que não seja assim), o arquivo inteiro.
+      const m = /^bytes=(\d*)-(\d*)$/.exec(String(req.headers.get('range') || '').trim());
+      if (!m || (m[1] === '' && m[2] === '')) return net.fetch(arquivo);
+      const total = st.size;
+      const ini = m[1] === '' ? Math.max(0, total - Number(m[2])) : Number(m[1]);
+      const fim = m[1] === '' || m[2] === '' ? total - 1 : Math.min(Number(m[2]), total - 1);
+      if (ini >= total || fim < ini) return new Response('', { status: 416, headers: { 'Content-Range': 'bytes */' + total } });
+      const resp = await net.fetch(arquivo, { headers: { Range: 'bytes=' + ini + '-' + fim } });
+      const h = new Headers(resp.headers);
+      h.set('Content-Range', 'bytes ' + ini + '-' + fim + '/' + total);
+      h.set('Content-Length', String(fim - ini + 1));
+      h.set('Accept-Ranges', 'bytes');
+      return new Response(resp.body, { status: 206, headers: h });
     } catch (e) {
       return new Response(e.integris ? e.message : 'Erro', { status: e.integris ? 403 : 500 });
     }

@@ -94,7 +94,7 @@ function criarServidorApps(opts) {
     const u = new URL(req.url);
     if (u.hostname !== 'apps') return new Response('Não encontrado', { status: 404 });
     if (u.pathname === '/_integris/vazio.html') return new Response('<!doctype html><meta charset="utf-8"><title>Integris</title>', { headers: { 'Content-Type': 'text/html; charset=utf-8' } });
-    if (u.pathname === '/_integris/arquivo') return opts.ponte.servirArquivo(req, u);
+    if (u.pathname === '/_integris/arquivo' || u.pathname.startsWith('/_integris/arquivo/')) return opts.ponte.servirArquivo(req, u);
     if (u.pathname.startsWith('/_integris/')) return new Response('Não encontrado', { status: 404 });
     if (req.method === 'GET' || req.method === 'HEAD') {
       const l = acharLocal(opts.siteDir, u.pathname);

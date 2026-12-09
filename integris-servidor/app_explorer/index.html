@@ -1,0 +1,302 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1" />
+<title>Explorer</title>
+<link id="favicon" rel="icon" href="/inicio/icones/apps/explorer-20261127234155.webp" />
+<link rel="stylesheet" href="css/aparencia.css?v=w34" />
+<link rel="stylesheet" href="css/base.css?v=w34" />
+<link rel="stylesheet" href="css/ui.css?v=w34" />
+<link rel="stylesheet" href="css/layout.css?v=w37" />
+<link rel="stylesheet" href="css/masonry.css?v=w34" />
+<link rel="stylesheet" href="css/pastas.css?v=w34" />
+<link rel="stylesheet" href="css/projetos.css?v=w34" />
+<link rel="stylesheet" href="css/inicio.css?v=w37" />
+<link rel="stylesheet" href="css/viewer.css?v=w34" />
+<link rel="stylesheet" href="css/crop.css?v=w34" />
+<link rel="stylesheet" href="css/integris.css?v=ig1" />
+</head>
+<body>
+
+<!-- Tela de abertura (no Life DEV não há pasta do Explorer para escolher: tudo fica no navegador) -->
+<section id="start" class="start">
+  <div class="start-box">
+    <span class="start-logo"><i data-ico="pastaAberta"></i></span>
+    <h1>Explorer</h1>
+    <p class="muted" id="startMsg">Abrindo…</p>
+    <p class="muted small" id="startNote">Funciona no Chrome ou no Edge. Miniaturas, tags e configurações ficam guardadas neste navegador. Os seus arquivos nunca são alterados.</p>
+  </div>
+</section>
+
+<div id="app" class="app" hidden>
+  <!-- Barra do topo: inteira e fixa; a lateral de pastas abre embaixo dela -->
+  <header class="toolbar">
+    <div class="tb-row">
+      <button id="btnSide" class="icon" title="Pastas"><i data-ico="menu"></i></button>
+      <button id="btnHome" class="icon" title="Início: todas as pastas e links"><i data-ico="casa"></i></button>
+      <nav id="crumbs" class="crumbs"></nav>
+      <div class="tb-grow"></div>
+      <button id="btnAbrirPasta" class="icon" title="Abrir uma pasta (fica guardada neste computador)"><i data-ico="pastaAberta"></i></button>
+      <button id="btnPastaTemp" class="icon" title="Pasta temporária (some ao fechar o navegador)"><i data-ico="relogio"></i></button>
+      <label class="busca"><i data-ico="busca"></i><input id="search" type="search" placeholder="Buscar por nome ou tag" autocomplete="off" title="Atalho: tecla /" /></label>
+      <button id="btnAp" class="icon" title="Aparência"><i data-ico="aparencia"></i></button>
+    </div>
+    <div class="tb-row">
+      <div class="filtros">
+        <div class="seg" id="typeChips">
+          <button data-type="main" class="chip" title="Imagens, vídeos, PDFs, documentos, planilhas, apresentações e arquivos gráficos (PSD, AI…)">Principais</button>
+          <button data-type="image" class="chip">Imagens</button>
+          <button data-type="video" class="chip">Vídeos</button>
+          <button data-type="doc" class="chip" title="PDF, Word, Excel, PowerPoint, PSD, AI…">Documentos</button>
+          <button data-type="other" class="chip" title="O que fica de fora dos Principais: DNG, presets, XML…">Outros</button>
+          <button data-type="all" class="chip">Todos</button>
+        </div>
+        <span class="f-sep"></span>
+        <button id="btnSub" class="f-btn" title="Mostrar também o que está dentro das subpastas"><i data-ico="subpastas"></i><span>Subpastas</span></button>
+        <button id="btnTags" class="f-btn" title="Filtrar por tags"><i data-ico="tag"></i><span>Tags</span><b class="n"></b></button>
+        <button id="btnSort" class="f-btn" title="Ordenar"><i data-ico="ordenar"></i><span id="sortLbl">Nome A→Z</span><i data-ico="baixo"></i></button>
+      </div>
+      <div class="tb-grow"></div>
+      <span id="stats" class="muted small"></span>
+      <span id="thumbStatus" class="tb-status" hidden><i class="mini-bar"></i><span></span></span>
+      <div class="filtros">
+        <span class="zoom" title="Tamanho das imagens (Ctrl + roda do mouse, ou + e −)">
+          <button id="zoomOut" type="button" class="f-btn"><i data-ico="menos"></i></button><input id="zoom" type="range" min="100" max="600" step="10" value="260" /><button id="zoomIn" type="button" class="f-btn"><i data-ico="mais"></i></button>
+        </span>
+        <span class="f-sep"></span>
+        <button id="btnCompressFolder" class="f-btn" title="Exportar versões compactadas de todas as imagens desta pasta (com os filtros atuais)"><i data-ico="compactar"></i><span>Compactar pasta</span></button>
+        <button id="btnRefresh" class="f-btn" title="Ler esta pasta de novo"><i data-ico="atualizar"></i></button>
+        <button id="btnLinkPasta" class="f-btn" title="Copiar o caminho desta pasta no PC (para colar no Explorer do Windows)"><i data-ico="link"></i></button>
+      </div>
+    </div>
+  </header>
+  <div class="corpo">
+  <aside id="sidebar" class="sidebar">
+    <div class="side-head">
+      <span class="side-title">Pastas</span>
+      <span class="side-acts">
+        <button id="btnSwitch" class="icon" title="Abrir outra pasta"><i data-ico="pastaAberta"></i></button>
+        <button id="btnSideClose" class="icon only-mobile" title="Fechar"><i data-ico="fechar"></i></button>
+      </span>
+    </div>
+    <nav id="tree" class="tree"></nav>
+  </aside>
+
+  <div class="main">
+    <div class="area">
+    <div id="selBar" class="selbar" hidden>
+      <span id="selCount"></span>
+      <button id="btnCompress" class="primary"><i data-ico="compactar"></i> Compactar</button>
+      <button id="btnExport"><i data-ico="exportar"></i> Exportar originais</button>
+      <button id="btnSelTags"><i data-ico="tag"></i> Tags</button>
+      <button id="btnSelAll"><i data-ico="selecionar"></i> Selecionar tudo</button>
+      <button id="btnSelClear"><i data-ico="fechar"></i> Limpar seleção</button>
+    </div>
+
+    <main id="scroller" class="scroller">
+      <section id="home" class="home" hidden></section>
+      <div id="galeria">
+      <section id="projHead" class="proj-head" hidden></section>
+      <section id="foldersWrap" class="fwrap">
+        <button id="fPrev" class="f-arrow prev" title="Pastas anteriores" hidden><i data-ico="esq"></i></button>
+        <div id="folders" class="folders"></div>
+        <button id="fNext" class="f-arrow next" title="Mais pastas" hidden><i data-ico="dir"></i></button>
+      </section>
+      <h3 id="secMedia" class="sec-titulo" hidden>Imagens e vídeos</h3>
+      <div id="masonry" class="masonry"></div>
+      <div id="sentinel" class="sentinel"></div>
+      <div id="empty" class="empty" hidden>Nada por aqui com esses filtros.</div>
+      <section id="outros" class="outros" hidden></section>
+      </div>
+    </main>
+    </div>
+  </div>
+  </div>
+</div>
+
+<!-- Visualizador de imagens, PSD, PDF e AI -->
+<div id="viewer" class="ov viewer" hidden tabindex="-1">
+  <div id="vLoad" class="v-load" hidden><i></i></div>
+  <div id="vStage" class="v-stage">
+    <img id="vImg" alt="" draggable="false" />
+    <iframe id="vPdf" title="PDF" hidden></iframe>
+    <div id="vOther" class="v-other" hidden></div>
+  </div>
+  <div class="v-top">
+    <div class="v-title">
+      <span id="vTipo" class="v-tipo"></span>
+      <span id="vName"></span>
+      <span id="vCount" class="v-count"></span>
+      <button id="vCropTag" class="v-croptag" title="Esta imagem tem um corte (o arquivo não mudou). Clique para ajustar." hidden><i data-ico="cortar"></i> cortada</button>
+    </div>
+    <div class="v-acts">
+      <div class="grp" id="gCmp">
+        <button class="g-main" id="vCmpOpts" title="Compactada · opções (altura, qualidade, formato)"><i data-ico="compactar"></i><span class="g-lbl" id="vCmpLbl"></span></button>
+        <button id="vCopy" title="Copiar compactada (C)"><i data-ico="copiar"></i></button>
+        <button id="vSaveCmp" title="Salvar compactada (S)"><i data-ico="salvar"></i></button>
+      </div>
+      <div class="grp" id="gOrig">
+        <span class="g-main" title="Original"><i data-ico="original"></i><span class="g-lbl">Original</span></span>
+        <button id="vCopyOrig" title="Copiar original (Shift+C)"><i data-ico="copiar"></i></button>
+        <button id="vDownload" title="Baixar original (B; Enter = com prefixo)"><i data-ico="baixar"></i></button>
+      </div>
+      <div class="grp">
+        <button id="vCrop" title="Cortar (X)"><i data-ico="cortar"></i></button>
+        <button id="vTags" title="Tags (T)"><i data-ico="tag"></i></button>
+        <button id="vNative" title="Abrir no PC (PhotoCraft, VectorCraft, PdfCraft…)"><i data-ico="abrirPc"></i></button>
+        <button id="vPdfFull" title="Ver o documento completo" hidden><i data-ico="arquivo"></i></button>
+      </div>
+      <div class="grp">
+        <button id="vGoFolder" title="Ir para a pasta"><i data-ico="pasta"></i></button>
+        <button id="vCover" title="Usar como capa da pasta"><i data-ico="capa"></i></button>
+        <button id="vInfoBtn" title="Informações (I)"><i data-ico="info"></i></button>
+      </div>
+      <button id="vRevert" class="v-solo" title="Devolver o original guardado em edit/" hidden><i data-ico="desfazer"></i></button>
+      <button id="vClose" class="v-solo v-close" title="Fechar (Esc)"><i data-ico="fechar"></i></button>
+    </div>
+  </div>
+  <button id="vPrev" class="v-nav prev" title="Anterior (←)"><i data-ico="esq"></i></button>
+  <button id="vNext" class="v-nav next" title="Próxima (→)"><i data-ico="dir"></i></button>
+  <aside id="vInfo" class="v-info" hidden></aside>
+
+  <!-- Corte (não destrutivo) -->
+  <div id="cropUI" class="crop-ui" hidden>
+    <div class="crop-area">
+      <div id="cropWrap" class="crop-wrap">
+        <img id="cropImg" alt="" draggable="false" />
+        <div id="cropBox" class="crop-box">
+          <i class="g gv1"></i><i class="g gv2"></i><i class="g gh1"></i><i class="g gh2"></i>
+          <span class="h" data-h="nw"></span><span class="h" data-h="n"></span><span class="h" data-h="ne"></span>
+          <span class="h" data-h="e"></span><span class="h" data-h="se"></span><span class="h" data-h="s"></span>
+          <span class="h" data-h="sw"></span><span class="h" data-h="w"></span>
+        </div>
+      </div>
+    </div>
+    <div class="crop-bar">
+      <div id="cropPresets" class="crop-presets"></div>
+      <div class="crop-acts">
+        <span id="cropSize" class="crop-size"></span>
+        <div class="tb-grow"></div>
+        <button id="cropSwap" title="Inverter a proporção (retrato ↔ paisagem)"><i data-ico="girar"></i> Inverter</button>
+        <button id="cropReset" title="Tirar o corte e voltar para a imagem inteira"><i data-ico="desfazer"></i> Restaurar original</button>
+        <button id="cropCancel">Cancelar</button>
+        <button id="cropOk" class="primary"><i data-ico="ok"></i> Aplicar corte</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Player de vídeo (recursos do VideoPlay v8) -->
+<div id="player" class="ov player-ov" hidden tabindex="-1">
+  <div class="player" id="playerBox">
+    <video id="pVideo" playsinline muted></video>
+    <div id="pProgress" class="p-progress" title="Clique para pular"><i id="pBar"></i><span id="pCortes" class="p-cortes"></span></div>
+    <div class="p-aviso" id="pAviso" hidden></div>
+    <div class="p-top">
+      <div class="p-name" id="pName"></div>
+      <div class="p-right">
+        <span id="pTime" class="p-time">0:00 / 0:00</span>
+        <button class="p-btn p-ic" id="pCopiarArq" title="Copiar o caminho do arquivo no PC"><i data-ico="copiar"></i></button>
+        <button class="p-btn p-ic" id="pCopiarPasta" title="Copiar o caminho da pasta no PC"><i data-ico="pasta"></i></button>
+        <button class="p-btn p-ic" id="pInfoBtn" title="Informações (Shift+I)"><i data-ico="info"></i></button>
+        <button class="p-btn" id="pMute" title="Som (M)">🔇</button>
+        <input id="pVol" class="p-vol" type="range" min="0" max="1" step="0.05" value="0" title="Volume" />
+        <button class="p-btn" id="pFull" title="Tela cheia (F)">⛶</button>
+        <button class="p-btn" id="pClose" title="Fechar (Esc)">Fechar</button>
+      </div>
+    </div>
+    <div class="p-controls">
+      <button class="p-btn" id="pPrev" title="Vídeo anterior (↑)">⬆︎ Anterior</button>
+      <button class="p-btn" id="pBack" title="-10s (←)">⟲ -10s</button>
+      <button class="p-btn p-ic" id="pPlay" title="Play/Pause (Espaço)"><i data-ico="play"></i></button>
+      <button class="p-btn p-ic" id="pLoop" title="Repetir este vídeo (L)"><i data-ico="repetir1"></i></button>
+      <button class="p-btn" id="pFwd" title="+10s (→)">+10s ⟳</button>
+      <button class="p-btn" id="pNext" title="Próximo vídeo (↓)">⬇︎ Próximo</button>
+      <button class="p-btn p-ic" id="pBaixar" title="Baixar (B, Enter, Shift+B, Shift+Enter)"><i data-ico="baixar"></i></button>
+      <button class="p-btn" id="pTagsBtn" title="Tags (T)"><i data-ico="tag"></i> Tags</button>
+      <button class="p-btn" id="pAtalhos" title="Atalhos do teclado (?)"><i data-ico="teclado"></i> Atalhos</button>
+    </div>
+    <aside id="pInfo" class="v-info p-info" hidden></aside>
+    <div class="p-atalhos" id="pAtalhosBox" hidden>
+      <b>Atalhos do player</b>
+      <dl>
+        <dt>Espaço</dt><dd>Tocar / pausar</dd>
+        <dt>← →</dt><dd>Voltar / avançar 10 s</dd>
+        <dt>↑ ↓</dt><dd>Vídeo anterior / próximo</dd>
+        <dt>N</dt><dd>Sem distrações (nada na frente do vídeo; N de novo volta)</dd>
+        <dt>L</dt><dd>Repetir este vídeo (liga / desliga)</dd>
+        <dt>I</dt><dd>Começo de um trecho para pular</dd>
+        <dt>O</dt><dd>Fim do trecho (marcação é pulada)</dd>
+        <dt>Ctrl+Z</dt><dd>Desfazer a última marcação</dd>
+        <dt>Delete</dt><dd>Apagar todas as marcações do vídeo</dd>
+        <dt>M</dt><dd>Som liga / desliga</dd>
+        <dt>F</dt><dd>Tela cheia</dd>
+        <dt>B</dt><dd>Baixar o vídeo</dd>
+        <dt>Enter</dt><dd>Baixar com um prefixo no nome</dd>
+        <dt>Shift+B</dt><dd>Baixar sem as partes marcadas</dd>
+        <dt>Shift+Enter</dt><dd>Baixar sem as partes marcadas, com prefixo</dd>
+        <dt>T</dt><dd>Tags do vídeo</dd>
+        <dt>Shift+I</dt><dd>Informações (caminho, tamanho, datas…)</dd>
+        <dt>?</dt><dd>Mostrar / esconder estes atalhos</dd>
+        <dt>Esc</dt><dd>Sair da tela cheia / fechar</dd>
+      </dl>
+    </div>
+    <div class="p-rename" id="pRename" hidden>
+      <div class="p-rename-box">
+        <input id="pRenameInput" type="text" placeholder="Digite o prefixo e Enter para baixar" />
+        <button id="pRenameClose" class="p-x" title="Fechar">×</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- Painel (compactar / exportar) -->
+<div id="panel" class="ov panel-ov" hidden>
+  <div class="panel">
+    <div class="panel-head">
+      <h2 id="panelTitle"></h2>
+      <button id="panelClose" class="icon" title="Fechar"><i data-ico="fechar"></i></button>
+    </div>
+    <div id="panelBody" class="panel-body"></div>
+  </div>
+</div>
+
+<div id="toasts" class="toasts"></div>
+
+<script src="js/util.js?v=w34"></script>
+<script src="js/icones.js?v=w34"></script>
+<script src="js/ui.js?v=w34"></script>
+<script src="js/dialogo.js?v=w34"></script>
+<script src="js/db.js?v=w34"></script>
+<script src="js/sistema.js?v=w34"></script>
+<script src="js/aparencia.js?v=w34"></script>
+<script src="js/scan.js?v=w34"></script>
+<script src="js/preview.js?v=w34"></script>
+<script src="js/trabalhador.js?v=w34"></script>
+<script src="js/thumbs.js?v=w34"></script>
+<script src="js/edit.js?v=w34"></script>
+<script src="js/tags.js?v=w34"></script>
+<script src="js/exif.js?v=w34"></script>
+<script src="js/nativo.js?v=w34"></script>
+<script src="js/sidebar.js?v=w34"></script>
+<script src="js/historico.js?v=w34"></script>
+<script src="js/grid.js?v=w34"></script>
+<script src="js/pastas.js?v=w34"></script>
+<script src="js/projetos.js?v=w34"></script>
+<script src="js/raizes.js?v=w34"></script>
+<script src="js/soltar.js?v=w34"></script>
+<script src="js/vistas.js?v=w34"></script>
+<script src="js/crop.js?v=w34"></script>
+<script src="js/viewer.js?v=w34"></script>
+<script src="js/player.js?v=w34"></script>
+<script src="js/cortes-video.js?v=w34"></script>
+<script src="js/video-exportar.js?v=w34"></script>
+<script src="js/compactar.js?v=w34"></script>
+<script src="js/exportar.js?v=w34"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+<script src="js/lifedev.js?v=202612091600"></script>
+<script src="js/integris.js?v=ig1"></script>
+<script src="js/app.js?v=w34"></script>
+</body>
+</html>

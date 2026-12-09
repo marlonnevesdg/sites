@@ -26,6 +26,14 @@
   r.leuNova = await tenta(() => N.lerTexto(p, 'Documentos/nota.txt'));
   r.bytes = await tenta(async () => (await N.lerBytes(p, 'Documentos/nota.txt')).length);
   r.url = await fetch(N.url(p, 'Documentos/nota.txt')).then(x => x.text());
+  // o endereço termina com o nome do arquivo (o leitor de PDF e o "Salvar como" usam esse nome)
+  r.urlNome = new URL(N.url(p, 'Imagens/foto2.png', 'v2')).pathname;
+  // pedaço do arquivo: 206 com Content-Range; pedaço fora do arquivo: 416
+  const faixa = (rg) => fetch(N.url(p, 'Documentos/nota.txt'), { headers: { Range: rg } }).then(async x => x.status + ' ' + x.headers.get('content-range') + ' ' + await x.text(), e => 'falhou: ' + e.message);
+  r.faixa = await faixa('bytes=1-2');
+  r.faixaFim = await faixa('bytes=-3');
+  r.faixaAberta = await faixa('bytes=2-');
+  r.faixaFora = await faixa('bytes=50-60');
   r.binario = await tenta(async () => { await N.gravar(p, 'Documentos/bin.dat', new Uint8Array([1, 2, 3, 250])); return Array.from(await N.lerBytes(p, 'Documentos/bin.dat')); });
   r.oculto = await tenta(() => N.lerTexto(p, '.segredo/senhas.txt'));
   r.arquivado = await tenta(() => N.lerTexto(p, '#Arquivados/antigo.txt'));

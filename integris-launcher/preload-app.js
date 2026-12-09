@@ -10,8 +10,9 @@ async function chamar(acao, ...args) {
   if (r && r.erro) throw new Error(r.erro);
   return r ? r.valor : undefined;
 }
-const url = (perfil, caminho, local) => 'integris://apps/_integris/arquivo?perfil=' + encodeURIComponent(String(perfil || '')) +
-  '&c=' + encodeURIComponent(String(caminho || '')) + (local ? '&l=' + encodeURIComponent(String(local)) : '');
+// o endereço termina com o nome do arquivo (só para o leitor de PDF e o "Salvar como"; quem vale é o c=)
+const url = (perfil, caminho, local) => 'integris://apps/_integris/arquivo/' + encodeURIComponent(String(caminho || '').split('/').pop() || 'arquivo') +
+  '?perfil=' + encodeURIComponent(String(perfil || '')) + '&c=' + encodeURIComponent(String(caminho || '')) + (local ? '&l=' + encodeURIComponent(String(local)) : '');
 
 contextBridge.exposeInMainWorld('IntegrisNativo', {
   launcher: true,
