@@ -2,7 +2,7 @@
    Abre a janela, espera a interface, confere o servidor integris:// e grava o resultado em JSON. */
 const fs = require('fs');
 
-function rodar({ app, janela, config }) {
+function rodar({ app, janela, config, drive }) {
   const erros = [];
   janela.webContents.on('console-message', (e, nivel, msg) => { if (nivel >= 3) erros.push(msg); });
   janela.webContents.on('render-process-gone', (e, d) => erros.push('render: ' + d.reason));
@@ -41,6 +41,16 @@ function rodar({ app, janela, config }) {
         document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }));
         return { ativo: true, itens };
       })()`);
+      // » Triagem e « Lixeira: criadas sozinhas em cada pasta de perfil; apagar vai para a « Lixeira do perfil com o caminho
+      if (process.env.INTEGRIS_FUMACA_LIXO) {
+        const path = require('path');
+        const perfil = path.dirname(path.dirname(process.env.INTEGRIS_FUMACA_LIXO)); // .../Pessoal/Documentos/arquivo -> .../Pessoal
+        r.especiais = { triagem: fs.existsSync(path.join(perfil, '» Triagem')), lixeira: fs.existsSync(path.join(perfil, '« Lixeira')) };
+        r.lixeira = await janela.webContents.executeJavaScript('window.Nativo.moverParaLixeira(' + JSON.stringify(process.env.INTEGRIS_FUMACA_LIXO) + ')');
+        await janela.webContents.executeJavaScript('window.Nativo.snapshot()');
+        r.lixeiraDeNovo = r.lixeira && r.lixeira.destino ? await janela.webContents.executeJavaScript('window.Nativo.moverParaLixeira(' + JSON.stringify(r.lixeira.destino) + ')') : null;
+        r.lixeiraTriagem = await janela.webContents.executeJavaScript('window.Nativo.moverParaLixeira(' + JSON.stringify(path.join(perfil, '» Triagem')) + ')');
+      }
       const eu = (config.dados.usuarios || []).find(u => u.titular);
       const outro = eu && eu.perfis.find(p => !(config.dados.vinculos[0].perfis || []).includes(p.id));
       if (outro && !process.env.INTEGRIS_FUMACA_CONTA) { // no teste da conta a lista de perfis é conferida depois

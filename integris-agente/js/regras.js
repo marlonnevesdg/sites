@@ -167,10 +167,19 @@
     return v ? v.montagem : null;
   }
 
-  /* Caminho da Lixeira: no mesmo lugar do arquivo. */
-  function caminhoLixeira(caminho) {
-    const i = caminho.lastIndexOf('/');
-    return (i >= 0 ? caminho.slice(0, i + 1) : '') + 'Lixeira/' + caminho.slice(i + 1);
+  /* As duas pastas especiais de cada perfil (09/12/2026): a » Triagem fica em primeiro (por onde as coisas
+     entram) e a « Lixeira em último (por onde saem). O próprio app cria as duas. */
+  const TRIAGEM = '» Triagem';
+  const LIXEIRA = '« Lixeira';
+  function ehPastaEspecial(nome) { return nome === TRIAGEM || nome === LIXEIRA; }
+
+  /* Caminho na Lixeira: a « Lixeira do perfil, levando junto o caminho de onde o arquivo saiu.
+     raizPerfil = a pasta do perfil dentro do local ('' quando o local já é a pasta do perfil).
+     Ex.: caminhoLixeira('Pessoal/Documentos/contrato.pdf', 'Pessoal') -> 'Pessoal/« Lixeira/Documentos/contrato.pdf' */
+  function caminhoLixeira(caminho, raizPerfil) {
+    const raiz = String(raizPerfil || '').replace(/\/+$/, '');
+    const rel = raiz && caminho.startsWith(raiz + '/') ? caminho.slice(raiz.length + 1) : caminho;
+    return (raiz ? raiz + '/' : '') + LIXEIRA + '/' + rel;
   }
 
   /* Nome da versão anterior guardada ao gravar por cima. */
@@ -189,7 +198,7 @@
     return (i === 0 ? b : b.toFixed(b < 10 ? 1 : 0)).toString().replace('.', ',') + ' ' + u[i];
   }
 
-  const Regras = { ehPastaDoSistema, acharVolume, separarPorPerfil, extensao, tipoDoArquivo, ehOculto, ehArquivado, ehIgnorado, lerProjeto, lerPacoteDev, sugerirBibliotecaFontes, previaPara, resolverCaminho, avaliarPedido, caminhoLixeira, nomeVersaoAnterior, formatarBytes };
+  const Regras = { ehPastaDoSistema, acharVolume, separarPorPerfil, extensao, tipoDoArquivo, ehOculto, ehArquivado, ehIgnorado, lerProjeto, lerPacoteDev, sugerirBibliotecaFontes, previaPara, resolverCaminho, avaliarPedido, caminhoLixeira, nomeVersaoAnterior, formatarBytes, TRIAGEM, LIXEIRA, ehPastaEspecial };
   if (typeof module !== 'undefined' && module.exports) module.exports = Regras;
   else raiz.Regras = Regras;
 })(typeof window !== 'undefined' ? window : globalThis);

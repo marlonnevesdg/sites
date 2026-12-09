@@ -199,6 +199,8 @@
 
   /* Pastas da estrutura padrão primeiro, na ordem do Integris; o resto em ordem alfabética. */
   function ordemEstrutura(a, b) {
+    const peso = (n) => n === R.TRIAGEM ? -1 : n === R.LIXEIRA ? 1 : 0; // » Triagem sempre em primeiro, « Lixeira em último
+    if (peso(a.nome) || peso(b.nome)) return peso(a.nome) - peso(b.nome);
     const ia = D.ESTRUTURA.indexOf(a.nome), ib = D.ESTRUTURA.indexOf(b.nome);
     if (ia >= 0 || ib >= 0) return (ia < 0 ? 99 : ia) - (ib < 0 ? 99 : ib);
     return a.nome.localeCompare(b.nome, 'pt');
@@ -341,12 +343,19 @@
     }
     if (item.entrega === 'streaming') S.enviadoHoje += 40e6;
     if (item.entrega === 'lixeira') {
+      // vai para a « Lixeira do perfil, levando o caminho de onde saiu (as pastas do caminho são criadas lá dentro)
+      const raizPerfil = v.perfil === '*' ? item.caminho.split('/')[0] : '';
       const pai = noDoVinculo(v, item.caminho.split('/').slice(0, -1).join('/'));
-      let lix = pai.filhos.find(x => x.nome === 'Lixeira' && x.pasta);
-      if (!lix) { lix = D.P('Lixeira', [], { lixeira: true }); pai.filhos.push(lix); }
+      const destino = R.caminhoLixeira(item.caminho, raizPerfil);
+      let lix = noDoVinculo(v, raizPerfil);
+      for (const nome of destino.slice(raizPerfil ? raizPerfil.length + 1 : 0).split('/').slice(0, -1)) {
+        let f = lix.filhos.find(x => x.nome === nome && x.pasta);
+        if (!f) { f = D.P(nome, [], nome === R.LIXEIRA ? { lixeira: true } : {}); lix.filhos.push(f); }
+        lix = f;
+      }
       pai.filhos.splice(pai.filhos.indexOf(alvo), 1);
       lix.filhos.push(alvo);
-      item.destino = R.caminhoLixeira(item.caminho);
+      item.destino = destino;
     }
     if (item.entrega === 'nova-versao') {
       const pai = noDoVinculo(v, item.caminho.split('/').slice(0, -1).join('/'));

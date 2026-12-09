@@ -34,7 +34,7 @@
           ['casa', 'Nem no Mac, nem na rede de casa', 'Não existe opção para mostrar ocultos; nunca no histórico nem nas cópias'],
           ['pasta', 'Só as pastas escolhidas', 'Recusa .., caminho absoluto e link que sai da pasta'],
           ['upload', 'Só conexões de saída', 'Nenhuma porta aberta no roteador'],
-          ['lixeira', 'Nada se apaga e nada se move', 'Apagar vai para a Lixeira no mesmo lugar'],
+          ['lixeira', 'Nada se apaga e nada se move', 'Apagar vai para a « Lixeira do perfil, com o caminho de onde saiu'],
           ['download', 'Limite de ' + S.limiteDownload + ' arquivos por vez', 'Download grande gera alerta'],
           ['cadeado', 'Chave de acesso no Keychain', 'Login do agente com passkey']]
           .map(([ic, a, b]) => h('div', { class: 'linha' }, h('div', { class: 'ic-caixa ok' }, icone(ic)), h('div', { class: 'principal' }, h('strong', {}, a), h('span', { class: a.startsWith('Ocultos nunca') ? 'mono' : '' }, b)), h('span', { class: 'selo ok' }, 'Fixo'))))));

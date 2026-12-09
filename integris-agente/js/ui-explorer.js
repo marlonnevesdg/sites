@@ -73,7 +73,7 @@
           : h('button', { class: 'btn primario', onclick: () => escolherEditor(e) }, icone('editar'), 'Editar')) : null,
         h('button', { class: 'btn', disabled: !f.conectado, onclick: () => abrir(e, { acao: 'baixar' }) }, icone('download'), 'Baixar'),
         botaoDrive(e, f),
-        h('button', { class: 'btn perigo', disabled: !f.conectado || e.classe === 'oculto', title: 'Vai para a pasta Lixeira no mesmo lugar', onclick: () => confirmarLixeira(e) }, icone('lixeira'), 'Lixeira')));
+        h('button', { class: 'btn perigo', disabled: !f.conectado || e.classe === 'oculto', title: 'Vai para a « Lixeira do perfil, com o caminho de onde saiu', onclick: () => confirmarLixeira(e) }, icone('lixeira'), 'Lixeira')));
   }
 
   function botaoDrive(e, f) {
@@ -203,8 +203,8 @@
 
   function confirmarLixeira(e) {
     folha(f => h('div', { style: { display: 'grid', gap: '14px' } },
-      h('h4', {}, icone('lixeira'), 'Mover para a Lixeira?'),
-      h('div', { class: 'mono', style: { color: 'var(--texto-2)', fontSize: '12px', wordBreak: 'break-all' } }, R.caminhoLixeira(e.caminho)),
+      h('h4', {}, icone('lixeira'), 'Mover para a « Lixeira?'),
+      h('div', { class: 'mono', style: { color: 'var(--texto-2)', fontSize: '12px', wordBreak: 'break-all' } }, R.caminhoLixeira(e.caminho, e.vinculo && e.vinculo.perfil === '*' ? String(e.caminho).split('/')[0] : '')),
       h('div', { class: 'acoes' }, h('button', { class: 'btn l120', onclick: f }, 'Cancelar'),
         h('button', { class: 'btn perigo cheio l120', onclick: () => { f(); const it = A.pedir({ vinculo: e.vinculo.id, caminho: e.caminho, acao: 'apagar' }); if (it.ok) fechar(); } }, 'Mover'))));
   }

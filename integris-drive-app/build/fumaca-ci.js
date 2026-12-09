@@ -36,11 +36,12 @@ if (WIN) {
 } else {
   fs.symlinkSync('/etc', P('HD', 'Marlon', 'Pessoal', 'link-etc')); nao.push(P('HD', 'Marlon', 'Pessoal', 'link-etc', 'hosts'));
 }
+const lixo = P('HD', 'Marlon', 'Pessoal', 'Documentos', 'contrato.pdf'); escrever(lixo, 'contrato');
 fs.mkdirSync(P('dados'));
 fs.writeFileSync(P('dados', 'config.json'), JSON.stringify({ vinculos: [{ id: 'v1', caminho: raiz, usuario: 'marlon', perfil: '*', perfis: ['pessoal'] }] }));
 
 const saida = P('resultado.json');
-const env = Object.assign({}, process.env, { INTEGRIS_DADOS: P('dados'), INTEGRIS_FUMACA: saida, INTEGRIS_FUMACA_SIM: foto, INTEGRIS_FUMACA_NAO: nao.join('|') });
+const env = Object.assign({}, process.env, { INTEGRIS_DADOS: P('dados'), INTEGRIS_FUMACA: saida, INTEGRIS_FUMACA_SIM: foto, INTEGRIS_FUMACA_NAO: nao.join('|'), INTEGRIS_FUMACA_LIXO: lixo });
 const args = (appDir ? [appDir] : []).concat(process.platform === 'linux' ? ['--no-sandbox'] : []);
 const r = spawnSync(exe, args, { env, timeout: 90000, stdio: 'inherit' });
 if (!fs.existsSync(saida)) { console.error('✗ o app não gravou o resultado', r.error || r.status); process.exit(1); }
@@ -62,6 +63,11 @@ ok(res.criar && res.criar.ok && res.criar.criada && fs.statSync(P('HD', 'Marlon'
 ok(res.criarDeNovo && res.criarDeNovo.ok && !res.criarDeNovo.criada, 'pasta que já existe é só usada, nada é apagado');
 ok((res.perfisDepois || []).length === 2, 'o perfil passa a ser lido nesse local: ' + JSON.stringify(res.perfisDepois));
 ok(res.criarErrado && res.criarErrado.erro, 'local que não existe é recusado');
+ok(res.especiais && res.especiais.triagem && res.especiais.lixeira, 'a pasta do perfil ganhou a » Triagem e a « Lixeira');
+const naLixeira = P('HD', 'Marlon', 'Pessoal', '« Lixeira', 'Documentos', 'contrato.pdf');
+ok(res.lixeira && res.lixeira.ok && !fs.existsSync(lixo) && fs.existsSync(naLixeira) && fs.readFileSync(naLixeira, 'utf8') === 'contrato', 'apagar levou para a « Lixeira do perfil com o caminho: ' + JSON.stringify(res.lixeira));
+ok(res.lixeiraDeNovo && !res.lixeiraDeNovo.ok && fs.existsSync(naLixeira), 'o que já está na « Lixeira não sai de lá pelo Integris');
+ok(res.lixeiraTriagem && !res.lixeiraTriagem.ok && fs.existsSync(P('HD', 'Marlon', 'Pessoal', '» Triagem')), 'a » Triagem em si não vai para a Lixeira');
 ok(fs.readFileSync(foto).length > 1000 && fs.existsSync(pontoOculto) && fs.existsSync(arquivado), 'nada foi apagado');
 ok(!(res.erros || []).length, 'sem erros na interface' + ((res.erros || []).length ? ': ' + res.erros.join(' | ') : ''));
 console.log(falhas ? falhas + ' falha(s)' : 'Fumaça OK');
