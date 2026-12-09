@@ -1,0 +1,123 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Baixar o Integris Launcher</title>
+<link rel="icon" href="/inicio/icones/integris.png?v=3">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&display=swap">
+<style>
+:root {
+  --mesa: #dfe4ee; --texto: #1a1f2e; --texto-2: #586179; --texto-3: #8b93a7; --linha: #c9cfdc;
+  --acento: #3454e0; --acento-texto: #fff; --acento-suave: #e6ebfd;
+  --vidro: rgba(255,255,255,.62); --vidro-borda: rgba(255,255,255,.7);
+  --sombra: 0 18px 50px rgba(20,27,45,.16), 0 2px 6px rgba(20,27,45,.08);
+  --blob1: #9fb3ff; --blob2: #ffc3a8; --blob3: #a6e7d2;
+  color-scheme: light;
+}
+@media (prefers-color-scheme: dark) {
+  :root {
+    --mesa: #0d1017; --texto: #e7eaf2; --texto-2: #a2aabd; --texto-3: #6e778b; --linha: #394052;
+    --acento: #7d93ff; --acento-texto: #0d1017; --acento-suave: #232b4a;
+    --vidro: rgba(29,33,43,.58); --vidro-borda: rgba(255,255,255,.08);
+    --sombra: 0 18px 50px rgba(0,0,0,.45), 0 2px 6px rgba(0,0,0,.35);
+    --blob1: #3046b8; --blob2: #7a3b62; --blob3: #1f6b5c;
+    color-scheme: dark;
+  }
+}
+* { box-sizing: border-box; }
+body { margin: 0; min-height: 100vh; background: var(--mesa); color: var(--texto); font: 15px/1.5 "Onest", ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+.fundo { position: fixed; inset: 0; overflow: hidden; z-index: 0; pointer-events: none; }
+.fundo i { position: absolute; width: 46vmax; height: 46vmax; border-radius: 50%; filter: blur(90px); opacity: .55; }
+.fundo i:nth-child(1) { background: var(--blob1); top: -18vmax; left: -10vmax; }
+.fundo i:nth-child(2) { background: var(--blob2); bottom: -22vmax; right: -12vmax; opacity: .4; }
+.fundo i:nth-child(3) { background: var(--blob3); top: 30%; left: 45%; width: 30vmax; height: 30vmax; opacity: .3; }
+.vidro { background: var(--vidro); border: 1px solid var(--vidro-borda); backdrop-filter: blur(22px) saturate(1.5); -webkit-backdrop-filter: blur(22px) saturate(1.5); box-shadow: var(--sombra); }
+main { position: relative; z-index: 1; max-width: 860px; margin: 0 auto; padding: 56px 16px 40px; }
+header { text-align: center; margin-bottom: 30px; }
+header img { width: 64px; height: 64px; object-fit: contain; }
+h1 { font-size: clamp(26px, 5vw, 36px); margin: 10px 0 6px; letter-spacing: -.015em; }
+.sub { color: var(--texto-2); max-width: 560px; margin: 0 auto; }
+.opcoes { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
+.opcao { border-radius: 20px; padding: 22px; display: flex; flex-direction: column; gap: 10px; }
+.opcao.sua { outline: 2px solid var(--acento); outline-offset: -2px; }
+.opcao h2 { margin: 0; font-size: 19px; display: flex; align-items: center; gap: 10px; }
+.opcao h2 svg { width: 22px; height: 22px; flex: none; }
+.opcao p { margin: 0; color: var(--texto-2); font-size: 13.5px; }
+.selo { font-size: 11px; font-weight: 600; padding: 2px 8px; border-radius: 999px; background: var(--acento-suave); color: var(--acento); }
+.baixar { display: inline-flex; justify-content: center; align-items: center; height: 44px; border-radius: 999px; background: var(--acento); color: var(--acento-texto); font-weight: 600; text-decoration: none; margin-top: 6px; }
+.baixar[aria-disabled="true"] { opacity: .45; pointer-events: none; }
+.meta { font-size: 12.5px; color: var(--texto-3); }
+details { margin-top: 2px; font-size: 13.5px; color: var(--texto-2); }
+details summary { cursor: pointer; color: var(--texto); font-weight: 500; }
+details ol { margin: 8px 0 0; padding-left: 20px; }
+.junto { margin-top: 26px; border-radius: 20px; padding: 20px 22px; }
+.junto h3 { margin: 0 0 6px; font-size: 16px; }
+.junto p { margin: 0; color: var(--texto-2); font-size: 14px; }
+footer { text-align: center; color: var(--texto-3); font-size: 12.5px; margin-top: 28px; }
+footer a { color: inherit; }
+</style>
+</head>
+<body>
+<div class="fundo" aria-hidden="true"><i></i><i></i><i></i></div>
+<main>
+  <header>
+    <img src="/inicio/icones/integris.png?v=3" alt="">
+    <h1>Integris Launcher</h1>
+    <p class="sub">O Integris no computador. Entra uma vez com a sua conta e os apps ficam instalados, abrem sem o navegador e se atualizam sozinhos. O Integris Drive vem junto.</p>
+  </header>
+
+  <section class="opcoes">
+    <article class="opcao vidro" id="op-windows">
+      <h2><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M3 5.5 10.5 4.4v7.1H3zM11.5 4.3 21 3v8.5h-9.5zM3 12.5h7.5v7.1L3 18.5zM11.5 12.5H21V21l-9.5-1.3z"/></svg>Windows <span class="selo" hidden>Seu computador</span></h2>
+      <p>Windows 10 ou 11, 64 bits.</p>
+      <a class="baixar" href="#" aria-disabled="true">Baixar para Windows</a>
+      <span class="meta"></span>
+      <details><summary>Ao instalar</summary><ol>
+        <li>Abra o arquivo baixado.</li>
+        <li>Se o Windows mostrar "O Windows protegeu o computador", clique em <b>Mais informações</b> e depois em <b>Executar assim mesmo</b> (o app ainda não tem assinatura da Microsoft).</li>
+        <li>Siga o instalador e abra o Integris Launcher pelo atalho na área de trabalho.</li>
+      </ol></details>
+    </article>
+    <article class="opcao vidro" id="op-mac">
+      <h2><svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><path d="M16.4 12.6c0-2.6 2.1-3.8 2.2-3.9-1.2-1.8-3.1-2-3.7-2-1.6-.2-3.1.9-3.9.9s-2-.9-3.4-.9C5.9 6.8 4.2 7.9 3.3 9.6c-1.9 3.2-.5 8 1.3 10.6.9 1.3 2 2.7 3.3 2.6 1.3-.1 1.8-.8 3.4-.8s2 .8 3.4.8 2.3-1.3 3.2-2.6c1-1.5 1.4-2.9 1.4-3-.1 0-2.9-1.1-2.9-4.6zM13.9 5c.7-.9 1.2-2 1.1-3.2-1 0-2.3.7-3 1.6-.7.8-1.2 2-1.1 3.1 1.1.1 2.3-.6 3-1.5z"/></svg>Mac <span class="selo" hidden>Seu computador</span></h2>
+      <p>macOS 11 ou mais novo, Intel e Apple (M1, M2…).</p>
+      <a class="baixar" href="#" aria-disabled="true">Baixar para Mac</a>
+      <span class="meta"></span>
+      <details><summary>Ao instalar</summary><ol>
+        <li>Abra o .dmg e arraste o Integris Launcher para a pasta Aplicativos.</li>
+        <li>Na primeira vez, clique no app com o botão direito e escolha <b>Abrir</b> (o app ainda não tem assinatura da Apple).</li>
+        <li>Se o Mac não deixar, vá em Ajustes do Sistema › Privacidade e Segurança e clique em <b>Abrir Mesmo Assim</b>.</li>
+      </ol></details>
+    </article>
+  </section>
+
+  <section class="junto vidro">
+    <h3>Precisa da conta do Integris</h3>
+    <p>É o mesmo e-mail e senha do life-dev.online. Os dados dos apps continuam no Integris: no computador ficam só as telas, e as pastas que você escolher no Drive. Quem já usa o Integris Drive sozinho pode continuar com ele; o Launcher começa com as mesmas pastas escolhidas.</p>
+  </section>
+
+  <footer id="rodape">Integris · <a href="/">life-dev.online</a></footer>
+</main>
+<script>
+(async () => {
+  const mac = /Mac/i.test(navigator.platform || navigator.userAgent), win = /Win/i.test(navigator.platform || navigator.userAgent);
+  const sua = document.getElementById(mac ? 'op-mac' : win ? 'op-windows' : '');
+  if (sua) { sua.classList.add('sua'); sua.querySelector('.selo').hidden = false; }
+  const mb = (b) => b ? (b / 1e6).toFixed(0) + ' MB' : '';
+  try {
+    const r = await fetch('/integris-apps/api.php?a=launcher', { cache: 'no-store' });
+    const l = await r.json();
+    for (const [so, id] of [['windows', 'op-windows'], ['mac', 'op-mac']]) {
+      const el = document.getElementById(id), a = el.querySelector('.baixar'), info = l[so];
+      if (info && info.url) { a.href = info.url; a.removeAttribute('aria-disabled'); a.setAttribute('download', ''); el.querySelector('.meta').textContent = 'Versão ' + l.versao + (info.tamanho ? ' · ' + mb(info.tamanho) : ''); }
+      else el.querySelector('.meta').textContent = 'Em breve';
+    }
+    if (l.data) document.getElementById('rodape').prepend('Atualizado em ' + new Date(l.data).toLocaleDateString('pt-BR') + ' · ');
+  } catch (e) { /* sem a lista: os botões ficam desligados */ }
+})();
+</script>
+</body>
+</html>

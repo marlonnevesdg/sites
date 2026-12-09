@@ -29,13 +29,17 @@ const MAX_PACOTE = 150 * 1024 * 1024;
 
 function pacoteOk(string $p): bool { return (bool)preg_match('/^(inicio|app_[a-z0-9_]{1,40})$/', $p); }
 
-/* Endereço de cada app no catálogo: { id: 'x', ... url: '/app_x/' } numa linha só. */
+/* Endereço de cada app no catálogo: { id: 'x', ... url: '/app_x/' } numa linha só.
+   Entram os desta leva (APPS_LAUNCHER) e qualquer app com launcher: true na linha dele no apps.js (apps novos). */
 function enderecos(): array {
   global $SITE;
   $saida = APPS_LAUNCHER;
   $js = @file_get_contents($SITE . '/inicio/js/apps.js');
-  if ($js !== false && preg_match_all("/\\{\\s*id:\\s*'([a-z0-9_]+)'[^\\n]*?url:\\s*'(\\/[^']*)'/", $js, $m, PREG_SET_ORDER)) {
-    foreach ($m as [, $id, $url]) if (isset($saida[$id]) && pacoteOk(explode('/', $url)[1] ?? '')) $saida[$id] = $url;
+  if ($js !== false && preg_match_all("/\\{\\s*id:\\s*'([a-z0-9_]+)'([^\\n]*)/", $js, $m, PREG_SET_ORDER)) {
+    foreach ($m as [, $id, $linha]) {
+      if (!preg_match("/\\burl:\\s*'(\\/[^']*)'/", $linha, $u) || !pacoteOk(explode('/', $u[1])[1] ?? '')) continue;
+      if (isset($saida[$id]) || preg_match('/\\blauncher:\\s*true\\b/', $linha)) $saida[$id] = $u[1];
+    }
   }
   return $saida;
 }

@@ -43,6 +43,12 @@ jobs:
           path: |
             integris-launcher/dist/*.exe
             integris-launcher/dist/*.zip
+      - name: Publicar o Windows em Releases (integris-launcher-ultima), sem esperar o Mac
+        shell: bash
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: bash build/publicar.sh windows dist/Integris-Launcher-Instalar-*.exe dist/Integris-Launcher-*-win-*.zip
 
   mac:
     runs-on: macos-latest
@@ -70,22 +76,8 @@ jobs:
           path: |
             integris-launcher/dist/*.dmg
             integris-launcher/dist/*.zip
-
-  publicar:
-    needs: [windows, mac]
-    if: always() && needs.windows.result == 'success'
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/download-artifact@v4
-        with:
-          path: arquivos
-          merge-multiple: true
-      - name: Publicar em Releases (integris-launcher-ultima)
+      - name: Publicar o Mac em Releases (integris-launcher-ultima)
         env:
           GH_TOKEN: ${{ github.token }}
           GH_REPO: ${{ github.repository }}
-        run: |
-          ls -la arquivos
-          gh release delete integris-launcher-ultima --yes --cleanup-tag || true
-          gh release create integris-launcher-ultima arquivos/* --prerelease --target "$GITHUB_SHA" \
-            --title "Integris Launcher (última versão)" --notes "Windows: Integris-Launcher-Instalar-….exe. Mac: Integris-Launcher-…-mac.dmg. Gerado a partir de $GITHUB_SHA."
+        run: bash build/publicar.sh mac dist/*.dmg dist/*-mac.zip

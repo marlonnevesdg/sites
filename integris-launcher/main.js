@@ -247,6 +247,14 @@ app.whenReady().then(() => {
   const PERMITIDAS = ['clipboard-read', 'clipboard-sanitized-write', 'fullscreen', 'notifications', 'fileSystem', 'media', 'pointerLock', 'window-management'];
   ses.setPermissionRequestHandler((wc, perm, ok) => ok(PERMITIDAS.includes(perm)));
   ses.setPermissionCheckHandler((wc, perm) => PERMITIDAS.includes(perm));
+  // reserva: se o Supabase não responder com CORS para a origem integris://apps, o supabase-js das páginas continua funcionando
+  ses.webRequest.onHeadersReceived({ urls: ['https://*.supabase.co/*'] }, (d, cb) => {
+    const h = d.responseHeaders || {};
+    if (!Object.keys(h).some(k => k.toLowerCase() === 'access-control-allow-origin')) {
+      Object.assign(h, { 'Access-Control-Allow-Origin': ['*'], 'Access-Control-Allow-Headers': ['*'], 'Access-Control-Allow-Methods': ['GET, POST, PUT, PATCH, DELETE, OPTIONS'] });
+    }
+    cb({ responseHeaders: h });
+  });
 
   registrarIpc();
   menuApp();
