@@ -1,0 +1,77 @@
+/* App Memor.ia (Integris, 30/11/2026): por cima do tarefas.css (topo e lateral do Kit UI) e do anotar.css (a nota e o editor).
+   Só o que é da Memor.ia: as notas do lugar na lateral, o seletor Oficial | Só IA, as skills e o painel da skill. */
+
+/* lateral: as notas do lugar escolhido ficam embaixo dele, como os arquivos de uma pasta */
+.me-notas { display: flex; flex-direction: column; gap: 1px; margin: 1px 0 6px; }
+.me-notas .an-no { min-height: 30px; font-size: 13.5px; }
+.me-app .tf-nav .pf-mini { flex: none; }
+
+/* cabeçalho: ícone do lugar e o seletor Oficial | Só IA com a contagem */
+.me-h1-ic .ic-png { width: 20px; height: 20px; }
+.me-seg > button { display: inline-flex; align-items: center; gap: 7px; }
+.me-seg > button > i { font-style: normal; font-size: 12px; color: var(--texto-3); }
+.me-seg > button > i:empty { display: none; }
+.me-seg-largo { display: flex; width: 100%; }
+.me-seg-largo > button { flex: 1; justify-content: center; }
+.me-onde { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; color: var(--texto-3); }
+.me-onde .ic-png, .me-onde svg { width: 13px; height: 13px; }
+.an-linha small { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 2px; }
+
+/* skills */
+.me-sk-grupo + .me-sk-grupo { margin-top: 22px; }
+.me-sk-tit { margin: 4px 4px 8px; font-size: 12px; font-weight: 600; letter-spacing: .05em; text-transform: uppercase; color: var(--texto-3); }
+.an-dir-corpo .me-sk-tit { margin: 22px 2px 8px; }
+button.an-linha { width: 100%; border: 0; background: none; font: inherit; color: inherit; text-align: left; cursor: pointer; }
+button.an-linha.ativo { background: var(--fundo-2); box-shadow: inset 0 0 0 1px var(--destaque); }
+.me-sk .an-linha-ic .ic-png { width: 17px; height: 17px; }
+.me-sk-usos { display: flex; flex-direction: column; align-items: flex-end; gap: 2px; min-width: 44px; flex: none; }
+.me-sk-usos b { font-size: 17px; font-weight: 700; color: var(--texto); }
+.me-sk-usos small { font-size: 11.5px; color: var(--texto-3); white-space: nowrap; }
+.me-sk-usos.zero b { color: var(--texto-3); font-weight: 500; }
+.me-sk-desc { margin: 2px 2px 0; font-size: 14px; line-height: 1.55; color: var(--texto-2); }
+.an-info .me-cam { flex-direction: column; align-items: flex-start; }
+.me-cam b { overflow-wrap: anywhere; font-size: 12.5px !important; }
+.me-onde-lista { display: flex; flex-direction: column; gap: 4px; }
+.me-onde-lista > div { display: flex; align-items: baseline; justify-content: space-between; gap: 10px; padding: 9px 12px; border-radius: 11px; background: var(--fundo); }
+.me-onde-lista b { min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: 13px; font-weight: 500; color: var(--texto-2); }
+.me-onde-lista span { flex: none; font-size: 12px; color: var(--texto-3); }
+
+/* painel da direita: título, ligações, excluir */
+.me-dir-tit { display: inline-flex; align-items: center; gap: 8px; min-width: 0; padding: 0 8px; color: var(--texto-2); }
+.me-dir-tit b { font-size: 14px; font-weight: 600; color: var(--texto); overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.me-dir-tit svg.ic, .me-dir-tit .ic-png { width: 15px; height: 15px; flex: none; }
+.me-ligs { display: flex; flex-direction: column; gap: 2px; }
+.me-ligs > * { display: flex; align-items: center; gap: 8px; min-height: 34px; padding: 0 10px; border-radius: 10px; color: var(--texto-2); text-decoration: none; font-size: 13.5px; }
+.me-ligs > a:hover { background: var(--fundo-3); color: var(--texto); }
+.me-ligs > .falta { color: var(--texto-3); }
+.me-ligs svg.ic { width: 14px; height: 14px; flex: none; color: var(--texto-3); }
+.me-ligs span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.me-excluir { font-size: 14px; font-weight: 600; }
+/* com a lista na tela, o painel da direita só aparece para a skill escolhida */
+body.sem-nota.me-dir .an-direita { display: flex; }
+body.sem-nota.me-dir.sem-dir .an-direita { display: flex; }
+@media (max-width: 1100px) { body.me-dir .an-direita { display: flex; } }
+
+/* página da nota: o seletor Oficial | Só IA no alto, à direita do caminho */
+.an-caminho .me-seg-nota { margin-left: auto; }
+.me-seg-nota > button { height: 26px; padding: 0 11px; font-size: 12.5px; }
+
+/* a parte da IA (08/12/2026): Orientações e Logs abertos mostram Integris, Memor.ia e cada app */
+.me-ia-sub { display: flex; flex-direction: column; gap: 1px; margin: 1px 0 6px; }
+.me-ia-sub .an-no { min-height: 30px; font-size: 13.5px; }
+.me-ia-sub .an-no > .ic-png, .me-ia-sub .an-no > svg.ic { width: 15px; height: 15px; flex: none; color: var(--texto-3); }
+.me-ia-sub .an-no.ativo > .ic-png { color: var(--destaque); }
+.me-ia-sub .an-no > i:not(.ic-png) { font-style: normal; font-size: 12px; color: var(--texto-3); min-width: 18px; text-align: right; }
+.me-ia-tit { margin: 8px 0 3px calc(10px + 16px); font-size: 11px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--texto-3); }
+.me-ia-grupo { display: inline-flex; align-items: center; gap: 8px; margin: 4px 4px 8px; color: var(--texto-2); text-decoration: none; font-size: 13px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; }
+.me-ia-grupo:hover { color: var(--texto); }
+.me-ia-grupo .ic-png, .me-ia-grupo svg.ic { width: 15px; height: 15px; }
+.me-ia-grupo i:not(.ic-png) { font-style: normal; font-weight: 500; color: var(--texto-3); }
+
+/* chave da IA, nas Configurações (09/12/2026) */
+.an-cfg .me-chave h6:first-child { margin-top: 18px; }
+.me-chave-caixa { padding: 14px; border-radius: 12px; background: var(--fundo); }
+.me-chave-caixa p { margin: 0 0 12px; font-size: 14px; line-height: 1.5; color: var(--texto-2); }
+.me-chave-valor { display: flex; align-items: center; gap: 8px; }
+.me-chave-valor code { flex: 1; min-width: 0; padding: 10px 12px; border-radius: 10px; background: var(--sup); font: 13px/1.4 ui-monospace, Consolas, monospace; color: var(--texto); word-break: break-all; user-select: all; }
+.me-chave-pergunta { flex: 1 1 100%; text-align: right; font-size: 13.5px; color: var(--texto-2); }

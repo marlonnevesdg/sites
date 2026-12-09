@@ -1,0 +1,58 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0b0b0f">
+  <title>Memor.ia · Integris</title>
+  <link rel="icon" href="/inicio/icones/apps/memoria-20261130214158.webp" id="me-favicon">
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&family=Lora:ital,wght@0,400;0,600;0,700;1,400&family=JetBrains+Mono:wght@400;500&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="/inicio/css/tema.css">
+  <link rel="stylesheet" href="/inicio/css/folha.css">
+  <link rel="stylesheet" href="/inicio/css/visual.css">
+  <!-- topo e lateral do Tarefas (Kit UI do DEV); a nota e o editor são os do Anotar (o mesmo código, não uma cópia) -->
+  <link rel="stylesheet" href="/app_tarefas_nova/tarefas.css?v=202612071230">
+  <link rel="stylesheet" href="/app_anotar/anotar.css?v=7">
+  <link rel="stylesheet" href="memoria.css?v=5">
+  <script src="/inicio/js/visual.js"></script>
+  <script src="/inicio/js/visual-livros.js?v=20261129b"></script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="/inicio/js/cantos.js?v=1"></script>
+  <link rel="stylesheet" href="/inicio/css/responsivo.css?v=1">
+  <script src="/inicio/js/responsivo.js?v=1"></script>
+</head>
+<body class="tf-pagina an-app me-app sem-nota">
+
+<header class="tf-topo">
+  <div class="tf-esq">
+    <button id="btn-menu" class="btn-icone" title="Abrir a lista das orientações"></button>
+    <a class="tf-marca" href="/" title="Voltar para a área de trabalho do Integris"><span class="icone" id="me-marca-ic"><img src="/inicio/icones/apps/memoria-20261130214158.webp" alt=""></span><b>Memor.ia</b></a>
+  </div>
+  <label class="tf-busca an-busca"><span id="ic-busca"></span><input id="busca" type="search" placeholder="Buscar nas orientações" autocomplete="off" data-lpignore="true" data-1p-ignore data-bwignore data-form-type="other"></label>
+  <div class="tf-dir">
+    <button id="btn-novo" class="an-novo" title="Criar uma nota aqui (Ctrl+Alt+N)"></button>
+    <button id="btn-config" class="btn-icone" title="Abrir as configurações da Memor.ia"></button>
+    <span data-visual-botao></span>
+  </div>
+</header>
+
+<div class="tf-corpo">
+  <nav id="lado" class="tf-lado"></nav>
+  <div id="lado-fundo" class="tf-lado-fundo"></div>
+  <main id="centro" class="an-centro"><div class="tf-carregando"></div></main>
+  <aside id="direita" class="an-direita"></aside>
+</div>
+
+<script src="/inicio/js/apps.js"></script>
+<script src="/inicio/js/sessao.js"></script>
+<script src="/app_tarefas_nova/icones-tarefas.js?v=202612071230"></script>
+<script src="/inicio/js/icones-acoes.js?v=8"></script>
+<script src="/inicio/js/perfis-icones.js?v=1"></script>
+<script src="/inicio/js/lateral-ajustavel.js?v=1"></script>
+<script src="/app_anotar/md.js?v=3"></script>
+<script src="/app_anotar/editor.js?v=5"></script>
+<script src="memoria.js?v=10"></script>
+</body>
+</html>
