@@ -40,6 +40,26 @@ function enderecos(): array {
   return $saida;
 }
 
+/* Nome, grupo, ícone, cor e descrição de cada app, e os nomes dos grupos, lidos do catálogo (inicio/js/apps.js).
+   Cada app ocupa duas linhas: { id: 'x', nome: 'X', grupo: 'g', ... } e, na de baixo, desc: '...' */
+function catalogo(): array {
+  global $SITE;
+  $js = (string)@file_get_contents($SITE . '/inicio/js/apps.js');
+  $txt = fn($s) => stripslashes($s);
+  $grupos = []; $apps = [];
+  if (preg_match_all("/\\{\\s*id:\\s*'([a-z0-9_]+)',\\s*nome:\\s*'([^']+)'\\s*\\}/", $js, $m, PREG_SET_ORDER))
+    foreach ($m as [, $id, $nome]) $grupos[$id] = $nome;
+  if (preg_match_all("/\\{\\s*id:\\s*'([a-z0-9_]+)'([^\\n]*)\\n\\s*desc:\\s*'((?:[^'\\\\]|\\\\.)*)'/", $js, $m, PREG_SET_ORDER)) {
+    foreach ($m as [, $id, $linha, $desc]) {
+      $c = ['desc' => $txt($desc)];
+      foreach (['nome', 'grupo', 'icone', 'cor'] as $k)
+        if (preg_match("/\\b$k:\\s*'((?:[^'\\\\]|\\\\.)*)'/", $linha, $x)) $c[$k] = $txt($x[1]);
+      $apps[$id] = $c;
+    }
+  }
+  return [$grupos, $apps];
+}
+
 /* Os pacotes de um app: a pasta dele e o inicio (comum a todos). */
 function pacotesDoApp(string $url): array {
   $pasta = explode('/', $url)[1] ?? '';
@@ -157,9 +177,15 @@ if ($a === 'apps') {
     $ap['tamanho'] = array_sum(array_map(fn($p) => $pk[$p]['tamanho'], $ap['pacotes']));
     $saida[] = $ap;
   }
+  [$grupos, $cat] = catalogo();
+  foreach ($saida as &$ap) {
+    $c = $cat[$ap['id']] ?? [];
+    $ap += ['nome' => $c['nome'] ?? $ap['id'], 'grupo' => $c['grupo'] ?? '', 'icone' => $c['icone'] ?? '', 'cor' => $c['cor'] ?? '', 'desc' => $c['desc'] ?? ''];
+  }
+  unset($ap);
   $resumo = [];
   foreach ($pk as $p => $info) { unset($info['lista']); $resumo[$p] = $info; }
-  resp(['apps' => $saida, 'pacotes' => $resumo, 'launcher' => launcher(), 'agora' => date('c')]);
+  resp(['apps' => $saida, 'grupos' => $grupos, 'pacotes' => $resumo, 'launcher' => launcher(), 'agora' => date('c')]);
 }
 
 if ($a === 'pacote') {

@@ -1,0 +1,91 @@
+name: Integris Launcher · Windows e Mac
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['claude/**', 'main']
+    paths:
+      - 'integris-launcher/**'
+      - 'integris-drive-app/motor/**'
+      - 'integris-drive-app/preload.js'
+      - 'integris-drive-app/build/copiar-ui.js'
+      - 'integris-drive-app/build/nativo.css'
+      - 'integris-agente/**'
+      - '.github/workflows/integris-launcher.yml'
+
+permissions:
+  contents: write
+
+jobs:
+  windows:
+    runs-on: windows-latest
+    defaults:
+      run:
+        working-directory: integris-launcher
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: integris-launcher/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - name: Gerar o instalador .exe e o .zip (x64, sem assinatura)
+        run: npm run dist:win
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - name: Teste de fumaça no app empacotado (login único, instalar, ponte, oculto do Windows, Drive)
+        run: node build/fumaca-ci.js "dist/win-unpacked/Integris Launcher.exe"
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Integris-Launcher-windows
+          path: |
+            integris-launcher/dist/*.exe
+            integris-launcher/dist/*.zip
+
+  mac:
+    runs-on: macos-latest
+    defaults:
+      run:
+        working-directory: integris-launcher
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: npm
+          cache-dependency-path: integris-launcher/package-lock.json
+      - run: npm ci
+      - run: npm test
+      - name: Teste de fumaça (abre o app de desenvolvimento)
+        run: npm run fumaca
+      - name: Gerar .dmg e .zip (Intel e Apple Silicon, sem assinatura da Apple)
+        run: npm run dist:mac
+        env:
+          CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Integris-Launcher-mac
+          path: |
+            integris-launcher/dist/*.dmg
+            integris-launcher/dist/*.zip
+
+  publicar:
+    needs: [windows, mac]
+    if: always() && needs.windows.result == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          path: arquivos
+          merge-multiple: true
+      - name: Publicar em Releases (integris-launcher-ultima)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          ls -la arquivos
+          gh release delete integris-launcher-ultima --yes --cleanup-tag || true
+          gh release create integris-launcher-ultima arquivos/* --prerelease --target "$GITHUB_SHA" \
+            --title "Integris Launcher (última versão)" --notes "Windows: Integris-Launcher-Instalar-….exe. Mac: Integris-Launcher-…-mac.dmg. Gerado a partir de $GITHUB_SHA."

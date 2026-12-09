@@ -1,0 +1,268 @@
+/* Integris Launcher · processo principal (Electron), no Mac e no Windows (09/12/2026).
+   - um login só: a conta do Integris entra aqui e vale para o Drive e para todos os apps
+   - os apps do life-dev ficam instalados no computador (motor/pacotes.js) e abrem em janelas próprias,
+     no endereço integris://apps/... (motor/servidor.js), numa sessão separada que não enxerga o Drive
+   - a ponte IntegrisNativo (motor/ponte.js) deixa os apps usarem as pastas dos perfis, com as regras do Drive
+   - o Integris Drive vem junto: o mesmo núcleo e a mesma interface do integris-drive-app (copiados em drive/) */
+const { app, BrowserWindow, Tray, Menu, nativeImage, shell, protocol, ipcMain, session, net } = require('electron');
+const path = require('path');
+const fs = require('fs');
+const { criarDrive } = require('./drive/motor/drive');
+const disco = require('./drive/motor/disco');
+const R = require('./drive/ui/js/regras.js');
+const { Pacotes } = require('./motor/pacotes');
+const { criarPonte } = require('./motor/ponte');
+const { criarServidorApps, servirIcone } = require('./motor/servidor');
+const { criarSessaoApps } = require('./motor/sessao-apps');
+
+const WIN = process.platform === 'win32';
+const SITE = (process.env.INTEGRIS_SITE || 'https://life-dev.online').replace(/\/+$/, '');
+const PARTICAO = 'persist:integris-apps';
+const ATUALIZAR_A_CADA = 30 * 60 * 1000; // confere versões novas dos apps a cada 30 minutos
+const buscar = (u, o) => net.fetch(u, o);
+
+protocol.registerSchemesAsPrivileged([{ scheme: 'integris', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, bypassCSP: true } }]);
+
+if (process.env.INTEGRIS_DADOS) app.setPath('userData', process.env.INTEGRIS_DADOS); // só para testes
+if (WIN) app.setAppUserModelId('online.life-dev.integris.launcher');
+if (!process.env.INTEGRIS_DADOS && !app.requestSingleInstanceLock()) app.exit(0);
+
+let janela = null, janelaDrive = null, tray = null, pacotes = null, ponte = null;
+let ultimoErro = null, infoLauncher = null, atualizando = null;
+const janelasApps = new Map();      // id do app -> janela
+const remetentesApps = new Set();   // webContents das janelas de app (só elas usam a ponte)
+const vivo = (w) => w && !w.isDestroyed();
+const enviar = (canal, ...args) => { if (vivo(janela)) janela.webContents.send(canal, ...args); };
+
+const sessaoApps = criarSessaoApps({ particao: PARTICAO });
+const drive = criarDrive({
+  app,
+  janela: () => janelaDrive,
+  // os canais do Drive (conta, pastas, entrar) só atendem a janela do Launcher e a do Drive; nunca um app
+  remetenteOk: (wc) => (vivo(janela) && wc === janela.webContents) || (vivo(janelaDrive) && wc === janelaDrive.webContents),
+  aoMudarConta: () => { atualizarMenus(); enviar('launcher:conta', drive.estadoConta()); },
+  aoEntrar: async (email, senha) => { await sessaoApps.abrir(email, senha); setTimeout(atualizarApps, 300); },
+  aoSair: async () => { for (const w of janelasApps.values()) if (vivo(w)) w.close(); await sessaoApps.fechar(); },
+  antesDeIniciar: importarDriveSozinho
+});
+
+/* Quem já usava o Integris Drive sozinho: o Launcher começa com as mesmas pastas escolhidas (só a configuração). */
+function importarDriveSozinho(pasta) {
+  if (process.env.INTEGRIS_DADOS) return;
+  const novo = path.join(pasta, 'config.json');
+  const antigo = path.join(app.getPath('appData'), 'Integris Drive', 'config.json');
+  try { if (!fs.existsSync(novo) && fs.existsSync(antigo)) { fs.mkdirSync(pasta, { recursive: true }); fs.copyFileSync(antigo, novo); } } catch (e) { /* começa do zero */ }
+}
+/* No Windows os apps ficam em AppData\Local (não vão junto com o perfil móvel); no Mac, na pasta do app. */
+function pastaApps() {
+  if (!process.env.INTEGRIS_DADOS && WIN && process.env.LOCALAPPDATA) return path.join(process.env.LOCALAPPDATA, 'Integris Launcher', 'apps');
+  return path.join(app.getPath('userData'), 'apps');
+}
+
+/* ---------- janelas ---------- */
+const barraDaJanela = (y) => WIN
+  ? { titleBarStyle: 'hidden', titleBarOverlay: { color: '#00000000', symbolColor: '#c9ccd6', height: 44 }, icon: path.join(__dirname, 'assets', 'icone.png') }
+  : { titleBarStyle: 'hiddenInset', trafficLightPosition: { x: 16, y } };
+
+/* Nenhuma janela navega para fora: link da internet abre no navegador. Os apps só andam dentro de integris://apps. */
+function protegerNavegacao(wc, ehApp) {
+  const externo = (url) => { if (/^(https?:|mailto:|tel:)/i.test(url)) shell.openExternal(url); };
+  wc.setWindowOpenHandler(({ url }) => {
+    if (ehApp && url.startsWith('integris://apps/')) return { action: 'allow', overrideBrowserWindowOptions: opcoesJanelaApp() };
+    externo(url);
+    return { action: 'deny' };
+  });
+  const segurar = (e, url) => { if (ehApp && url.startsWith('integris://apps/')) return; e.preventDefault(); externo(url); };
+  wc.on('will-navigate', segurar);
+  wc.on('will-redirect', segurar);
+}
+
+function criarJanela(escondida) {
+  janela = new BrowserWindow(Object.assign({
+    width: 1120, height: 780, minWidth: 720, minHeight: 520, title: 'Integris', backgroundColor: '#11131a', show: false,
+    webPreferences: { preload: path.join(__dirname, 'preload-launcher.js'), contextIsolation: true, sandbox: true, nodeIntegration: false }
+  }, barraDaJanela(20)));
+  janela.loadFile(path.join(__dirname, 'ui', 'index.html'));
+  protegerNavegacao(janela.webContents, false);
+  if (!escondida) janela.once('ready-to-show', () => janela.show());
+  janela.on('close', (e) => { if (!app.saindo) { e.preventDefault(); janela.hide(); } }); // continua na barra de menus / bandeja
+}
+function mostrar() { if (!vivo(janela)) criarJanela(); janela.show(); janela.focus(); }
+
+function mostrarDrive(tela) {
+  if (!vivo(janelaDrive)) {
+    janelaDrive = new BrowserWindow(Object.assign({
+      width: 1180, height: 780, minWidth: 820, minHeight: 560, title: 'Integris Drive', backgroundColor: '#171a22', show: false,
+      webPreferences: { preload: path.join(__dirname, 'drive', 'preload.js'), contextIsolation: true, sandbox: false }
+    }, barraDaJanela(15)));
+    janelaDrive.loadFile(path.join(__dirname, 'drive', 'ui', 'index.html'));
+    protegerNavegacao(janelaDrive.webContents, false);
+    janelaDrive.once('ready-to-show', () => { janelaDrive.show(); if (tela) janelaDrive.webContents.send('integris:ir', tela); });
+    return janelaDrive;
+  }
+  janelaDrive.show(); janelaDrive.focus();
+  if (tela) janelaDrive.webContents.send('integris:ir', tela);
+  return janelaDrive;
+}
+
+function opcoesJanelaApp() {
+  return {
+    width: 1280, height: 840, minWidth: 420, minHeight: 380, backgroundColor: '#15171e', autoHideMenuBar: true, show: false,
+    icon: WIN ? path.join(__dirname, 'assets', 'icone.png') : undefined,
+    webPreferences: { partition: PARTICAO, preload: path.join(__dirname, 'preload-app.js'), contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: true }
+  };
+}
+function prepararJanelaApp(w) {
+  const wc = w.webContents;
+  remetentesApps.add(wc);
+  w.on('closed', () => remetentesApps.delete(wc));
+  protegerNavegacao(wc, true);
+  wc.on('did-create-window', (filha) => { prepararJanelaApp(filha); filha.once('ready-to-show', () => filha.show()); });
+}
+function abrirApp(id) {
+  if (!drive.integris || !drive.integris.logado) { mostrar(); return { erro: 'Entre com a conta do Integris' }; }
+  const inst = pacotes.instalado(id);
+  const cat = ((pacotes.ultimo && pacotes.ultimo.apps) || []).find(a => a.id === id);
+  const entrada = (inst && inst.entrada) || (cat && cat.entrada);
+  if (!entrada || !entrada.startsWith('/')) return { erro: 'App não encontrado' };
+  const aberta = janelasApps.get(id);
+  if (vivo(aberta)) { if (aberta.isMinimized()) aberta.restore(); aberta.show(); aberta.focus(); return { ok: true }; }
+  const w = new BrowserWindow(Object.assign(opcoesJanelaApp(), { title: (inst && inst.nome) || (cat && cat.nome) || 'Integris' }));
+  janelasApps.set(id, w);
+  w.on('closed', () => { if (janelasApps.get(id) === w) janelasApps.delete(id); });
+  prepararJanelaApp(w);
+  w.once('ready-to-show', () => w.show());
+  w.loadURL('integris://apps' + entrada);
+  return { ok: true };
+}
+
+/* ---------- apps: catálogo, instalar, atualizar ---------- */
+const comparar = (a, b) => { const x = String(a || '0').split('.').map(Number), y = String(b || '0').split('.').map(Number); for (let i = 0; i < 3; i++) if ((x[i] || 0) !== (y[i] || 0)) return (x[i] || 0) - (y[i] || 0); return 0; };
+function situacao() {
+  const s = pacotes ? pacotes.situacao() : { apps: [], grupos: {} };
+  const l = s.launcher || infoLauncher;
+  return Object.assign(s, {
+    erro: ultimoErro, atualizando: !!atualizando,
+    novaVersao: l && l.versao && comparar(l.versao, app.getVersion()) > 0 ? l.versao : null
+  });
+}
+async function atualizarApps() {
+  if (!drive.integris || !drive.integris.logado || !pacotes) return [];
+  if (atualizando) return atualizando;
+  enviar('launcher:situacao', Object.assign(situacao(), { atualizando: true }));
+  atualizando = pacotes.atualizarTudo()
+    .then((ids) => { ultimoErro = null; return ids; })
+    .catch((e) => { ultimoErro = e.message; return []; })
+    .finally(() => { atualizando = null; atualizarMenus(); enviar('launcher:situacao', situacao()); });
+  return atualizando;
+}
+async function conferirLauncher() {
+  try { const r = await buscar(SITE + '/integris-apps/api.php?a=launcher', { cache: 'no-store' }); if (r.ok) infoLauncher = await r.json(); } catch (e) { /* sem internet */ }
+}
+
+function registrarIpc() {
+  const doLauncher = (canal, fn) => ipcMain.handle(canal, async (e, ...args) => {
+    if (!vivo(janela) || e.sender !== janela.webContents) throw new Error('Canal do Integris Launcher');
+    try { return await fn(...args); } catch (x) { return { erro: x.message }; }
+  });
+  doLauncher('launcher:estado', () => ({ conta: drive.estadoConta(), versao: app.getVersion(), versaoDrive: (() => { try { return require('./drive/package.json').version; } catch (e) { return ''; } })(), windows: WIN, site: SITE, situacao: situacao() }));
+  doLauncher('launcher:catalogo', async () => { await pacotes.catalogo(); ultimoErro = null; return situacao(); });
+  doLauncher('launcher:instalar', async (id) => { await pacotes.instalar(String(id)); atualizarMenus(); return situacao(); });
+  doLauncher('launcher:instalarTodos', async () => {
+    const c = pacotes.ultimo || await pacotes.catalogo();
+    for (const a of c.apps) if (!pacotes.instalado(a.id)) await pacotes.instalar(a.id, c);
+    atualizarMenus(); return situacao();
+  });
+  doLauncher('launcher:desinstalar', async (id) => {
+    const w = janelasApps.get(String(id)); if (vivo(w)) w.close();
+    await pacotes.desinstalar(String(id)); atualizarMenus(); return situacao();
+  });
+  doLauncher('launcher:atualizar', async () => { await atualizarApps(); return situacao(); });
+  doLauncher('launcher:abrir', (id) => abrirApp(String(id)));
+  doLauncher('launcher:abrirDrive', (tela) => { mostrarDrive(typeof tela === 'string' ? tela : undefined); return true; });
+  doLauncher('launcher:baixarNovaVersao', () => { shell.openExternal(SITE + '/baixar/'); return true; });
+
+  // a ponte dos apps: só janelas de app, só a página principal, só da origem integris://apps
+  ipcMain.handle('integris:nativo', async (e, acao, args) => {
+    if (!remetentesApps.has(e.sender)) return { erro: 'Só os apps abertos no Integris Launcher usam a ponte' };
+    const url = (e.senderFrame && e.senderFrame.url) || '';
+    if (!url.startsWith('integris://apps/') || (e.senderFrame && e.senderFrame.parent)) return { erro: 'Origem não permitida' };
+    if (acao === 'versao') return { valor: app.getVersion() };
+    return ponte.chamar(String(acao), Array.isArray(args) ? args : []);
+  });
+}
+
+/* ---------- barra de menus / bandeja e menus ---------- */
+function iconeBarra() {
+  if (WIN) return nativeImage.createFromPath(path.join(__dirname, 'assets', 'bandeja.png'));
+  const img = nativeImage.createFromPath(path.join(__dirname, 'assets', 'barraTemplate.png'));
+  img.setTemplateImage(true);
+  return img;
+}
+function menuBarra() {
+  const logado = drive.integris && drive.integris.logado;
+  const instalados = pacotes ? pacotes.situacao().apps.filter(a => a.instalado) : [];
+  return Menu.buildFromTemplate([
+    { label: 'Integris Launcher · ' + drive.nomeMaquina, enabled: false },
+    logado ? { label: 'Conta: ' + drive.integris.email, enabled: false } : { label: 'Entrar com a conta do Integris…', click: () => mostrar() },
+    { type: 'separator' },
+    { label: 'Abrir o Integris', click: () => mostrar() },
+    { label: 'Integris Drive', click: () => mostrarDrive() }
+  ].concat(logado && instalados.length ? [{ type: 'separator' }].concat(instalados.map(a => ({ label: a.nome || a.id, click: () => abrirApp(a.id) }))) : [])
+    .concat([{ type: 'separator' }, { label: 'Sair do Integris Launcher', click: sair }]));
+}
+function menuApp() {
+  Menu.setApplicationMenu(Menu.buildFromTemplate([
+    { label: 'Integris Launcher', submenu: [{ role: 'about', label: 'Sobre o Integris Launcher' }, { type: 'separator' },
+      { label: 'Integris Drive', click: () => mostrarDrive() }, { label: 'Ajustes do Drive…', accelerator: 'CmdOrCtrl+,', click: () => mostrarDrive('ajustes') }, { type: 'separator' }]
+      .concat(WIN ? [] : [{ role: 'hide', label: 'Ocultar' }, { role: 'hideOthers', label: 'Ocultar os outros' }, { type: 'separator' }])
+      .concat([{ label: 'Sair', accelerator: 'CmdOrCtrl+Q', click: sair }]) },
+    { label: 'Editar', submenu: [{ role: 'undo', label: 'Desfazer' }, { role: 'redo', label: 'Refazer' }, { type: 'separator' }, { role: 'cut', label: 'Recortar' }, { role: 'copy', label: 'Copiar' }, { role: 'paste', label: 'Colar' }, { role: 'selectAll', label: 'Selecionar tudo' }] },
+    { label: 'Ver', submenu: [{ role: 'reload', label: 'Atualizar' }, { role: 'forceReload', label: 'Atualizar sem cache' }, { type: 'separator' }, { role: 'resetZoom', label: 'Tamanho normal' }, { role: 'zoomIn', label: 'Aumentar' }, { role: 'zoomOut', label: 'Diminuir' }, { type: 'separator' }, { role: 'togglefullscreen', label: 'Tela cheia' }, { role: 'toggleDevTools', label: 'Ferramentas do desenvolvedor' }] },
+    { label: 'Janela', submenu: [{ label: 'Apps do Integris', accelerator: 'CmdOrCtrl+Shift+A', click: () => mostrar() }, { label: 'Integris Drive', click: () => mostrarDrive() }, { type: 'separator' }, { role: 'minimize', label: 'Minimizar' }, { role: 'close', label: 'Fechar janela' }] },
+    { label: 'Ajuda', submenu: [{ label: 'Abrir o Integris no navegador', click: () => shell.openExternal(SITE + '/') }, { label: 'Pasta de configuração', click: () => shell.openPath(app.getPath('userData')) }] }
+  ]));
+}
+function atualizarMenus() { if (tray) tray.setContextMenu(menuBarra()); }
+function sair() { app.saindo = true; app.quit(); }
+
+app.on('second-instance', () => mostrar());
+
+app.whenReady().then(() => {
+  drive.iniciar();
+  pacotes = new Pacotes({ pasta: pastaApps(), site: SITE, api: (c) => drive.integris.api(c), buscar });
+  pacotes.aoProgresso((p) => enviar('launcher:progresso', p));
+  ponte = criarPonte({ drive, disco, R, shell, net });
+
+  // janela do Launcher e do Drive: arquivos e prévias do Drive, e os ícones do catálogo
+  protocol.handle('integris', (req) => {
+    const h = new URL(req.url).hostname;
+    if (h === 'arquivo' || h === 'previa') return drive.tratarArquivo(req);
+    if (h === 'icone') return servirIcone(req, pacotes.siteDir, SITE, buscar);
+    return new Response('Não encontrado', { status: 404 });
+  });
+  // janelas dos apps: só integris://apps (sem o servidor de arquivos do Drive)
+  const ses = session.fromPartition(PARTICAO);
+  ses.protocol.handle('integris', criarServidorApps({ siteDir: pacotes.siteDir, site: SITE, net, ponte }));
+  const PERMITIDAS = ['clipboard-read', 'clipboard-sanitized-write', 'fullscreen', 'notifications', 'fileSystem', 'media', 'pointerLock', 'window-management'];
+  ses.setPermissionRequestHandler((wc, perm, ok) => ok(PERMITIDAS.includes(perm)));
+  ses.setPermissionCheckHandler((wc, perm) => PERMITIDAS.includes(perm));
+
+  registrarIpc();
+  menuApp();
+  tray = new Tray(iconeBarra());
+  tray.setToolTip('Integris Launcher');
+  tray.setContextMenu(menuBarra());
+  if (WIN) tray.on('click', () => mostrar());
+  criarJanela(WIN ? process.argv.includes('--oculto') : app.getLoginItemSettings().wasOpenedAsHidden);
+
+  conferirLauncher();
+  setTimeout(atualizarApps, 4000);           // ao abrir: confere se algum app mudou
+  setInterval(atualizarApps, ATUALIZAR_A_CADA);
+  setInterval(conferirLauncher, 6 * 60 * 60 * 1000);
+
+  if (process.env.INTEGRIS_FUMACA) require('./motor/fumaca').rodar({ app, drive, pacotes, ponte, abrirApp, janela: () => janela, janelasApps, sessaoApps, situacao, mostrarDrive });
+});
+app.on('activate', () => mostrar());
+app.on('before-quit', () => { app.saindo = true; });
+app.on('window-all-closed', () => { /* continua na barra de menus / bandeja */ });

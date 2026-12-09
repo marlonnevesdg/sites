@@ -56,7 +56,8 @@ async function abrirNoWindows(abs, appNome) {
 }
 
 /* opts: { app, janela: () => BrowserWindow|null (a janela do Drive), aoMudarConta: () => void,
-           remetenteOk: (webContents) => bool (quem pode usar os canais do Drive; sem isso, qualquer um) } */
+           remetenteOk: (webContents) => bool (quem pode usar os canais do Drive; sem isso, qualquer um),
+           aoEntrar: async (email, senha) => void e aoSair: () => void (o Launcher abre e fecha a sessão dos apps) } */
 function criarDrive(opts) {
   const { app } = opts;
   const janela = () => (opts.janela && opts.janela()) || null;
@@ -144,10 +145,12 @@ function criarDrive(opts) {
     return achado;
   }
   /* Apagar pelo Integris: vai para a « Lixeira do perfil, levando o caminho (Documentos/contrato.pdf -> « Lixeira/Documentos/contrato.pdf).
-     Nada é apagado de vez. A pasta do perfil, a Triagem e a Lixeira em si não vão. */
-  function paraLixeira(abs) {
+     Nada é apagado de vez. A pasta do perfil, a Triagem e a Lixeira em si não vão.
+     opcoes.jaConferido: quem chama já conferiu oculto e #Arquivados (a ponte dos apps do Launcher, que grava arquivos novos). */
+  function paraLixeira(abs, opcoes) {
     abs = normalizar(abs);
-    if (!permitido(abs) || !dentroDeUmLocal(abs)) return { ok: false, erro: 'Fora das pastas do Integris' };
+    const conferido = opcoes && opcoes.jaConferido;
+    if (!(conferido || permitido(abs)) || !dentroDeUmLocal(abs) || !fs.existsSync(abs)) return { ok: false, erro: 'Fora das pastas do Integris' };
     const p = perfilDoArquivo(abs);
     if (!p) return { ok: false, erro: 'Esse arquivo não está na pasta de um perfil' };
     const rel = path.relative(p.abs, abs);
@@ -297,17 +300,22 @@ function criarDrive(opts) {
     handle('conta', () => estadoConta());
     handle('entrar', async (e, email, senha) => {
       try { await integris.entrar(email, senha); } catch (x) { return { erro: x.message }; }
+      if (opts.aoEntrar) try { await opts.aoEntrar(email, senha); } catch (x) { console.error('aoEntrar:', x.message); }
       const ok = await sincronizarConta();
       return ok ? { ok: true, conta: estadoConta() } : { erro: integris.erro || 'Não consegui ler os perfis do Integris' };
     });
-    handle('sairConta', () => { sairConta(); return true; });
+    handle('sairConta', async () => { await sairConta(); return true; });
     // abre páginas do Integris no navegador (só do life-dev.online): esqueci a senha, criar senha
     handle('abrirIntegris', (e, caminho) => { const c = String(caminho || '/login.html'); if (/^\/[\w\-./?=&#%]*$/.test(c) && !c.startsWith('//')) shell.openExternal(SITE + c); });
     handle('sincronizarConta', () => sincronizarConta().then(() => estadoConta()));
     // Windows: cor dos botões minimizar/maximizar/fechar acompanha o tema da interface
     handle('corBarra', (e, cor) => { const j = janela(); if (WIN && j && /^#[0-9a-f]{6}$|^rgb/i.test(String(cor))) try { j.setTitleBarOverlay({ color: '#00000000', symbolColor: String(cor), height: 44 }); } catch (x) { /* nada */ } });
   }
-  function sairConta() { integris.esquecer(); delete config.dados.conta; config.salvar(); if (opts.aoMudarConta) opts.aoMudarConta(); }
+  async function sairConta() {
+    integris.esquecer(); delete config.dados.conta; config.salvar();
+    if (opts.aoSair) try { await opts.aoSair(); } catch (e) { console.error('aoSair:', e.message); }
+    if (opts.aoMudarConta) opts.aoMudarConta();
+  }
 
   function aplicarAjustes() {
     const a = config.dados.ajustes;
@@ -318,6 +326,7 @@ function criarDrive(opts) {
 
   /* Chamar com o app pronto (app.whenReady). */
   function iniciar() {
+    if (opts.antesDeIniciar) opts.antesDeIniciar(app.getPath('userData'));
     config = new Config(app.getPath('userData'));
     previas = new Previas(path.join(app.getPath('userData'), 'previas'));
     integris = new Integris({
@@ -334,7 +343,7 @@ function criarDrive(opts) {
 
   return {
     iniciar, tratarArquivo, montarSnapshot, sincronizarConta, estadoConta, sairConta, vigiar, permitido,
-    pastasDosPerfis, garantirPastasEspeciais, paraLixeira, normalizar, pastaDownloads,
+    pastasDosPerfis, garantirPastasEspeciais, paraLixeira, normalizar, pastaDownloads, dentroDeUmLocal,
     get config() { return config; }, get integris() { return integris; }, get nomeMaquina() { return nomeMaquina; }
   };
 }

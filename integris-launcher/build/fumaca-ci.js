@@ -1,0 +1,188 @@
+/* Teste de fumaça do Integris Launcher, com um life-dev e um Supabase de mentira (servidor local).
+   Uso: node build/fumaca-ci.js electron .            (desenvolvimento)
+        node build/fumaca-ci.js "dist/win-unpacked/Integris Launcher.exe"   (app empacotado, no CI)
+   Confere: login único (a sessão dos apps é outra), catálogo, instalar só arquivos válidos, abrir o app, a ponte
+   com as pastas dos perfis (oculto, #Arquivados, fora da pasta, « Lixeira), atualizar só o que mudou, desinstalar
+   sem tirar o que outro app usa, o Drive junto e sair da conta. */
+const fs = require('fs');
+const os = require('os');
+const path = require('path');
+const http = require('http');
+const crypto = require('crypto');
+const { spawn, execFileSync } = require('child_process');
+
+const WIN = process.platform === 'win32';
+const EMAIL = 'teste@integris.local', SENHA = 'senha-certa';
+const T = fs.mkdtempSync(path.join(process.env.RUNNER_TEMP || os.tmpdir(), 'ila-'));
+const P = (...p) => path.join(T, ...p);
+const escrever = (abs, txt) => { fs.mkdirSync(path.dirname(abs), { recursive: true }); fs.writeFileSync(abs, txt); };
+const md5 = (b) => crypto.createHash('md5').update(b).digest('hex');
+
+/* ---------- pastas do computador ---------- */
+const perfil = P('HD', 'Marlon', 'Pessoal');
+escrever(path.join(perfil, 'Documentos', 'velho.txt'), 'velho');
+escrever(path.join(perfil, '.segredo', 'senhas.txt'), 'segredo');
+escrever(path.join(perfil, '#Arquivados', 'antigo.txt'), 'arquivado');
+escrever(P('HD', 'Marlon', 'fora.txt'), 'fora');
+if (WIN) { escrever(path.join(perfil, 'Escondida', 'x.txt'), 'oculta'); execFileSync('attrib', ['+h', path.join(perfil, 'Escondida')]); }
+escrever(P('dados', 'config.json'), JSON.stringify({
+  versao: 1,
+  usuarios: [{ id: 'marlon', nome: 'Marlon', titular: true, perfis: [{ id: 'pessoal', nome: 'Pessoal' }] }],
+  vinculos: [{ id: 'v1', caminho: P('HD', 'Marlon'), usuario: 'marlon', perfil: '*', perfis: ['pessoal'] }],
+  ajustes: { abrirComMac: false, manterAcordado: false, limiteDownload: 20 }
+}));
+
+/* ---------- o site de mentira ---------- */
+const TESTE_JS = fs.readFileSync(path.join(__dirname, 'fumaca-app.js'), 'utf8');
+let versao = 1;
+const arquivos = () => Object.assign({
+  'app_teste/index.html': '<!doctype html><meta charset="utf-8"><title>App de teste</title><link rel="stylesheet" href="antigo.css"><script src="/inicio/js/comum.js"></script><script src="/app_painel/js/comum-painel.js"></script><script src="app.js"></script>',
+  'app_teste/app.js': TESTE_JS + (versao === 2 ? '\n// versao 2\n' : ''),
+  'app_outro/index.html': '<!doctype html><title>Outro</title><script src="/app_painel/js/comum-painel.js"></script>',
+  'inicio/js/comum.js': 'var COMUM_OK = true;',
+  'inicio/icones/teste.png': Buffer.from('89504e470d0a1a0a', 'hex'),
+  'app_painel/js/comum-painel.js': 'var PAINEL_OK = true;',
+  'evil.txt': 'não era para baixar', 'app_teste/.oculto.js': 'não era para baixar'
+}, versao === 1 ? { 'app_teste/antigo.css': 'body{}' } : {});
+const lista = (pacote) => {
+  const a = arquivos();
+  const meus = Object.keys(a).filter(k => k.startsWith(pacote + '/') && !k.includes('/.'));
+  if (pacote !== 'inicio') meus.push('app_painel/js/comum-painel.js'); // arquivo de outra pasta usado pela página
+  const l = meus.map(k => [k, Buffer.byteLength(a[k]), md5(a[k])]);
+  if (pacote === 'app_teste') l.push(['app_teste/../evil.txt', 5, md5('x')], ['app_teste/.oculto.js', 5, md5('x')], ['evil.txt', 5, md5('x')], ['/etc/passwd', 5, md5('x')]); // nunca baixar
+  return l;
+};
+const hash = (p) => md5(JSON.stringify(lista(p)));
+const info = (p) => ({ versao: '1.' + (p === 'app_teste' ? versao - 1 : 0), hash: hash(p), mudado: '2026-12-09T10:00:00Z', arquivos: lista(p).length, tamanho: lista(p).reduce((s, x) => s + x[1], 0) });
+const pedidos = {};      // quantas vezes cada arquivo foi baixado
+const sessoesApi = [];   // X-Sessao que chegou na API do Launcher
+let emitidos = 0;
+
+const servidor = http.createServer((req, res) => {
+  const u = new URL(req.url, 'http://x');
+  let corpo = '';
+  req.on('data', d => { corpo += d; });
+  req.on('end', () => {
+    const json = (st, o) => { res.writeHead(st, { 'Content-Type': 'application/json' }); res.end(JSON.stringify(o)); };
+    const sessao = req.headers['x-sessao'] || '';
+    if (u.pathname === '/auth/v1/token') {
+      const b = JSON.parse(corpo || '{}');
+      if (u.searchParams.get('grant_type') === 'password' && (b.email !== EMAIL || b.password !== SENHA)) return json(400, { error: 'invalid_grant', error_description: 'Invalid login credentials' });
+      emitidos++;
+      return json(200, { access_token: 'acesso-' + emitidos, refresh_token: 'renova-' + emitidos, expires_in: 3600, token_type: 'bearer', user: { id: 'u-1', email: EMAIL } });
+    }
+    if (u.pathname === '/_teste/mudar') { versao = 2; return json(200, { ok: true }); }
+    if (u.pathname.endsWith('.php') && !/^acesso-/.test(sessao) && u.searchParams.get('a') !== 'launcher') return json(401, { erro: 'Entre de novo (login de novo)' });
+    if (u.pathname === '/inicio/api.php') return json(200, { nome: 'Pessoa Teste' });
+    if (u.pathname === '/app_perfis/api.php') return json(200, [{ id: 'p-pessoal', nome: 'Pessoal', cor: '#e05' }, { id: 'p-trabalho', nome: 'Trabalho' }]);
+    if (u.pathname === '/integris-apps/api.php') {
+      const a = u.searchParams.get('a');
+      if (a === 'launcher') return json(200, { versao: '9.0.0', windows: null, mac: null });
+      sessoesApi.push(sessao);
+      if (a === 'apps') return json(200, {
+        apps: [
+          { id: 'teste', entrada: '/app_teste/', pacotes: ['app_teste', 'inicio'], versao: info('app_teste').versao, tamanho: 999, nome: 'Teste', grupo: 'vida', icone: 'inicio/icones/teste.png', desc: 'App de teste' },
+          { id: 'outro', entrada: '/app_outro/', pacotes: ['app_outro', 'inicio'], versao: '1.0', tamanho: 99, nome: 'Outro', grupo: 'sistema', icone: '', desc: 'Outro app' }
+        ],
+        grupos: { sistema: 'Sistema', vida: 'Vida' },
+        pacotes: { app_teste: info('app_teste'), app_outro: info('app_outro'), inicio: info('inicio') },
+        launcher: { versao: '9.0.0' }, agora: new Date().toISOString()
+      });
+      if (a === 'pacote') { const p = u.searchParams.get('p'); return json(200, Object.assign({ pacote: p, lista: lista(p) }, info(p))); }
+    }
+    if (u.pathname === '/app_teste/api.php') return json(200, { recebido: JSON.parse(corpo || 'null'), sessao, metodo: req.method, a: u.searchParams.get('a') });
+    if (u.pathname === '/app_teste/vai') { res.writeHead(302, { Location: '/app_teste/destino.json' }); return res.end(); }
+    if (u.pathname === '/app_teste/destino.json') return json(200, { redirecionou: true });
+    const rel = decodeURIComponent(u.pathname.slice(1));
+    const a = arquivos();
+    if (a[rel] !== undefined) {
+      pedidos[rel] = (pedidos[rel] || 0) + 1;
+      const tipo = rel.endsWith('.html') ? 'text/html; charset=utf-8' : rel.endsWith('.js') ? 'text/javascript' : rel.endsWith('.png') ? 'image/png' : 'text/css';
+      res.writeHead(200, { 'Content-Type': tipo }); return res.end(a[rel]);
+    }
+    res.writeHead(404); res.end('nao');
+  });
+});
+
+/* ---------- roda o app ---------- */
+let falhas = 0;
+const ok = (cond, txt) => { console.log((cond ? '✓ ' : '✗ ') + txt); if (!cond) falhas++; };
+
+servidor.listen(0, '127.0.0.1', () => {
+  const site = 'http://127.0.0.1:' + servidor.address().port;
+  const [cmd, ...resto] = process.argv.slice(2);
+  const args = resto.concat(process.platform === 'linux' ? ['--no-sandbox'] : []); // só no Linux do teste (root no container)
+  const exe = cmd === 'electron' ? require('electron') : cmd;
+  const saida = P('resultado.json');
+  const filho = spawn(exe, args, {
+    stdio: 'inherit',
+    env: Object.assign({}, process.env, { INTEGRIS_DADOS: P('dados'), INTEGRIS_FUMACA: saida, INTEGRIS_SITE: site, INTEGRIS_SUPABASE: site, INTEGRIS_FUMACA_EMAIL: EMAIL, INTEGRIS_FUMACA_SENHA: SENHA, ELECTRON_ENABLE_LOGGING: '1' })
+  });
+  const limite = setTimeout(() => { console.error('O app não terminou a tempo'); filho.kill(); }, 200000);
+  filho.on('exit', () => {
+    clearTimeout(limite); servidor.close();
+    let r;
+    try { r = JSON.parse(fs.readFileSync(saida, 'utf8')); } catch (e) { console.error('Sem resultado do app'); process.exit(1); }
+    if (r.erro) console.error('Erro no app:', r.erro);
+    const ap = r.app || {};
+    const temErro = (x, txt) => x && x.erro && (!txt || x.erro.includes(txt));
+    const dentroLix = path.join(perfil, '« Lixeira');
+
+    ok(r.launcherSemNode, 'a tela do Launcher não tem acesso ao Node nem aos canais do Drive');
+    ok(r.telaEntrar, 'abre na tela de entrar');
+    ok(r.senhaErrada && r.senhaErrada.erro === 'E-mail ou senha errados', 'senha errada é recusada: ' + JSON.stringify(r.senhaErrada));
+    ok(r.entrou && r.entrou.ok, 'entra com a conta do Integris');
+    ok(r.sessaoApps, 'a sessão dos apps foi gravada (login único)');
+    ok(Array.isArray(r.perfisNoDrive) && r.perfisNoDrive.some(p => p.id === 'p-pessoal'), 'os perfis vêm da conta');
+    ok(r.especiais && r.especiais.length === 1 && r.especiais[0].triagem && r.especiais[0].lixeira, 'a pasta do perfil tem » Triagem e « Lixeira');
+    ok(JSON.stringify(r.catalogo) === JSON.stringify(['teste', 'outro']), 'catálogo lido: ' + JSON.stringify(r.catalogo));
+    ok(r.telaApps >= 3, 'a tela mostra os apps e o Drive: ' + r.telaApps);
+    ok(r.instalou && r.instalou.instalado && r.instalouOutro, 'instala dois apps');
+    ok(r.arquivosLocais && r.arquivosLocais.every(x => x[1]), 'arquivos de tela copiados: ' + JSON.stringify(r.arquivosLocais));
+    ok(!r.foraDaCopia && !pedidos['evil.txt'] && !pedidos['app_teste/.oculto.js'], 'caminho com .., oculto ou fora de pacote não é baixado');
+    ok(r.abriu && r.abriu.ok && /^integris:\/\/apps\/app_teste\//.test(r.appUrl || ''), 'o app abre em integris://apps: ' + r.appUrl);
+    ok(!ap.erroPagina, 'a página do app rodou' + (ap.erroPagina ? ': ' + ap.erroPagina : ''));
+    ok(ap.temPonte && ap.semNode && ap.semDrive, 'o app tem só a ponte IntegrisNativo (sem Node, sem o Drive, sem o Launcher)');
+    ok(ap.sessao === 'acesso-2', 'o app já está logado, com uma sessão só dele: ' + ap.sessao);
+    ok(sessoesApi.length && sessoesApi.every(s => s === 'acesso-1'), 'o Launcher usa a outra sessão nas APIs dele');
+    ok(ap.comum && ap.estaticoLocal === 'local', 'arquivo de tela sai do computador (instalado)');
+    ok(ap.api && ap.api.recebido && ap.api.recebido.ola === 'mundo' && ap.api.sessao === 'acesso-2' && ap.api.metodo === 'POST', 'api.php vai para o site com o corpo e a sessão: ' + JSON.stringify(ap.api));
+    ok(ap.redirect && ap.redirect.redirecionou, 'redirecionamento do site continua dentro de integris://apps: ' + JSON.stringify(ap.redirect));
+    ok(ap.arquivoDoDrive !== 200, 'o app não alcança o servidor de arquivos do Drive: ' + ap.arquivoDoDrive);
+    ok(ap.perfis && ap.perfis.length === 2 && ap.perfis[0].temPasta && !ap.perfis[1].temPasta, 'perfis da conta, com e sem pasta: ' + JSON.stringify(ap.perfis));
+    const l = ap.lista || [];
+    ok(l[0] === '» Triagem' && l[l.length - 1] === '« Lixeira' && l.includes('Documentos'), 'lista com » Triagem primeiro e « Lixeira por último: ' + JSON.stringify(l));
+    ok(!l.some(n => n.startsWith('.') || /arquivados/i.test(n) || n === 'Escondida'), 'a lista não tem oculto nem #Arquivados');
+    ok(ap.gravou && ap.gravou.ok && ap.leu && ap.leu.ok === 'olá', 'grava e lê um arquivo');
+    ok(temErro(ap.gravouDeNovo, 'Já existe'), 'não grava por cima sem pedir');
+    ok(ap.substituiu && ap.substituiu.ok && ap.substituiu.ok.anterior === '« Lixeira/Documentos/nota.txt' && ap.leuNova.ok === 'nova', 'gravar por cima guarda a versão anterior na « Lixeira: ' + JSON.stringify(ap.substituiu));
+    ok(ap.bytes && ap.bytes.ok === 4 && ap.url === 'nova', 'lê em bytes e pelo endereço da ponte');
+    ok(JSON.stringify(ap.binario && ap.binario.ok) === '[1,2,3,250]', 'grava e lê bytes');
+    ok(temErro(ap.oculto) && temErro(ap.arquivado) && temErro(ap.fora) && temErro(ap.absoluto), 'oculto, #Arquivados, .. e caminho absoluto são recusados: ' + [ap.oculto, ap.arquivado, ap.fora, ap.absoluto].map(x => x && x.erro).join(' | '));
+    ok(ap.urlOculto === 403, 'nem pelo endereço da ponte o oculto sai: ' + ap.urlOculto);
+    ok(temErro(ap.naLixeira, 'Lixeira'), 'nada é gravado direto na « Lixeira');
+    ok(ap.apagou && ap.apagou.ok && ap.apagou.ok.caminho === '« Lixeira/Documentos/velho.txt', 'apagar leva para a « Lixeira do perfil com o caminho');
+    ok(temErro(ap.apagarLixeira), 'a « Lixeira em si não vai para a Lixeira');
+    ok(temErro(ap.exe, 'Programas'), 'programa não é aberto pela ponte');
+    ok(temErro(ap.perfilErrado, 'Perfil'), 'perfil que não é da conta é recusado');
+    if (WIN) ok(temErro(ap.ocultoWin), 'pasta com o atributo oculto do Windows é recusada');
+    ok(fs.readFileSync(path.join(perfil, 'Documentos', 'nota.txt'), 'utf8') === 'nova' && fs.readFileSync(path.join(dentroLix, 'Documentos', 'nota.txt'), 'utf8') === 'olá', 'no disco: a nova no lugar e a anterior na « Lixeira');
+    ok(!fs.existsSync(path.join(perfil, 'Documentos', 'velho.txt')) && fs.readFileSync(path.join(dentroLix, 'Documentos', 'velho.txt'), 'utf8') === 'velho', 'no disco: o apagado está na « Lixeira');
+    ok(!fs.readdirSync(path.join(perfil, 'Documentos')).some(n => n.endsWith('.tmp')), 'nenhum arquivo temporário ficou para trás');
+    ok(fs.existsSync(path.join(perfil, '.segredo', 'senhas.txt')) && fs.existsSync(path.join(perfil, '#Arquivados', 'antigo.txt')) && fs.existsSync(P('HD', 'Marlon', 'fora.txt')), 'oculto, #Arquivados e o que está fora continuam intactos');
+    ok(r.reabriuMesmaJanela, 'abrir de novo traz a mesma janela');
+    ok(r.atualizou && r.atualizou.instalado && !r.atualizou.desatualizado && r.atualizou.versaoLocal === '1.1' && r.conteudoNovo, 'atualiza para a versão nova: ' + JSON.stringify(r.atualizou && { v: r.atualizou.versaoLocal, d: r.atualizou.desatualizado }));
+    ok(pedidos['app_teste/index.html'] === 1 && pedidos['app_teste/app.js'] === 2, 'na atualização só o arquivo que mudou é baixado de novo: ' + JSON.stringify(pedidos));
+    ok(r.saiuDoSite, 'arquivo que saiu do site sai da cópia');
+    ok(r.desinstalou === true, 'desinstala');
+    const dd = Object.fromEntries(r.depoisDeDesinstalar || []);
+    ok(dd['app_teste/index.html'] === false && dd['inicio/js/comum.js'] && dd['app_painel/js/comum-painel.js'] && dd['app_outro/index.html'], 'desinstalar não tira o que o outro app usa: ' + JSON.stringify(dd));
+    ok(r.drive && r.drive.nativo && /Integris Drive/.test(r.drive.titulo || ''), 'o Integris Drive abre dentro do Launcher: ' + JSON.stringify(r.drive));
+    ok(r.driveConta && r.driveConta.logado, 'o Drive já está com a conta');
+    ok(r.sessaoDepoisDeSair === false && r.telaEntrarDepois, 'sair da conta tira a sessão dos apps');
+    ok(!r.erro && !r.ultimoErro, 'sem erros' + (r.ultimoErro ? ': ' + r.ultimoErro : ''));
+    console.log(falhas ? '\n' + falhas + ' falha(s)' : '\nFumaça do Launcher OK');
+    if (!falhas) fs.rmSync(T, { recursive: true, force: true });
+    process.exit(falhas ? 1 : 0);
+  });
+});

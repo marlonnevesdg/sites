@@ -1,0 +1,71 @@
+{
+  "name": "integris-launcher",
+  "productName": "Integris Launcher",
+  "version": "0.1.0",
+  "description": "Integris Launcher: um login só, os apps do Integris instalados no computador e o Integris Drive junto",
+  "main": "main.js",
+  "private": true,
+  "scripts": {
+    "preparar": "node build/preparar.js",
+    "start": "npm run preparar && electron .",
+    "test": "npm run preparar && node build/testar-pacotes.js",
+    "fumaca": "npm run preparar && node build/fumaca-ci.js electron .",
+    "dist:win": "npm run preparar && electron-builder --win nsis zip --x64 --publish never",
+    "dist:mac": "npm run preparar && electron-builder --mac dmg zip --universal --publish never"
+  },
+  "devDependencies": {
+    "electron": "33.2.0",
+    "electron-builder": "25.1.8"
+  },
+  "build": {
+    "appId": "online.life-dev.integris.launcher",
+    "productName": "Integris Launcher",
+    "files": [
+      "main.js",
+      "preload-launcher.js",
+      "preload-app.js",
+      "motor/**",
+      "drive/**",
+      "ui/**",
+      "assets/**",
+      "package.json"
+    ],
+    "directories": {
+      "buildResources": "build",
+      "output": "dist"
+    },
+    "publish": null,
+    "mac": {
+      "category": "public.app-category.productivity",
+      "identity": null,
+      "icon": "build/icon.png",
+      "extendInfo": {
+        "NSDocumentsFolderUsageDescription": "Para ler as pastas que você escolher no Integris Drive.",
+        "NSDownloadsFolderUsageDescription": "Para mostrar seus Downloads e enviar arquivos para os perfis.",
+        "NSRemovableVolumesUsageDescription": "Para ler as pastas escolhidas nos HDs externos.",
+        "NSDesktopFolderUsageDescription": "Para ler as pastas que você escolher na Mesa."
+      },
+      "artifactName": "Integris-Launcher-${version}-mac.${ext}"
+    },
+    "dmg": {
+      "title": "Integris Launcher"
+    },
+    "win": {
+      "icon": "build/icon.png",
+      "artifactName": "Integris-Launcher-${version}-win-${arch}.${ext}"
+    },
+    "nsis": {
+      "oneClick": false,
+      "perMachine": false,
+      "allowToChangeInstallationDirectory": true,
+      "createDesktopShortcut": true,
+      "createStartMenuShortcut": true,
+      "shortcutName": "Integris Launcher",
+      "installerLanguages": [
+        "pt_BR"
+      ],
+      "language": "1046",
+      "artifactName": "Integris-Launcher-Instalar-${version}.${ext}"
+    }
+  }
+}

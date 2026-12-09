@@ -1,0 +1,68 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; img-src 'self' integris: data:; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; script-src 'self'; connect-src 'none'">
+<title>Integris</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="launcher.css">
+</head>
+<body>
+<div class="fundo" aria-hidden="true"><i></i><i></i><i></i></div>
+
+<header class="topo">
+  <div class="marca"><img src="integris.png" alt=""><b>Integris</b><span>Launcher</span></div>
+  <div class="espaco"></div>
+  <button id="bt-drive" class="vidro botao" type="button" hidden>
+    <img src="../assets/icone.png" alt=""> Integris Drive
+  </button>
+  <div id="conta" class="conta" hidden>
+    <button id="bt-conta" class="vidro botao" type="button" aria-haspopup="menu" aria-expanded="false"><span class="avatar" id="avatar">?</span><span class="corta" id="conta-nome"></span></button>
+    <div id="menu-conta" class="menu vidro" role="menu" hidden>
+      <p class="menu-info"><b id="conta-nome-2"></b><span id="conta-email"></span></p>
+      <button type="button" role="menuitem" id="bt-drive-conta">Pastas do Integris Drive</button>
+      <button type="button" role="menuitem" id="bt-sair">Sair da conta</button>
+    </div>
+  </div>
+</header>
+
+<main id="tela-entrar" class="tela-entrar" hidden>
+  <form id="form-entrar" class="cartao-entrar vidro" autocomplete="on">
+    <img src="integris.png" alt="" class="logo">
+    <h1>Entrar no Integris</h1>
+    <p class="sub">A mesma conta do life-dev.online. Entra uma vez aqui e vale para o Integris Drive e para todos os apps.</p>
+    <label>E-mail<input id="email" type="email" autocomplete="username" required></label>
+    <label>Senha<input id="senha" type="password" autocomplete="current-password" required></label>
+    <p id="erro-entrar" class="erro" role="alert" hidden></p>
+    <button id="bt-entrar" class="primario grande" type="submit">Entrar</button>
+    <button id="bt-esqueci" class="link" type="button">Esqueci a senha</button>
+  </form>
+</main>
+
+<main id="tela-apps" class="tela-apps" hidden>
+  <div id="faixa-versao" class="faixa vidro" hidden>
+    <span>Tem uma versão nova do Integris Launcher (<b id="nova-versao"></b>).</span>
+    <button id="bt-baixar" class="primario" type="button">Baixar</button>
+  </div>
+  <section class="resumo">
+    <div>
+      <h1>Apps do Integris</h1>
+      <p id="status" class="status" aria-live="polite"></p>
+    </div>
+    <div class="acoes">
+      <button id="bt-conferir" class="vidro botao" type="button">Conferir atualizações</button>
+      <button id="bt-todos" class="primario" type="button" hidden>Instalar todos</button>
+    </div>
+  </section>
+  <div id="grupos" class="grupos"></div>
+</main>
+
+<div id="pop" class="menu vidro pop" role="menu" hidden></div>
+<div id="aviso" class="aviso" role="status" hidden></div>
+<footer id="rodape" class="rodape"></footer>
+<script src="launcher.js"></script>
+</body>
+</html>

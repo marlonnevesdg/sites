@@ -1,0 +1,42 @@
+/* Página de teste que o fumaca-ci.js serve como app_teste/app.js: roda dentro da janela do app no Launcher
+   e grava em window.RESULTADO o que a ponte IntegrisNativo fez. */
+(async () => {
+  const r = {};
+  const N = window.IntegrisNativo;
+  const tenta = async (f) => { try { return { ok: await f() }; } catch (e) { return { erro: e.message }; } };
+  r.temPonte = !!N && N.launcher === true;
+  r.semNode = typeof require === 'undefined' && typeof process === 'undefined';
+  r.semDrive = typeof window.Nativo === 'undefined' && typeof window.Launcher === 'undefined';
+  const sb = localStorage.getItem('sb-liwbuoosxtzjuogphkwn-auth-token');
+  r.sessao = sb ? JSON.parse(sb).access_token : null;
+  r.comum = typeof COMUM_OK !== 'undefined' && typeof PAINEL_OK !== 'undefined';
+  r.estaticoLocal = (await fetch('/inicio/js/comum.js')).headers.get('x-integris');
+  const api = await fetch('/app_teste/api.php?a=eco', { method: 'POST', headers: { 'X-Sessao': r.sessao || '', 'Content-Type': 'application/json' }, body: JSON.stringify({ ola: 'mundo' }) });
+  r.api = await api.json();
+  r.redirect = await fetch('/app_teste/vai').then(x => x.json()).catch(e => 'falhou: ' + e.message);
+  r.arquivoDoDrive = await fetch('integris://arquivo/?p=' + encodeURIComponent('/etc/hosts')).then(x => x.status, () => 'bloqueado');
+  const perfis = await N.perfis();
+  r.perfis = perfis;
+  const p = perfis[0] && perfis[0].id;
+  r.lista = (await N.listar(p, '')).map(i => i.nome);
+  r.gravou = await tenta(() => N.gravar(p, 'Documentos/nota.txt', 'olá'));
+  r.leu = await tenta(() => N.lerTexto(p, 'Documentos/nota.txt'));
+  r.gravouDeNovo = await tenta(() => N.gravar(p, 'Documentos/nota.txt', 'x'));
+  r.substituiu = await tenta(() => N.gravar(p, 'Documentos/nota.txt', 'nova', { substituir: true }));
+  r.leuNova = await tenta(() => N.lerTexto(p, 'Documentos/nota.txt'));
+  r.bytes = await tenta(async () => (await N.lerBytes(p, 'Documentos/nota.txt')).length);
+  r.url = await fetch(N.url(p, 'Documentos/nota.txt')).then(x => x.text());
+  r.binario = await tenta(async () => { await N.gravar(p, 'Documentos/bin.dat', new Uint8Array([1, 2, 3, 250])); return Array.from(await N.lerBytes(p, 'Documentos/bin.dat')); });
+  r.oculto = await tenta(() => N.lerTexto(p, '.segredo/senhas.txt'));
+  r.arquivado = await tenta(() => N.lerTexto(p, '#Arquivados/antigo.txt'));
+  r.fora = await tenta(() => N.lerTexto(p, '../fora.txt'));
+  r.absoluto = await tenta(() => N.lerTexto(p, '/etc/hosts'));
+  r.urlOculto = await fetch(N.url(p, '.segredo/senhas.txt')).then(x => x.status);
+  r.naLixeira = await tenta(() => N.gravar(p, '« Lixeira/x.txt', 'x'));
+  r.apagou = await tenta(() => N.paraLixeira(p, 'Documentos/velho.txt'));
+  r.apagarLixeira = await tenta(() => N.paraLixeira(p, '« Lixeira'));
+  r.exe = await tenta(async () => { await N.gravar(p, 'Documentos/programa.exe', 'MZ'); return N.abrir(p, 'Documentos/programa.exe'); });
+  r.perfilErrado = await tenta(() => N.listar('nao-existe', ''));
+  if (N.plataforma === 'windows') r.ocultoWin = await tenta(() => N.lerTexto(p, 'Escondida/x.txt'));
+  window.RESULTADO = r;
+})().catch(e => { window.RESULTADO = { erroPagina: e.message + ' ' + e.stack }; });

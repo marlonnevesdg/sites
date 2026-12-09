@@ -1,0 +1,86 @@
+/* Teste de fumaça do Launcher (só roda com INTEGRIS_FUMACA, chamado por build/fumaca-ci.js com um site de mentira):
+   entra pela tela, lê o catálogo, instala dois apps, abre um (que testa a ponte e a sessão lá dentro), atualiza,
+   desinstala, abre o Drive e sai da conta. Grava o resultado em JSON no arquivo de INTEGRIS_FUMACA e fecha. */
+const fs = require('fs');
+const path = require('path');
+const { net } = require('electron');
+
+const espera = (ms) => new Promise(r => setTimeout(r, ms));
+async function ate(fn, ms, passo) { const fim = Date.now() + ms; let v; while (Date.now() < fim) { try { v = await fn(); if (v) return v; } catch (e) { /* ainda não */ } await espera(passo || 200); } return v; }
+const carregou = (w) => new Promise(res => { if (!w.webContents.isLoading()) return res(); w.webContents.once('did-finish-load', res); });
+
+function rodar(ctx) {
+  const { app, drive, pacotes, janela, janelasApps, sessaoApps } = ctx;
+  const r = {};
+  const site = process.env.INTEGRIS_SITE;
+  let terminou = false;
+  const fim = (extra) => {
+    if (terminou) return; terminou = true;
+    try { fs.writeFileSync(process.env.INTEGRIS_FUMACA, JSON.stringify(Object.assign(r, extra || {}), null, 1)); } catch (e) { console.error(e); }
+    app.saindo = true; setTimeout(() => app.exit(0), 200);
+  };
+  setTimeout(() => fim({ erro: 'tempo esgotado' }), 170000); // no Windows cada conferência de oculto chama o PowerShell
+
+  (async () => {
+    const w = janela();
+    await carregou(w);
+    await espera(800);
+    const js = (c) => w.webContents.executeJavaScript(c, true);
+    r.launcherSemNode = await js('typeof require === "undefined" && typeof process === "undefined" && typeof window.Nativo === "undefined"');
+    r.telaEntrar = await js('!document.querySelector("#tela-entrar").hidden && document.querySelector("#tela-apps").hidden');
+    r.senhaErrada = await js('Launcher.entrar("' + process.env.INTEGRIS_FUMACA_EMAIL + '", "errada")');
+    r.entrou = await js('Launcher.entrar(' + JSON.stringify(process.env.INTEGRIS_FUMACA_EMAIL) + ',' + JSON.stringify(process.env.INTEGRIS_FUMACA_SENHA) + ')');
+    r.sessaoApps = await sessaoApps.temSessao();
+    r.perfisNoDrive = (drive.config.dados.usuarios.find(u => u.titular) || {}).perfis;
+    r.especiais = drive.pastasDosPerfis().map(p => ({ perfil: p.perfil, triagem: fs.existsSync(path.join(p.abs, '» Triagem')), lixeira: fs.existsSync(path.join(p.abs, '« Lixeira')) }));
+
+    const cat = await js('Launcher.catalogo()');
+    r.catalogo = cat && cat.apps ? cat.apps.map(a => a.id) : cat;
+    await espera(400);
+    r.telaApps = await js('!document.querySelector("#tela-apps").hidden && document.querySelectorAll(".cartao").length');
+    const inst = await js('Launcher.instalar("teste")');
+    r.instalou = inst && inst.apps ? inst.apps.find(a => a.id === 'teste') : inst;
+    const inst2 = await js('Launcher.instalar("outro")');
+    r.instalouOutro = !!(inst2 && inst2.apps && inst2.apps.find(a => a.id === 'outro').instalado);
+    r.arquivosLocais = ['app_teste/index.html', 'app_teste/app.js', 'inicio/js/comum.js', 'app_painel/js/comum-painel.js', 'app_outro/index.html'].map(f => [f, fs.existsSync(path.join(pacotes.siteDir, ...f.split('/')))]);
+    r.foraDaCopia = fs.existsSync(path.join(pacotes.raiz, 'evil.txt')) || fs.existsSync(path.join(pacotes.siteDir, 'evil.txt')) || fs.existsSync(path.join(pacotes.siteDir, 'app_teste', '.oculto.js'));
+
+    // abre o app: a página de teste usa a ponte e grava o resultado em window.RESULTADO
+    r.abriu = await js('Launcher.abrir("teste")');
+    const wa = await ate(() => janelasApps.get('teste'), 5000);
+    await carregou(wa);
+    r.app = await ate(() => wa.webContents.executeJavaScript('window.RESULTADO || null'), 25000, 300);
+    r.appUrl = wa.webContents.getURL();
+    r.appTitulo = wa.getTitle();
+    r.reabriuMesmaJanela = (await js('Launcher.abrir("teste")'), janelasApps.get('teste') === wa);
+
+    // versão nova no site: só o arquivo que mudou é baixado de novo
+    await net.fetch(site + '/_teste/mudar', { method: 'POST' });
+    const at = await js('Launcher.atualizar()');
+    r.atualizou = at && at.apps ? at.apps.find(a => a.id === 'teste') : at;
+    r.conteudoNovo = fs.readFileSync(path.join(pacotes.siteDir, 'app_teste', 'app.js'), 'utf8').includes('versao 2');
+    r.saiuDoSite = !fs.existsSync(path.join(pacotes.siteDir, 'app_teste', 'antigo.css'));
+
+    // desinstalar o teste: o que o outro app também usa fica
+    wa.close();
+    const des = await js('Launcher.desinstalar("teste")');
+    r.desinstalou = des && des.apps ? !des.apps.find(a => a.id === 'teste').instalado : des;
+    r.depoisDeDesinstalar = ['app_teste/index.html', 'inicio/js/comum.js', 'app_painel/js/comum-painel.js', 'app_outro/index.html'].map(f => [f, fs.existsSync(path.join(pacotes.siteDir, ...f.split('/')))]);
+
+    // o Drive abre dentro do Launcher, já com a conta
+    const wd = ctx.mostrarDrive();
+    await carregou(wd);
+    await espera(2500);
+    r.drive = await wd.webContents.executeJavaScript('({ titulo: document.title, nativo: typeof window.Nativo === "object" })');
+    r.driveConta = await wd.webContents.executeJavaScript('window.Nativo.conta()');
+
+    // sair da conta: a sessão dos apps sai junto
+    await js('Launcher.sair()');
+    r.sessaoDepoisDeSair = await sessaoApps.temSessao();
+    r.telaEntrarDepois = await js('!document.querySelector("#tela-entrar").hidden');
+    r.ultimoErro = app.ultimoErro || null;
+    fim();
+  })().catch(e => fim({ erro: e && e.stack || String(e) }));
+}
+
+module.exports = { rodar };
