@@ -87,13 +87,14 @@ function lerArvore(raizAbs, opts) {
       const filhoAbs = path.join(abs, e.name);
       // ocultos e #Arquivados: nem o nome sai daqui (não são lidos, não vão para a interface)
       if (R.ehArquivado(e.name) || R.ehOculto(e.name) || escondido(filhoAbs)) continue;
+      if (e.isFile() && R.ehArquivoInterno(e.name)) continue; // ficha do Player (.player), _thumb.jpg, .crswap: ficam ao lado, não aparecem
       if (e.isSymbolicLink()) continue; // link simbólico (ou junção do Windows) pode apontar para fora: não segue
       contador++;
       if (e.isDirectory()) {
         ver(filhoAbs);
         if (R.ehIgnorado(e.name)) { pasta.filhos.push({ nome: e.name, abs: filhoAbs, pasta: true, filhos: [] }); continue; }
         let filhos1 = [];
-        try { filhos1 = fs.readdirSync(filhoAbs, { withFileTypes: true }).filter(x => !R.ehOculto(x.name) && !R.ehArquivado(x.name) && !escondido(path.join(filhoAbs, x.name))).map(x => ({ nome: x.name, pasta: x.isDirectory(), conteudo: x.name === 'style.css' ? lerInicio(path.join(filhoAbs, x.name)) : '' })); } catch (err) { /* sem acesso */ }
+        try { filhos1 = fs.readdirSync(filhoAbs, { withFileTypes: true }).filter(x => !R.ehOculto(x.name) && !R.ehArquivado(x.name) && !(x.isFile() && R.ehArquivoInterno(x.name)) && !escondido(path.join(filhoAbs, x.name))).map(x => ({ nome: x.name, pasta: x.isDirectory(), conteudo: x.name === 'style.css' ? lerInicio(path.join(filhoAbs, x.name)) : '' })); } catch (err) { /* sem acesso */ }
         if (R.lerPacoteDev(filhos1)) {
           // DEV: item único, sem ler por dentro (só o primeiro nível para a capa e as regras)
           const capa = filhos1.find(x => /^capa\.(jpe?g|png|webp)$/i.test(x.nome));

@@ -50,6 +50,13 @@
     return IGNORADOS.includes(nome);
   }
 
+  /* Arquivo interno de um app, guardado ao lado do arquivo dele: a ficha do Player (<nome>.player, com as
+     informações e as miniaturas), a prévia antiga (_thumb.jpg) e a gravação pela metade do navegador (.crswap).
+     Não aparece nas listas nem no Drive; não é oculto, então a ponte do Launcher ainda lê e grava a ficha. */
+  function ehArquivoInterno(nome) {
+    return /\.player$|_thumb\.jpg$|\.crswap$/i.test(nome || '');
+  }
+
   /* Pasta cujo nome começa com data 2025.04.23 ou 2025-04-23 é projeto. */
   const RE_PROJETO = /^(\d{4})[.-](\d{2})[.-](\d{2})\b\s*(.*)$/;
   function lerProjeto(nome) {
@@ -198,7 +205,7 @@
     return (i === 0 ? b : b.toFixed(b < 10 ? 1 : 0)).toString().replace('.', ',') + ' ' + u[i];
   }
 
-  const Regras = { ehPastaDoSistema, acharVolume, separarPorPerfil, extensao, tipoDoArquivo, ehOculto, ehArquivado, ehIgnorado, lerProjeto, lerPacoteDev, sugerirBibliotecaFontes, previaPara, resolverCaminho, avaliarPedido, caminhoLixeira, nomeVersaoAnterior, formatarBytes, TRIAGEM, LIXEIRA, ehPastaEspecial };
+  const Regras = { ehPastaDoSistema, acharVolume, separarPorPerfil, extensao, tipoDoArquivo, ehOculto, ehArquivado, ehIgnorado, ehArquivoInterno, lerProjeto, lerPacoteDev, sugerirBibliotecaFontes, previaPara, resolverCaminho, avaliarPedido, caminhoLixeira, nomeVersaoAnterior, formatarBytes, TRIAGEM, LIXEIRA, ehPastaEspecial };
   if (typeof module !== 'undefined' && module.exports) module.exports = Regras;
   else raiz.Regras = Regras;
 })(typeof window !== 'undefined' ? window : globalThis);

@@ -25,10 +25,19 @@ escrever(path.join(perfil, '.segredo', 'senhas.txt'), 'segredo');
 escrever(path.join(perfil, '#Arquivados', 'antigo.txt'), 'arquivado');
 escrever(P('HD', 'Marlon', 'fora.txt'), 'fora');
 if (WIN) { escrever(path.join(perfil, 'Escondida', 'x.txt'), 'oculta'); execFileSync('attrib', ['+h', path.join(perfil, 'Escondida')]); }
+// o mesmo perfil num segundo lugar (HD2), e um vídeo do Player com o .player dele, a prévia antiga e um temporário
+const perfil2 = P('HD2', 'Marlon', 'Pessoal');
+escrever(path.join(perfil2, 'Imagens', 'foto2.png'), 'png2');
+escrever(path.join(perfil, 'Imagens', 'foto.png'), 'png1');
+escrever(path.join(perfil, 'Imagens', 'clipe.mp4'), 'mp4');
+escrever(path.join(perfil, 'Imagens', 'clipe.player'), 'PLAYER 1 2\n{}\n');
+escrever(path.join(perfil, 'Imagens', 'clipe_thumb.jpg'), 'jpg');
+escrever(path.join(perfil, 'Imagens', 'clipe.mp4.crswap'), 'tmp');
 escrever(P('dados', 'config.json'), JSON.stringify({
   versao: 1,
   usuarios: [{ id: 'marlon', nome: 'Marlon', titular: true, perfis: [{ id: 'pessoal', nome: 'Pessoal' }] }],
-  vinculos: [{ id: 'v1', caminho: P('HD', 'Marlon'), usuario: 'marlon', perfil: '*', perfis: ['pessoal'] }],
+  vinculos: [{ id: 'v1', caminho: P('HD', 'Marlon'), usuario: 'marlon', perfil: '*', perfis: ['pessoal'] },
+    { id: 'v2', caminho: P('HD2', 'Marlon'), usuario: 'marlon', perfil: '*', perfis: ['pessoal'] }],
   ajustes: { abrirComMac: false, manterAcordado: false, limiteDownload: 20 }
 }));
 
@@ -134,7 +143,7 @@ servidor.listen(0, '127.0.0.1', () => {
     ok(r.entrou && r.entrou.ok, 'entra com a conta do Integris');
     ok(r.sessaoApps, 'a sessão dos apps foi gravada (login único)');
     ok(Array.isArray(r.perfisNoDrive) && r.perfisNoDrive.some(p => p.id === 'p-pessoal'), 'os perfis vêm da conta');
-    ok(r.especiais && r.especiais.length === 1 && r.especiais[0].triagem && r.especiais[0].lixeira, 'a pasta do perfil tem » Triagem e « Lixeira');
+    ok(r.especiais && r.especiais.length === 2 && r.especiais.every(x => x.triagem && x.lixeira), 'as duas pastas do perfil têm » Triagem e « Lixeira');
     ok(JSON.stringify(r.catalogo) === JSON.stringify(['teste', 'outro']), 'catálogo lido: ' + JSON.stringify(r.catalogo));
     ok(r.telaApps >= 3, 'a tela mostra os apps e o Drive: ' + r.telaApps);
     ok(r.instalou && r.instalou.instalado && r.instalouOutro, 'instala dois apps');
@@ -170,6 +179,36 @@ servidor.listen(0, '127.0.0.1', () => {
     ok(!fs.existsSync(path.join(perfil, 'Documentos', 'velho.txt')) && fs.readFileSync(path.join(dentroLix, 'Documentos', 'velho.txt'), 'utf8') === 'velho', 'no disco: o apagado está na « Lixeira');
     ok(!fs.readdirSync(path.join(perfil, 'Documentos')).some(n => n.endsWith('.tmp')), 'nenhum arquivo temporário ficou para trás');
     ok(fs.existsSync(path.join(perfil, '.segredo', 'senhas.txt')) && fs.existsSync(path.join(perfil, '#Arquivados', 'antigo.txt')) && fs.existsSync(P('HD', 'Marlon', 'fora.txt')), 'oculto, #Arquivados e o que está fora continuam intactos');
+
+    // locais: o mesmo perfil no HD e no HD2
+    const locais = ap.locais || [];
+    ok(locais.length === 2 && locais[0].id === 'v1' && locais[1].id === 'v2' && locais.every(x => x.nome && x.curto && ['hd', 'interno', 'gdrive'].includes(x.tipo)), 'o perfil diz os seus locais (nome, nome curto e tipo): ' + JSON.stringify(locais));
+    ok(locais.length === 2 && locais[0].nome !== locais[1].nome, 'dois locais nunca têm o mesmo nome');
+    ok(!JSON.stringify(ap.perfis || '').includes(T) && !JSON.stringify(ap.arvore || '').includes(T), 'o endereço do computador não vai para o app');
+    ok(ap.listaL2 && ap.listaL2.ok && ap.listaL2.ok[0] === '» Triagem' && ap.listaL2.ok.includes('Imagens'), 'lista a pasta do perfil no segundo local: ' + JSON.stringify(ap.listaL2));
+    const li = (ap.listaImagens && ap.listaImagens.ok) || [];
+    ok(li.includes('clipe.mp4') && li.includes('foto.png') && !li.some(n => /\.player$|_thumb\.jpg$|\.crswap$/i.test(n)), 'a lista não mostra .player, a prévia antiga nem o temporário: ' + JSON.stringify(ap.listaImagens));
+    const nomesDaArvore = (n, pre) => ((n && n.filhos) || []).flatMap(f => [(pre || '') + f.nome].concat(f.pasta ? nomesDaArvore(f, (pre || '') + f.nome + '/') : []));
+    const arv = (ap.arvore && ap.arvore.ok) || null, nomes = nomesDaArvore(arv);
+    ok(arv && arv.pasta && nomes.includes('Imagens/foto.png') && nomes.includes('Imagens/clipe.mp4') && nomes.includes('Documentos/nota.txt'), 'a árvore inteira do local num pedido só: ' + JSON.stringify(nomes));
+    ok(arv && !nomes.some(n => /(^|\/)\.|arquivados|\.player$|_thumb\.jpg$|\.crswap$/i.test(n)) && !nomes.includes('Escondida'), 'a árvore não tem oculto, #Arquivados nem os arquivos internos do Player');
+    ok(arv && arv.filhos[0].nome === '» Triagem' && arv.filhos[arv.filhos.length - 1].nome === '« Lixeira', 'na árvore também: » Triagem primeiro e « Lixeira por último');
+    const foto = arv && (arv.filhos.find(f => f.nome === 'Imagens') || { filhos: [] }).filhos.find(f => f.nome === 'foto.png');
+    ok(foto && foto.tamanho === 4 && typeof foto.mod === 'string' && !('abs' in foto), 'cada arquivo da árvore vem com tamanho e data: ' + JSON.stringify(foto));
+    ok(nomesDaArvore(ap.arvoreL2 && ap.arvoreL2.ok).includes('Imagens/foto2.png'), 'a árvore do segundo local: ' + JSON.stringify(ap.arvoreL2));
+    ok(temErro(ap.localErrado, 'Local'), 'local que não é do perfil é recusado: ' + JSON.stringify(ap.localErrado));
+    ok(ap.urlL2 === '200 4', 'o endereço da ponte entrega o arquivo do segundo local: ' + ap.urlL2);
+    ok(ap.urlSemL2 === 404, 'sem dizer o local, o endereço usa o primeiro (onde esse arquivo não está): ' + ap.urlSemL2);
+    ok(ap.fichaDoPlayer && ap.fichaDoPlayer.ok === 'PLAYER 1 2\n{}\n', 'lê o .player que o Player gravou: ' + JSON.stringify(ap.fichaDoPlayer));
+    ok(ap.semFicha && ap.semFicha.ok === null, 'arquivo sem .player: vazio, sem erro: ' + JSON.stringify(ap.semFicha));
+    ok(ap.gravouFicha && ap.gravouFicha.ok && ap.gravouFichaDeNovo && ap.gravouFichaDeNovo.ok && ap.leuFicha && ap.leuFicha.ok === 'PLAYER 1 13\n{"ficha":{}}\nJPG', 'grava o .player ao lado do arquivo e lê de volta: ' + JSON.stringify([ap.gravouFicha, ap.gravouFichaDeNovo, ap.leuFicha]));
+    ok(fs.existsSync(path.join(perfil, 'Imagens', 'foto.player')) && !fs.existsSync(path.join(dentroLix, 'Imagens', 'foto.player')), 'no disco: foto.player ao lado da foto, sem cópia na « Lixeira');
+    ok(!fs.readdirSync(path.join(perfil, 'Imagens')).some(n => /\.tmp$/.test(n)), 'o .player não deixa temporário para trás');
+    ok(temErro(ap.fichaInvalida) && temErro(ap.fichaSemArquivo) && temErro(ap.fichaDeFicha) && temErro(ap.fichaDePasta), 'só grava .player de verdade, e só ao lado de um arquivo que existe: ' + [ap.fichaInvalida, ap.fichaSemArquivo, ap.fichaDeFicha, ap.fichaDePasta].map(x => x && x.erro).join(' | '));
+    ok(temErro(ap.fichaOculta) && temErro(ap.fichaNaLixeira), '.player não entra em oculto nem na « Lixeira: ' + [ap.fichaOculta, ap.fichaNaLixeira].map(x => x && x.erro).join(' | '));
+    ok(ap.fichaL2 && ap.fichaL2.ok && fs.existsSync(path.join(perfil2, 'Imagens', 'foto2.player')), 'grava o .player no segundo local');
+    ok(ap.listaDepoisDaFicha && ap.listaDepoisDaFicha.ok && !ap.listaDepoisDaFicha.ok.includes('foto.player'), 'o .player gravado também não aparece na lista');
+    ok(r.driveSemInternos === true, 'o Drive também não mostra .player, a prévia antiga nem o temporário: ' + r.driveSemInternos);
     ok(r.reabriuMesmaJanela, 'abrir de novo traz a mesma janela');
     ok(r.atualizou && r.atualizou.instalado && !r.atualizou.desatualizado && r.atualizou.versaoLocal === '1.1' && r.conteudoNovo, 'atualiza para a versão nova: ' + JSON.stringify(r.atualizou && { v: r.atualizou.versaoLocal, d: r.atualizou.desatualizado }));
     ok(pedidos['app_teste/index.html'] === 1 && pedidos['app_teste/app.js'] === 2, 'na atualização só o arquivo que mudou é baixado de novo: ' + JSON.stringify(pedidos));

@@ -1,6 +1,8 @@
 /* IntegrisNativo: o que um app do Integris aberto no Launcher pode fazer no computador.
    Sempre pelo perfil e por um caminho dentro da pasta do perfil ("Documentos/contrato.pdf"); nunca um caminho do computador.
-   Erros viram exceção com a mensagem em português. Nada é apagado: paraLixeira() leva para a « Lixeira do perfil. */
+   Um perfil pode ter pasta em mais de um local (HD, HD2, este computador): perfis() diz quais, e cada função aceita no
+   fim o id do local; sem ele, vale o primeiro. Erros viram exceção com a mensagem em português.
+   Nada é apagado: paraLixeira() leva para a « Lixeira do perfil. */
 const { contextBridge, ipcRenderer } = require('electron');
 
 async function chamar(acao, ...args) {
@@ -8,21 +10,26 @@ async function chamar(acao, ...args) {
   if (r && r.erro) throw new Error(r.erro);
   return r ? r.valor : undefined;
 }
-const url = (perfil, caminho) => 'integris://apps/_integris/arquivo?perfil=' + encodeURIComponent(String(perfil || '')) + '&c=' + encodeURIComponent(String(caminho || ''));
+const url = (perfil, caminho, local) => 'integris://apps/_integris/arquivo?perfil=' + encodeURIComponent(String(perfil || '')) +
+  '&c=' + encodeURIComponent(String(caminho || '')) + (local ? '&l=' + encodeURIComponent(String(local)) : '');
 
 contextBridge.exposeInMainWorld('IntegrisNativo', {
   launcher: true,
   plataforma: process.platform === 'win32' ? 'windows' : (process.platform === 'darwin' ? 'mac' : process.platform),
   versao: () => chamar('versao'),
-  perfis: () => chamar('perfis'),                                   // [{ id, nome, cor, temPasta }]
-  listar: (perfil, pasta) => chamar('listar', perfil, pasta || ''), // [{ nome, pasta, tamanho, mudado }]
-  info: (perfil, caminho) => chamar('info', perfil, caminho),
-  lerTexto: (perfil, caminho) => chamar('ler', perfil, caminho, 'texto'),
-  lerBytes: (perfil, caminho) => chamar('ler', perfil, caminho, 'bytes'),
-  url,                                                              // para <img>, <video>, <iframe> de PDF
-  gravar: (perfil, caminho, conteudo, opcoes) => chamar('gravar', perfil, caminho, conteudo, opcoes || {}), // texto, ArrayBuffer ou Uint8Array
-  criarPasta: (perfil, caminho) => chamar('criarPasta', perfil, caminho),
-  paraLixeira: (perfil, caminho) => chamar('paraLixeira', perfil, caminho),
-  abrir: (perfil, caminho) => chamar('abrir', perfil, caminho),     // com o app padrão do computador
-  revelar: (perfil, caminho) => chamar('revelar', perfil, caminho)  // mostra no Finder / Explorador
+  perfis: () => chamar('perfis'),                    // [{ id, nome, cor, temPasta, locais: [{ id, nome, curto, tipo }] }]
+  listar: (perfil, pasta, local) => chamar('listar', perfil, pasta || '', local), // [{ nome, pasta, tamanho, mudado }]
+  arvore: (perfil, local, pasta) => chamar('arvore', perfil, pasta || '', local), // a pasta inteira de uma vez
+  info: (perfil, caminho, local) => chamar('info', perfil, caminho, local),
+  lerTexto: (perfil, caminho, local) => chamar('ler', perfil, caminho, 'texto', local),
+  lerBytes: (perfil, caminho, local) => chamar('ler', perfil, caminho, 'bytes', local),
+  url,                                               // para <img>, <video>, <iframe> de PDF
+  gravar: (perfil, caminho, conteudo, opcoes, local) => chamar('gravar', perfil, caminho, conteudo, opcoes || {}, local), // texto, ArrayBuffer ou Uint8Array
+  criarPasta: (perfil, caminho, local) => chamar('criarPasta', perfil, caminho, local),
+  paraLixeira: (perfil, caminho, local) => chamar('paraLixeira', perfil, caminho, local),
+  abrir: (perfil, caminho, local) => chamar('abrir', perfil, caminho, local),     // com o app padrão do computador
+  revelar: (perfil, caminho, local) => chamar('revelar', perfil, caminho, local), // mostra no Finder / Explorador
+  // ficha do Player (<nome>.player ao lado do arquivo, com as informações e as miniaturas): Uint8Array ou null
+  lerFicha: (perfil, caminho, local) => chamar('lerFicha', perfil, caminho, local),
+  gravarFicha: (perfil, caminho, bytes, local) => chamar('gravarFicha', perfil, caminho, bytes, local)
 });

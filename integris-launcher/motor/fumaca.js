@@ -73,6 +73,9 @@ function rodar(ctx) {
     await espera(2500);
     r.drive = await wd.webContents.executeJavaScript('({ titulo: document.title, nativo: typeof window.Nativo === "object" })');
     r.driveConta = await wd.webContents.executeJavaScript('window.Nativo.conta()');
+    // o Drive não mostra os arquivos internos do Player (.player, prévia antiga, temporário), mas mostra o vídeo
+    const retrato = JSON.stringify(await wd.webContents.executeJavaScript('window.Nativo.snapshot()'));
+    r.driveSemInternos = retrato.includes('"clipe.mp4"') && !/\.player"|_thumb\.jpg"|\.crswap"/i.test(retrato) ? true : retrato.slice(0, 300);
 
     // sair da conta: a sessão dos apps sai junto
     await js('Launcher.sair()');

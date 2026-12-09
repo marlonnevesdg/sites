@@ -43,7 +43,7 @@ async function montar({ config, nomeMaquina, urlArquivo, urlPrevia, home, vistos
   const ocultosDl = WIN ? await disco.win.ocultos(dl, 0) : null;
   let downloads = { nome: 'Downloads', abs: dl, pasta: true, filhos: [] };
   try {
-    downloads.filhos = fs.readdirSync(dl, { withFileTypes: true }).filter(e => e.isFile() && !R.ehOculto(e.name) && !R.ehArquivado(e.name) && !(ocultosDl && ocultosDl.has(path.join(dl, e.name).toLowerCase()))).map(e => {
+    downloads.filhos = fs.readdirSync(dl, { withFileTypes: true }).filter(e => e.isFile() && !R.ehOculto(e.name) && !R.ehArquivado(e.name) && !R.ehArquivoInterno(e.name) && !(ocultosDl && ocultosDl.has(path.join(dl, e.name).toLowerCase()))).map(e => {
       const abs = path.join(dl, e.name);
       if (vistos) vistos.add(disco.chave(abs)); const st = fs.statSync(abs); const t = R.tipoDoArquivo(e.name);
       return { nome: e.name, abs, tamanho: st.size, mod: st.mtime.toISOString(), previa: ['imagem', 'video', 'pdf', 'psd', 'ai'].includes(t) ? urlPrevia(abs) : undefined };

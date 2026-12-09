@@ -38,5 +38,32 @@
   r.exe = await tenta(async () => { await N.gravar(p, 'Documentos/programa.exe', 'MZ'); return N.abrir(p, 'Documentos/programa.exe'); });
   r.perfilErrado = await tenta(() => N.listar('nao-existe', ''));
   if (N.plataforma === 'windows') r.ocultoWin = await tenta(() => N.lerTexto(p, 'Escondida/x.txt'));
+
+  // locais: o mesmo perfil em dois lugares (HD e HD2); cada chamada pode dizer de qual local é
+  r.locais = perfis[0] && perfis[0].locais;
+  const [l1, l2] = (r.locais || []).map(x => x.id);
+  r.listaL2 = await tenta(async () => (await N.listar(p, '', l2)).map(i => i.nome));
+  r.listaImagens = await tenta(async () => (await N.listar(p, 'Imagens', l1)).map(i => i.nome));
+  r.arvore = await tenta(() => N.arvore(p, l1));
+  r.arvoreL2 = await tenta(() => N.arvore(p, l2));
+  r.localErrado = await tenta(() => N.listar(p, '', 'nao-existe'));
+  r.urlL2 = await fetch(N.url(p, 'Imagens/foto2.png', l2)).then(async x => x.status + ' ' + (await x.arrayBuffer()).byteLength, e => 'falhou: ' + e.message);
+  r.urlSemL2 = await fetch(N.url(p, 'Imagens/foto2.png')).then(x => x.status, e => 'falhou: ' + e.message); // sem o local: vale o primeiro, onde ela não está
+  // .player: a ficha com as informações e as miniaturas ao lado do arquivo, no formato do Player
+  const txt = (b) => b ? new TextDecoder().decode(b) : b;
+  const ficha1 = new TextEncoder().encode('PLAYER 1 2\n{}\n'), ficha2 = new TextEncoder().encode('PLAYER 1 13\n{"ficha":{}}\nJPG');
+  r.fichaDoPlayer = await tenta(async () => txt(await N.lerFicha(p, 'Imagens/clipe.mp4', l1)));
+  r.semFicha = await tenta(() => N.lerFicha(p, 'Imagens/foto.png', l1));
+  r.gravouFicha = await tenta(() => N.gravarFicha(p, 'Imagens/foto.png', ficha1, l1));
+  r.gravouFichaDeNovo = await tenta(() => N.gravarFicha(p, 'Imagens/foto.png', ficha2, l1));
+  r.leuFicha = await tenta(async () => txt(await N.lerFicha(p, 'Imagens/foto.png', l1)));
+  r.fichaInvalida = await tenta(() => N.gravarFicha(p, 'Imagens/foto.png', new TextEncoder().encode('MZ programa'), l1));
+  r.fichaSemArquivo = await tenta(() => N.gravarFicha(p, 'Imagens/nao-existe.png', ficha1, l1));
+  r.fichaDeFicha = await tenta(() => N.gravarFicha(p, 'Imagens/clipe.player', ficha1, l1));
+  r.fichaDePasta = await tenta(() => N.gravarFicha(p, 'Imagens', ficha1, l1));
+  r.fichaOculta = await tenta(() => N.gravarFicha(p, '.segredo/senhas.txt', ficha1, l1));
+  r.fichaNaLixeira = await tenta(() => N.gravarFicha(p, '« Lixeira/Documentos/velho.txt', ficha1, l1));
+  r.fichaL2 = await tenta(() => N.gravarFicha(p, 'Imagens/foto2.png', ficha1, l2));
+  r.listaDepoisDaFicha = await tenta(async () => (await N.listar(p, 'Imagens', l1)).map(i => i.nome));
   window.RESULTADO = r;
 })().catch(e => { window.RESULTADO = { erroPagina: e.message + ' ' + e.stack }; });
