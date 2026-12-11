@@ -24,6 +24,7 @@ App instalável do Integris Drive para o Mac (Hackintosh) e para o PC com Window
 - A pasta do perfil é reconhecida pelo nome novo (`Pessoal HD1TB`, `CNR HD1TB`) ou pelo antigo (`Pessoal`); com as duas, vale a nova
 - Perfil sem pasta: a pasta nova sai como `Perfil LOCAL`
 - » Triagem e « Lixeira em cada perfil e em cada sub-perfil (`Perfil - Subs LOCAL › Perfis › Sub-perfil LOCAL`); a ≈ Backup não é criada nem lida
+- Botão **Criar pastas** (tela do perfil e menu do perfil sem pasta): escolhe o local e cria a pasta do perfil, a » Triagem, a « Lixeira e todas as áreas e subpastas da Organização Exemplo do Memor.ia, com o nome do perfil e do local (`Pessoal - Áudios HD1TB/Vozes/Sermões`). Usa as pastas que já existem em qualquer formato, não duplica e nunca move nem apaga. Ficam de fora as sugestões (Photoshop, Illustrator, PowerPoint, Sketchup, Plataformas), os exemplos (ano, pessoa, projetos) e a ≈ Backup. A árvore está em `motor/pastas.js` (`ESTRUTURA`)
 
 ## Regras que o app nunca quebra
 

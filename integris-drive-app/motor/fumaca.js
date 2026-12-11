@@ -60,6 +60,25 @@ function rodar({ app, janela, config, drive }) {
         r.perfisDepois = config.dados.vinculos[0].perfis;
       }
       r.criarErrado = await janela.webContents.executeJavaScript('window.Nativo.criarPastaPerfil("nao-existe", "pessoal")');
+      // botão "Criar pastas" na tela do perfil: abre o menu com os locais; a árvore inteira é criada uma vez só
+      r.botaoCriar = await janela.webContents.executeJavaScript(`(async () => {
+        const c = [...document.querySelectorAll('.cartao-perfil:not(.sem-pasta)')].find(x => /Pessoal/.test(x.textContent));
+        if (!c) return { achou: false };
+        document.querySelectorAll('.entrar-integris').forEach(e => e.remove());
+        c.click();
+        await new Promise(res => setTimeout(res, 400));
+        const b = [...document.querySelectorAll('.cabeca button')].find(x => /Criar pastas/.test(x.textContent));
+        if (!b) return { achou: false };
+        b.click();
+        await new Promise(res => setTimeout(res, 300));
+        const itens = [...document.querySelectorAll('.menu-suspenso button')].map(x => x.textContent);
+        return { achou: true, itens };
+      })()`);
+      if (process.env.INTEGRIS_FUMACA_FOTO_CRIAR) fs.writeFileSync(process.env.INTEGRIS_FUMACA_FOTO_CRIAR, (await janela.webContents.capturePage()).toPNG());
+      await janela.webContents.executeJavaScript("document.dispatchEvent(new KeyboardEvent('keydown', { key: 'Escape' }))");
+      r.estrutura = await janela.webContents.executeJavaScript('window.Nativo.criarEstrutura("v1", "pessoal")');
+      r.estruturaDeNovo = await janela.webContents.executeJavaScript('window.Nativo.criarEstrutura("v1", "pessoal")');
+      r.estruturaErrada = await janela.webContents.executeJavaScript('window.Nativo.criarEstrutura("nao-existe", "pessoal")');
       if (process.env.INTEGRIS_FUMACA_CONTA) { // "email|senha": testa o login com a conta do Integris
         const [email, senha] = process.env.INTEGRIS_FUMACA_CONTA.split('|');
         r.telaEntrar = await janela.webContents.executeJavaScript("!!document.querySelector('.form-conta')");

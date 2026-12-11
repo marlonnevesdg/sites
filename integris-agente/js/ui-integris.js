@@ -230,7 +230,7 @@
 
 
       el.append(
-        h('div', { class: 'cabeca', style: { '--i': 0 } }, h('h2', {}, A.nomePerfil(nav.usuario, nav.perfil), h('small', { style: { fontSize: '14px', fontWeight: 500, color: 'var(--texto-3)', marginLeft: '8px' } }, A.nomeUsuario(nav.usuario))), h('div', { class: 'espaco' }), seletorExibir()),
+        h('div', { class: 'cabeca', style: { '--i': 0 } }, h('h2', {}, A.nomePerfil(nav.usuario, nav.perfil), h('small', { style: { fontSize: '14px', fontWeight: 500, color: 'var(--texto-3)', marginLeft: '8px' } }, A.nomeUsuario(nav.usuario))), h('div', { class: 'espaco' }), botaoCriarPastas(), seletorExibir()),
       );
       if (vs.length > 1) el.append(h('div', { class: 'barra-integris', style: { '--i': 1 } }, linhaVista(vs)));
 
@@ -332,6 +332,17 @@
   }
 
   /* Miniaturas pequenas, médias, grandes ou lista detalhada. */
+  /* No app instalado: cria a pasta do perfil e todas as subpastas dele num local, de uma vez. */
+  function botaoCriarPastas() {
+    const N = window.Telas.nativo;
+    if (!N || !N.criarPastas) return null;
+    const u = S.usuarios.find(x => x.id === nav.usuario);
+    const p = u && u.perfis.find(x => x.id === nav.perfil);
+    if (!p) return null;
+    return h('button', { class: 'btn', 'aria-haspopup': 'menu', title: 'Cria a » Triagem, a « Lixeira e todas as áreas deste perfil num local, já com os nomes certos. Não mexe no que já existe.',
+      onclick: (ev) => N.criarPastas(ev.currentTarget, u, p) }, icone('pastaMais'), 'Criar pastas');
+  }
+
   function seletorExibir() {
     const ops = [['p', 'grade-p', 'Miniaturas pequenas'], ['m', 'grade', 'Miniaturas médias'], ['g', 'grade-g', 'Miniaturas grandes'], ['lista', 'lista', 'Lista detalhada'], ['colunas', 'colunas', 'Colunas']];
     return h('div', { class: 'segmento exibir', role: 'radiogroup', 'aria-label': 'Exibição' },

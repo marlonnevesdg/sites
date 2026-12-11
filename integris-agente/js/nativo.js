@@ -132,17 +132,48 @@
         detalhe: v.desligado ? 'desligado' : (f ? f.nome + ' · ' : '') + (existe ? 'usar a pasta' : 'criar pasta'),
         dica: A.raizAbsoluta(v) + (f && f.windows ? '\\' : '/') + p.nome };
     });
+    const tudo = locaisParaCriar(u, p).filter(o => S.vinculos.find(v => 'tudo:' + v.id === o.valor).perfil === '*');
     const lista = (opcoes.length ? [{ titulo: 'Pasta ' + p.nome + ' em' }].concat(opcoes, ['sep']) : [])
+      .concat(tudo.length ? [{ titulo: 'Com todas as pastas em' }].concat(tudo, ['sep']) : [])
       .concat([{ valor: '#outra', texto: 'Escolher outra pasta…', icone: 'pasta', dica: 'Uma pasta que já é deste perfil, ou a pasta onde ficam os perfis' }]);
     const alvo = ponto ? { getBoundingClientRect: () => ({ left: ponto.x, right: ponto.x, top: ponto.y, bottom: ponto.y, width: 0, height: 0 }) } : ancora;
     window.UI.abrirMenu(alvo, lista, async (valor) => {
       if (valor === '#outra') return escolherPasta({ usuario: u.id, perfil: p.id });
+      if (valor.startsWith('tudo:')) return criarTudo(valor.slice(5), p);
       const r = await N.criarPastaPerfil(valor, p.id);
       if (!r || r.erro) { window.App.aviso((r && r.erro) || 'Não deu para criar a pasta'); return; }
       recarregarTudo();
     });
   }
-  window.Telas.nativo = { escolherPasta, menuSemPasta };
+  /* ---------- botão "Criar pastas": a pasta do perfil e todas as subpastas da Organização Exemplo, num local ---------- */
+  function locaisParaCriar(u, p) {
+    return S.vinculos.filter(v => v.usuario === u.id && (v.perfil === '*' || v.perfil === p.id)).map(v => {
+      const f = A.fonte(v.fonte);
+      const raiz = f && A.no(f.raiz, v.caminho);
+      const existe = v.perfil === p.id || (raiz && (raiz.filhos || []).some(x => x.pasta && R.ehPastaDoPerfil(x.nome, p) !== null));
+      return { valor: 'tudo:' + v.id, texto: A.nomeVinculo(v), icone: 'pastaMais', desativado: !!v.desligado,
+        detalhe: v.desligado ? 'desligado' : (f ? f.nome + ' · ' : '') + (existe ? 'completar as pastas' : 'criar a pasta e as subpastas'),
+        dica: 'Cria a » Triagem, a « Lixeira e todas as áreas de ' + p.nome + ' (Anotações, Áudios, Imagens, Videos…), já com o nome do perfil e do local. Não mexe no que já existe.' };
+    });
+  }
+  async function criarTudo(vinculoId, p) {
+    const r = await N.criarEstrutura(vinculoId, p.id);
+    if (!r || r.erro) { window.App.aviso((r && r.erro) || 'Não deu para criar as pastas'); return; }
+    const n = r.criadas || 0;
+    window.App.aviso((n ? n + (n > 1 ? ' pastas criadas' : ' pasta criada') : 'As pastas de ' + p.nome + ' já estavam todas criadas') +
+      (r.erros && r.erros.length ? '. ' + r.erros.length + ' não deu: ' + r.erros[0] : ''));
+    recarregarTudo();
+  }
+  function criarPastas(ancora, u, p) {
+    const opcoes = locaisParaCriar(u, p);
+    const lista = opcoes.length ? [{ titulo: 'Criar as pastas de ' + p.nome + ' em' }].concat(opcoes)
+      : [{ valor: '#outra', texto: 'Escolher a pasta da conta…', icone: 'pasta', dica: 'Escolha primeiro onde ficam os perfis (a pasta Conta - LOCAL)' }];
+    window.UI.abrirMenu(ancora, lista, (valor) => {
+      if (valor === '#outra') return escolherPasta({ usuario: u.id, perfil: p.id });
+      return criarTudo(valor.slice(5), p);
+    });
+  }
+  window.Telas.nativo = { escolherPasta, menuSemPasta, criarPastas };
 
   /* ---------- conta do Integris (o mesmo login do life-dev.online, como uma conta Google) ---------- */
   function entrarConta() {

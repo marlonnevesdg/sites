@@ -122,4 +122,71 @@ function nomeNovaPastaPerfil(dirUsuario, perfil, localDoDisco) {
   return R.nomePastaDoPerfil(perfil, localAcima(dirUsuario) || localDoDisco || 'PC');
 }
 
-module.exports = { pastasDosPerfis, subperfis, garantirPastasEspeciais, perfilDoArquivo, contaNoDrive, nomeNovaPastaPerfil, acharPastaDoPerfil, localAcima };
+/* A árvore da Organização Exemplo (Memor.ia, 11/12/2026), que o botão "Criar pastas" cria de uma vez.
+   Ficam de fora as sugestões (Photoshop, Illustrator, PowerPoint, Sketchup, Plataformas: o Marlon cria se quiser),
+   os exemplos (ano e lançamento do Financeiro, pessoa da Saúde, projetos, programas, sub-perfis) e a ≈ Backup (só o DEV). */
+const ESTRUTURA = {
+  'Anotações': { 'Diário': {}, 'Louvores': {}, 'Músicas': {}, 'Receitas': { 'Doces': {}, 'Salgados': {} }, 'Studios': {} },
+  'Armazém': {},
+  'Áudios': { 'Louvores': {}, 'Músicas': { 'Clássicas': {}, 'Para sonorizar': {} }, 'Partituras': {}, 'Sons': {},
+    'Vozes': { 'Aulas': {}, 'Narrações': {}, 'Outros': {}, 'Palestras': {}, 'Sermões': {} } },
+  'Contatos': {},
+  'Desenvolvedor': {},
+  'Diagramas': {},
+  'Estudos': { 'Bíblicos': {} },
+  'Financeiro': {},
+  'Fontes': {},
+  'Gráficos': { 'Aplicativos': {}, 'Design': { 'BrandKit': {}, 'Compartilhar': {}, 'PostDesign': {}, 'SlideDesign': {}, 'VideoDesign': {} } },
+  'IA': { 'Arquivos': {}, 'Logs': {}, 'Skills': {} },
+  'Imagens': { 'Anexos': { 'Receitas': {} }, 'Conteúdos': {}, 'Estoque': {}, 'Ícones': {}, 'Inspirações': {}, 'Memórias': {}, 'Outros': {}, 'Prints': {}, 'Wallpapers': {} },
+  'Informações': {},
+  'Interativos': { 'Artefatos': {}, 'Jogos': {}, 'Programas': {}, 'Sites': {} },
+  'Links': {},
+  'Planilhas': {},
+  'Produtos': {},
+  'Projetos': {},
+  'Publicações': { 'Apostilas': {}, 'Contos': {}, 'HQs': {}, 'Livros': {}, 'Outros': {}, 'Revistas': {}, 'Roteiros': {} },
+  'Saúde': {},
+  'Subs': { 'Perfis': {} },
+  'Videos': { 'Anexos': { 'Receitas': {} }, 'Aulas': {}, 'Composições': {}, 'Conteúdos': {}, 'Footages': {}, 'Inspirações': {}, 'Memórias': {} }
+};
+
+/* Cria, dentro da pasta de um perfil que já existe, a » Triagem, a « Lixeira e toda a ESTRUTURA.
+   Área nova: "Perfil - Área LOCAL" (sem local, só a área, como na pasta antiga). Pasta que já existe, em qualquer
+   formato (Pessoal - Imagens HD1TB, Imagens, Vídeos), é usada como está. Só cria: nunca move, renomeia nem apaga.
+   Devolve { criadas: [caminhos], erros: [textos] }. */
+function criarEstrutura(absPerfil, perfil, local) {
+  const criadas = [], erros = [];
+  let st;
+  try { st = fs.statSync(absPerfil); } catch (e) { st = null; }
+  if (!st || !st.isDirectory()) return { criadas, erros: ['A pasta do perfil não existe: ' + absPerfil] };
+  const entradas = (dir) => { try { return fs.readdirSync(dir, { withFileTypes: true }); } catch (e) { return []; } };
+  // acha (ou cria) a pasta "nome" em dir; igual = como reconhecer uma pasta que já existe
+  const garantir = (dir, novoNome, igual) => {
+    const itens = entradas(dir).filter(e => visivel(e.name));
+    const pasta = itens.find(e => e.isDirectory() && igual(e.name));
+    if (pasta) return path.join(dir, pasta.name);
+    const alvo = path.join(dir, novoNome);
+    if (itens.some(e => !e.isDirectory() && (igual(e.name) || e.name.toLowerCase() === novoNome.toLowerCase()))) {
+      erros.push('Já existe um arquivo com o nome ' + novoNome + ' em ' + dir); return null;
+    }
+    try { fs.mkdirSync(alvo); criadas.push(alvo); return alvo; } catch (e) {
+      erros.push('Não deu para criar ' + alvo + ': ' + (e.code || e.message)); return null;
+    }
+  };
+  const mesmo = (a) => (n) => semAcento(n) === semAcento(a);
+  for (const especial of [R.TRIAGEM, R.LIXEIRA]) garantir(absPerfil, especial, (n) => n === especial);
+  const descer = (dir, arvore) => {
+    for (const nome of Object.keys(arvore)) {
+      const abs = garantir(dir, nome, mesmo(nome));
+      if (abs) descer(abs, arvore[nome]);
+    }
+  };
+  for (const area of Object.keys(ESTRUTURA)) {
+    const abs = garantir(absPerfil, R.nomePastaDaArea(perfil, area, local), (n) => semAcento(R.areaDaPasta(n, perfil)) === semAcento(area));
+    if (abs) descer(abs, ESTRUTURA[area]);
+  }
+  return { criadas, erros };
+}
+
+module.exports = { pastasDosPerfis, subperfis, garantirPastasEspeciais, perfilDoArquivo, contaNoDrive, nomeNovaPastaPerfil, acharPastaDoPerfil, localAcima, criarEstrutura, ESTRUTURA };

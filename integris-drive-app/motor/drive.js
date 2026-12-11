@@ -214,12 +214,8 @@ function criarDrive(opts) {
     });
     /* Perfil sem pasta: cria (ou usa, se já existe) a pasta do perfil dentro de uma pasta do usuário já escolhida.
        Só cria pasta: nunca move nem apaga nada. */
-    handle('criarPastaPerfil', async (e, vinculoId, perfilId) => {
-      const v = config.dados.vinculos.find(x => x.id === vinculoId);
-      if (!v || v.perfil !== '*') return { erro: 'Esse local não é uma pasta de usuário' };
-      const u = (config.dados.usuarios || []).find(x => x.id === v.usuario);
-      const p = u && (u.perfis || []).find(x => x.id === perfilId);
-      if (!p) return { erro: 'Perfil não encontrado' };
+    /* A pasta do perfil numa pasta de usuário: usa a que existe ou cria "Perfil LOCAL". { caminho, criada } ou { erro }. */
+    async function pastaDoPerfilNoLocal(v, p) {
       const raiz = v.caminho;
       // nome novo: Perfil LOCAL (ou a sigla), com o local da pasta da conta ou, sem ele, o do disco
       const infoDisco = await disco.infoVolume(disco.raizDoVolume(raiz)).catch(() => ({}));
@@ -241,9 +237,44 @@ function criarDrive(opts) {
         if (!disco.dentro(alvo, raiz) || disco.chave(alvo) === disco.chave(raiz)) return { erro: 'Nome de pasta inválido' };
         try { fs.mkdirSync(alvo); } catch (err) { return { erro: 'Não deu para criar a pasta: ' + (err.code === 'EACCES' || err.code === 'EPERM' ? 'sem permissão' : err.code || err.message) }; }
       }
+      return { caminho: alvo, criada: !existente };
+    }
+    const acharVinculo = (vinculoId, perfilId) => {
+      const v = config.dados.vinculos.find(x => x.id === vinculoId);
+      const u = v && (config.dados.usuarios || []).find(x => x.id === v.usuario);
+      const p = u && (u.perfis || []).find(x => x.id === perfilId);
+      return { v, p };
+    };
+    handle('criarPastaPerfil', async (e, vinculoId, perfilId) => {
+      const { v, p } = acharVinculo(vinculoId, perfilId);
+      if (!v || v.perfil !== '*') return { erro: 'Esse local não é uma pasta de usuário' };
+      if (!p) return { erro: 'Perfil não encontrado' };
+      const r = await pastaDoPerfilNoLocal(v, p);
+      if (r.erro) return r;
       if (!(v.perfis || []).includes(perfilId)) v.perfis = (v.perfis || []).concat(perfilId);
       config.salvar(); vigiar(); // vigiar() já cria a » Triagem e a « Lixeira da pasta nova
-      return { ok: true, caminho: alvo, criada: !existente };
+      return { ok: true, caminho: r.caminho, criada: r.criada };
+    });
+    /* Botão "Criar pastas": a pasta do perfil (se ainda não existe) e toda a árvore da Organização Exemplo dentro dela,
+       com o nome do perfil e do local. Só cria pastas: nunca move, renomeia nem apaga. */
+    handle('criarEstrutura', async (e, vinculoId, perfilId) => {
+      const { v, p } = acharVinculo(vinculoId, perfilId);
+      if (!v || v.desligado) return { erro: 'Esse local não está ligado' };
+      if (!p) return { erro: 'Perfil não encontrado' };
+      let abs;
+      if (v.perfil === '*') {
+        const r = await pastaDoPerfilNoLocal(v, p);
+        if (r.erro) return r;
+        abs = r.caminho;
+        if (!(v.perfis || []).includes(perfilId)) { v.perfis = (v.perfis || []).concat(perfilId); config.salvar(); }
+      } else if (v.perfil === perfilId) abs = v.caminho;
+      else return { erro: 'Esse local não é deste perfil' };
+      if (disco.pastaProibida(abs, os.homedir())) return { erro: 'Esse local não pode receber pastas' };
+      if (WIN && await disco.win.dentroDeOculta(abs)) return { erro: 'Essa pasta é oculta e não entra no Integris' };
+      const x = Pastas.pastasDosPerfis(config.dados).find(y => y.vinculo === v.id && y.perfil === perfilId);
+      const r = Pastas.criarEstrutura(abs, p, x ? x.local : (R.ehPastaDoPerfil(path.basename(abs), p) || ''));
+      vigiar();
+      return { ok: true, caminho: abs, criadas: r.criadas.length, erros: r.erros };
     });
     handle('salvar', (e, dados) => {
       // a interface manda usuários e o estado de cada local (perfis marcados, desligado, removidos)

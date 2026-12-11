@@ -71,6 +71,14 @@ ok(!fs.existsSync(PES('≈ Backup', '» Triagem')) && fs.existsSync(backup), 'a 
 ok(res.criarDeNovo && res.criarDeNovo.ok && !res.criarDeNovo.criada, 'pasta que já existe é só usada, nada é apagado');
 ok((res.perfisDepois || []).length === 2, 'o perfil passa a ser lido nesse local: ' + JSON.stringify(res.perfisDepois));
 ok(res.criarErrado && res.criarErrado.erro, 'local que não existe é recusado');
+ok(res.semPasta && res.semPasta.itens.some(t => /criar a pasta e as subpastas/.test(t)), 'o menu do perfil sem pasta oferece criar com todas as pastas');
+ok(res.botaoCriar && res.botaoCriar.achou && res.botaoCriar.itens.some(t => /completar as pastas/.test(t)), 'a tela do perfil tem o botão Criar pastas com os locais: ' + JSON.stringify(res.botaoCriar));
+ok(res.estrutura && res.estrutura.ok && res.estrutura.criadas > 50 && !(res.estrutura.erros || []).length, 'Criar pastas criou a árvore do perfil: ' + JSON.stringify(res.estrutura && { criadas: res.estrutura.criadas, erros: res.estrutura.erros, erro: res.estrutura.erro }));
+ok(fs.existsSync(PES('Pessoal - Áudios HD1TB', 'Vozes', 'Sermões')) && fs.existsSync(PES('Pessoal - Videos HD1TB', 'Anexos', 'Receitas')) && fs.existsSync(PES('Pessoal - Imagens HD1TB', 'Wallpapers')), 'as pastas levam o nome do perfil e do local');
+ok(fs.readdirSync(PES()).filter(n => /Imagens/.test(n)).length === 1 && fs.readFileSync(foto).length > 1000, 'a área que já existia foi usada, sem duplicar e sem mexer no que tinha');
+ok(fs.readdirSync(PES('≈ Backup')).join() === 'perfil.json' && fs.readdirSync(PES('#Particular')).join() === 'carta.txt', 'a ≈ Backup e a pasta com # ficam como estavam');
+ok(res.estruturaDeNovo && res.estruturaDeNovo.ok && res.estruturaDeNovo.criadas === 0, 'apertar de novo não cria nada');
+ok(res.estruturaErrada && res.estruturaErrada.erro, 'Criar pastas num local que não existe é recusado');
 ok(res.especiais && res.especiais.triagem && res.especiais.lixeira, 'a pasta do perfil ganhou a » Triagem e a « Lixeira');
 const naLixeira = PES('« Lixeira', 'Pessoal - Documentos HD1TB', 'contrato.pdf');
 ok(res.lixeira && res.lixeira.ok && !fs.existsSync(lixo) && fs.existsSync(naLixeira) && fs.readFileSync(naLixeira, 'utf8') === 'contrato', 'apagar levou para a « Lixeira do perfil com o caminho: ' + JSON.stringify(res.lixeira));

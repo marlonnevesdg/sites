@@ -74,6 +74,30 @@ ok(P.nomeNovaPastaPerfil(path.join(base, CONTA), { nome: 'ProLife' }, 'HD5TB') =
 ok(P.nomeNovaPastaPerfil(path.join(base, 'HD2/Marlon'), { nome: 'Crescer Na Real', sigla: 'CNR' }, 'HD5TB') === 'CNR HD5TB', 'sem local na pasta, vale o nome do disco; com sigla, a sigla');
 ok(P.acharPastaDoPerfil(path.join(base, CONTA), { nome: 'Herdade' }).nome === 'Herdade HD1TB', 'acharPastaDoPerfil prefere a nova');
 
+// botão "Criar pastas": a árvore da Organização Exemplo, com o nome do perfil e do local, sem duplicar nada
+const PES = CONTA + '/Pessoal HD1TB';
+const contar = (a) => Object.keys(a).reduce((t, k) => t + 1 + contar(a[k]), 0);
+const e1 = P.criarEstrutura(path.join(base, PES), { nome: 'Pessoal' }, 'HD1TB');
+ok(e1 && Array.isArray(e1.criadas) && e1.criadas.length > 50 && !e1.erros.length, 'cria a árvore inteira do perfil', e1 && { n: e1.criadas.length, erros: e1.erros });
+ok(tem(PES + '/Pessoal - Áudios HD1TB/Vozes/Sermões') && tem(PES + '/Pessoal - Anotações HD1TB/Receitas/Doces') && tem(PES + '/Pessoal - Gráficos HD1TB/Design/VideoDesign'), 'subpastas com o nome do perfil e do local na área');
+ok(tem(PES + '/Pessoal - Videos HD1TB/Anexos/Receitas') && tem(PES + '/Pessoal - Subs HD1TB/Perfis') && tem(PES + '/Pessoal - IA HD1TB/Skills'), 'Videos (sem acento), Subs › Perfis e IA › Skills');
+ok(tem(PES + '/Pessoal - Imagens HD1TB/Wallpapers') && fs.existsSync(path.join(base, PES, 'Pessoal - Imagens HD1TB/foto.jpg')), 'usa a pasta de área que já existe e não mexe no que está dentro');
+ok(fs.readdirSync(path.join(base, PES)).filter(n => /Imagens/.test(n)).length === 1, 'não duplica a área', fs.readdirSync(path.join(base, PES)));
+ok(tem(PES + '/Pessoal - Gráficos HD1TB/Aplicativos') && !tem(PES + '/Pessoal - Gráficos HD1TB/Aplicativos/Photoshop') && tem(PES + '/Pessoal - Desenvolvedor HD1TB') && !tem(PES + '/Pessoal - Desenvolvedor HD1TB/Plataformas'), 'não cria as sugestões (Photoshop, Plataformas…)');
+ok(!tem(PES + '/≈ Backup') && fs.readdirSync(path.join(base, PES, 'Pessoal - Financeiro HD1TB')).length === 0 && fs.readdirSync(path.join(base, PES, 'Pessoal - Saúde HD1TB')).length === 0, 'sem ≈ Backup e sem os exemplos (ano, pessoa)');
+ok(fs.existsSync(path.join(base, PES, 'Pessoal - Subs HD1TB/Perfis/Viagem HD1TB')), 'os sub-perfis que já existem ficam como estão');
+ok(P.criarEstrutura(path.join(base, PES), { nome: 'Pessoal' }, 'HD1TB').criadas.length === 0, 'apertar de novo não cria nada');
+const e2 = P.criarEstrutura(path.join(base, CONTA, 'CNR HD1TB'), { nome: 'Crescer Na Real', sigla: 'CNR' }, 'HD1TB');
+ok(tem(CONTA + '/CNR HD1TB/CNR - Anotações HD1TB/Diário') && tem(CONTA + '/CNR HD1TB/» Triagem') && tem(CONTA + '/CNR HD1TB/« Lixeira') && e2.criadas.length === contar(P.ESTRUTURA), 'com sigla, os nomes usam a sigla; » Triagem e « Lixeira também', e2.criadas.length);
+pasta(CONTA + '/Liven/Vídeos');
+pasta(CONTA + '/Liven/Imagens');
+fs.writeFileSync(path.join(base, CONTA, 'Liven/Links'), 'arquivo com nome de pasta');
+const e3 = P.criarEstrutura(path.join(base, CONTA, 'Liven'), { nome: 'Liven' }, 'HD1TB');
+ok(tem(CONTA + '/Liven/Vídeos/Aulas') && !tem(CONTA + '/Liven/Liven - Videos HD1TB') && tem(CONTA + '/Liven/Imagens/Prints') && !tem(CONTA + '/Liven/Liven - Imagens HD1TB'), 'pasta de área antiga (Vídeos, Imagens) continua valendo e recebe as subpastas');
+ok(e3.erros.length === 1 && /Links/.test(e3.erros[0]) && tem(CONTA + '/Liven/Liven - Anotações HD1TB'), 'um arquivo com o nome da pasta vira aviso e o resto é criado', e3.erros);
+const e4 = P.criarEstrutura(path.join(base, 'HD2/Marlon/ProLife'), { nome: 'ProLife' }, '');
+ok(e4.erros.length === 1 && !fs.existsSync(path.join(base, 'HD2/Marlon/ProLife')), 'a pasta do perfil precisa existir: não cria fora dela', e4.erros);
+
 fs.rmSync(base, { recursive: true, force: true });
 console.log(falhas ? '\n' + falhas + ' falharam' : '\nTudo certo');
 process.exit(falhas ? 1 : 0);

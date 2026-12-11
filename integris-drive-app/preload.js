@@ -6,6 +6,7 @@ contextBridge.exposeInMainWorld('Nativo', {
   escolherPasta: () => ipcRenderer.invoke('escolherPasta'),
   adicionarLocal: (v) => ipcRenderer.invoke('adicionarLocal', v),
   criarPastaPerfil: (vinculoId, perfilId) => ipcRenderer.invoke('criarPastaPerfil', vinculoId, perfilId),
+  criarEstrutura: (vinculoId, perfilId) => ipcRenderer.invoke('criarEstrutura', vinculoId, perfilId),
   salvar: (dados) => ipcRenderer.invoke('salvar', dados),
   revelar: (abs) => ipcRenderer.invoke('revelar', abs),
   abrirCom: (abs, app) => ipcRenderer.invoke('abrirCom', abs, app),
