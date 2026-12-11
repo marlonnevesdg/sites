@@ -3,7 +3,10 @@
    (ex.: perfil "pessoal", "Documentos/contrato.pdf"); nunca veem nem passam caminho do computador.
    Regras de sempre do Integris Drive:
    - só os perfis da conta que entrou, e só onde o perfil tem pasta escolhida no Drive
-   - oculto, #Arquivados e pastas ignoradas não existem para os apps (nem listar, nem ler, nem gravar)
+   - oculto, pasta com # (e #Arquivados), ≈ Backup e pastas ignoradas não existem para os apps (nem listar, nem ler, nem gravar)
+   - pastas de 11/12/2026: Perfil LOCAL › Perfil - Área LOCAL ("Pessoal - Imagens HD1TB"). Os apps usam o nome curto da área
+     ("Imagens/foto.jpg"), igual em todo local; a ponte acha a pasta de verdade e cria as novas no padrão. A pasta antiga
+     ("Imagens") continua valendo. O local tem o nome curto do padrão (PC, HD1TB, HD5TB)
    - nada é apagado: "apagar" vai para a « Lixeira do perfil; gravar por cima guarda a versão anterior lá
    - nada entra na « Lixeira a não ser pelo próprio "apagar"
    Um perfil pode ter pasta em mais de um local (HD, HD2, o disco deste computador): cada chamada aceita no fim o id
@@ -22,9 +25,12 @@ const EXECUTAVEIS = /\.(exe|msi|msix|bat|cmd|com|scr|pif|ps1|psm1|vbs|vbe|js|jse
 
 function erro(msg) { return Object.assign(new Error(msg), { integris: true }); }
 
-/* opts: { drive, disco, R, shell, net } */
+const semAcento = (s) => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+
+/* opts: { drive, disco, R, shell, net, Pastas (drive/motor/pastas.js) } */
 function criarPonte(opts) {
   const { drive, disco, R, shell, net } = opts;
+  const Pastas = opts.Pastas || require('../drive/motor/pastas');
   const aspas = (s) => "'" + String(s).replace(/'/g, "''") + "'";
 
   /* Perfis da conta que entrou, com as pastas neste computador (uma por local; pasta = a primeira). */
@@ -36,31 +42,32 @@ function criarPonte(opts) {
     const pastas = drive.pastasDosPerfis().filter(p => p.usuario === eu.id);
     return (eu.perfis || []).map(p => {
       const delas = pastas.filter(x => x.perfil === p.id);
-      return { id: String(p.id), nome: String(p.nome), cor: p.cor || '', pastas: delas, pasta: delas[0] || null };
+      return { id: String(p.id), nome: String(p.nome), sigla: p.sigla || '', cor: p.cor || '', pastas: delas, pasta: delas[0] || null };
     });
   }
 
-  /* Nome de cada local como no Drive: HD externo pelo nome do volume, Google Drive, ou o disco deste computador pelo
-     nome da máquina. Dois locais nunca ficam com o mesmo nome (o repetido ganha número). Guardado por 60 s. */
+  /* Nome de cada local: o nome curto do padrão, dito pelas pastas (Pessoal HD1TB, Marlon - HD1TB, Integris Drive HD1TB);
+     sem ele, o do disco (HD externo "HD 5TB" -> HD5TB; o disco deste computador -> PC). Google Drive é Google Drive.
+     Dois locais nunca ficam com o mesmo nome (o repetido ganha número). Guardado por 60 s. */
   let cacheLocais = { em: 0, mapa: null };
   async function nomesDosLocais() {
     if (cacheLocais.mapa && Date.now() - cacheLocais.em < 60000) return cacheLocais.mapa;
-    const AQUI = WIN ? 'PC' : 'Mac';
     const mapa = new Map();
+    const pastas = drive.pastasDosPerfis();
     for (const v of drive.config.dados.vinculos || []) {
       if (v.desligado) continue;
       const vol = disco.raizDoVolume(v.caminho);
       let info = {};
       try { if (fs.existsSync(v.caminho)) info = await disco.infoVolume(vol) || {}; } catch (e) { info = {}; }
       const gdrive = String(v.caminho).includes('/Library/CloudStorage/GoogleDrive') || !!info.google;
-      const nome = gdrive ? 'Google Drive' : info.externo ? (info.nome || path.basename(vol)) : (drive.nomeMaquina || 'Este ' + AQUI);
-      mapa.set(v.id, { id: v.id, nome, curto: gdrive ? 'PC' : info.externo ? nome.replace(/^HD\s*/i, '').slice(0, 6) || nome.slice(0, 6) : AQUI,
-        tipo: gdrive ? 'gdrive' : info.externo ? 'hd' : 'interno' });
+      const dito = (pastas.find(x => x.vinculo === v.id && x.local) || {}).local || Pastas.localAcima(v.caminho);
+      const nome = gdrive ? 'Google Drive' : dito || R.localDoDisco(info.externo ? (info.nome || path.basename(vol)) : '');
+      mapa.set(v.id, { id: v.id, nome, curto: gdrive ? 'GDRIVE' : nome, tipo: gdrive ? 'gdrive' : info.externo ? 'hd' : 'interno' });
     }
     const vezes = {};
     for (const l of mapa.values()) {
       const n = (vezes[l.nome] = (vezes[l.nome] || 0) + 1);
-      if (n > 1) { l.nome += ' ' + n; l.curto = l.curto.slice(0, 4) + ' ' + n; }
+      if (n > 1) { l.nome += ' ' + n; l.curto = l.nome; }
     }
     cacheLocais = { em: Date.now(), mapa };
     return mapa;
@@ -88,11 +95,13 @@ function criarPonte(opts) {
     if (!pastaLocal) throw erro('Local não encontrado neste perfil');
     const pedido = String(rel == null ? '' : rel);
     if (pedido.length > 1000 || pedido.includes('\0') || pedido.includes('\\') || pedido.startsWith('/') || /^[a-z]+:/i.test(pedido)) throw erro('Caminho inválido');
-    const partes = pedido.split('/').filter(x => x && x !== '.');
-    if (partes.includes('..')) throw erro('Fora da pasta do perfil');
-    if (partes.some(x => R.ehOculto(x) || R.ehArquivado(x) || R.ehIgnorado(x))) throw erro('Esse caminho não entra no Integris');
-    if (WIN && partes.some(x => /[<>:"|?*\u0000-\u001f]/.test(x) || /[. ]$/.test(x))) throw erro('Nome inválido no Windows');
+    const pedidas = pedido.split('/').filter(x => x && x !== '.');
+    if (pedidas.includes('..')) throw erro('Fora da pasta do perfil');
+    if (pedidas.some(x => R.ehOculto(x) || R.ehArquivado(x) || R.ehIgnorado(x))) throw erro('Esse caminho não entra no Integris');
+    if (WIN && pedidas.some(x => /[<>:"|?*\u0000-\u001f]/.test(x) || /[. ]$/.test(x))) throw erro('Nome inválido no Windows');
     const raiz = pastaLocal.abs;
+    const partes = pedidas.slice();
+    if (partes.length) partes[0] = pastaDaArea(raiz, partes[0], p, pastaLocal.local, como === 'gravar');
     const abs = path.join(raiz, ...partes);
     if (!disco.dentro(abs, raiz)) throw erro('Fora da pasta do perfil');
     // link ou atalho que aponta para fora da pasta do perfil: não segue
@@ -108,7 +117,28 @@ function criarPonte(opts) {
     }
     if (await ocultoNoWindows(abs, raiz)) throw erro('Esse caminho não entra no Integris');
     if (como === 'gravar' && partes[0] === R.LIXEIRA) throw erro('Na « Lixeira só entra o que foi apagado');
-    return { abs, raiz, partes, existe, perfil: p, local: pastaLocal.vinculo };
+    return { abs, raiz, partes, pedidas, existe, perfil: p, local: pastaLocal.vinculo };
+  }
+
+  /* As pastas do primeiro nível do perfil são as áreas: "Pessoal - Imagens HD1TB" é "Imagens" para os apps.
+     Pedido pelo nome curto -> a pasta de verdade. O nome que existe tal qual vale primeiro; pasta nova sai no padrão
+     (com o local) quando o perfil está no padrão novo. » Triagem e « Lixeira ficam como são. */
+  function visiveisNa(dir) {
+    try { return fs.readdirSync(dir, { withFileTypes: true }).filter(e => e.isDirectory() && !R.ehOculto(e.name) && !R.ehArquivado(e.name)).map(e => e.name); } catch (e) { return []; }
+  }
+  function pastaDaArea(raiz, nome, perfil, local, criando) {
+    if (R.ehPastaEspecial(nome)) return nome;
+    const nomes = visiveisNa(raiz);
+    if (nomes.includes(nome)) return nome;
+    const alvo = semAcento(nome);
+    const achada = nomes.find(n => n !== nome && semAcento(R.areaDaPasta(n, perfil)) === alvo);
+    if (achada) return achada;
+    return criando && local ? R.nomePastaDaArea(perfil, nome, local) : nome;
+  }
+  /* Nome que o app vê para cada pasta do primeiro nível (o curto, se não houver outra com esse nome). */
+  function nomeParaApp(nome, perfil, irmaos) {
+    const curto = R.areaDaPasta(nome, perfil);
+    return curto !== nome && !irmaos.includes(curto) ? curto : nome;
   }
 
   // a ficha do Player de um arquivo: <nome sem extensão>.player, ao lado dele
@@ -150,6 +180,7 @@ function criarPonte(opts) {
         if (ocultos && ocultos.has(abs.toLowerCase())) continue;
         try { itens.push(info(abs, e.name)); } catch (x) { /* sem permissão */ }
       }
+      if (!r.partes.length) { const nomes = itens.map(i => i.nome); for (const i of itens) if (i.pasta) i.nome = nomeParaApp(i.nome, r.perfil, nomes); }
       return itens.sort(ordem);
     },
 
@@ -173,7 +204,8 @@ function criarPonte(opts) {
         return no;
       };
       const raiz = limpar(a);
-      raiz.nome = r.partes.length ? r.partes[r.partes.length - 1] : r.perfil.nome;
+      if (!r.partes.length) { const nomes = raiz.filhos.map(f => f.nome); for (const f of raiz.filhos) if (f.pasta) f.nome = nomeParaApp(f.nome, r.perfil, nomes); raiz.filhos.sort(ordem); }
+      raiz.nome = r.pedidas.length ? r.pedidas[r.pedidas.length - 1] : r.perfil.nome;
       if (truncado) raiz.truncado = true;
       return raiz;
     },
@@ -201,13 +233,13 @@ function criarPonte(opts) {
       const ficha = fichaDe(r.abs);
       try { if (!fs.lstatSync(ficha).isFile()) throw erro('Já existe uma pasta ou atalho com o nome da ficha'); } catch (e) { if (e.integris) throw e; }
       await gravarTrocando(ficha, dados);
-      return { caminho: r.partes.slice(0, -1).concat(path.basename(ficha)).join('/'), tamanho: dados.length };
+      return { caminho: r.pedidas.slice(0, -1).concat(path.basename(ficha)).join('/'), tamanho: dados.length };
     },
 
     async info(perfil, caminho, local) {
       const r = await resolver(perfil, caminho, null, local);
       if (!r.existe) return null;
-      return info(r.abs, r.partes[r.partes.length - 1] || r.perfil.nome);
+      return info(r.abs, r.pedidas[r.pedidas.length - 1] || r.perfil.nome);
     },
 
     async ler(perfil, caminho, como, local) {
@@ -235,7 +267,7 @@ function criarPonte(opts) {
       }
       fs.mkdirSync(path.dirname(r.abs), { recursive: true });
       await gravarTrocando(r.abs, dados);
-      return { caminho: r.partes.join('/'), tamanho: dados.length, anterior };
+      return { caminho: r.pedidas.join('/'), tamanho: dados.length, anterior };
     },
 
     async criarPasta(perfil, caminho, local) {
@@ -243,7 +275,7 @@ function criarPonte(opts) {
       if (!r.partes.length) throw erro('Falta o nome da pasta');
       if (r.existe && !fs.statSync(r.abs).isDirectory()) throw erro('Já existe um arquivo com esse nome');
       fs.mkdirSync(r.abs, { recursive: true });
-      return { caminho: r.partes.join('/') };
+      return { caminho: r.pedidas.join('/') };
     },
 
     async paraLixeira(perfil, caminho, local) {

@@ -79,7 +79,7 @@
       if (para) { // veio de um perfil sem pasta: já deixa esse perfil escolhido
         const u = S.usuarios.find(x => x.id === para.usuario), p = u && u.perfis.find(x => x.id === para.perfil);
         if (p) {
-          const comSub = u.perfis.filter(x => r.subpastas.some(s => norm(s) === norm(x.nome)));
+          const comSub = u.perfis.filter(x => r.subpastas.some(s => R.ehPastaDoPerfil(s, x) !== null));
           st.usuario = u.id; st.perfil = p.id;
           if (comSub.some(x => x.id === p.id)) { st.modo = 'usuario'; st.perfis = comSub.map(x => x.id); } else st.modo = 'perfil';
         }
@@ -88,11 +88,11 @@
         const caixa = h('div', { style: { display: 'grid', gap: '14px' } });
         const desenhar = () => {
           const u = S.usuarios.find(x => x.id === st.usuario);
-          const comSub = u.perfis.filter(p => r.subpastas.some(s => norm(s) === norm(p.nome)));
+          const comSub = u.perfis.filter(p => r.subpastas.some(s => R.ehPastaDoPerfil(s, p) !== null));
           if (st.modo === null) st.modo = comSub.length ? 'usuario' : 'perfil';
           if (st.perfis === null) st.perfis = comSub.map(p => p.id);
-          if (!st.perfil) st.perfil = (u.perfis.find(p => norm(p.nome) === norm(r.nome)) || u.perfis[0]).id;
-          const soltas = r.subpastas.filter(s => !comSub.some(p => norm(p.nome) === norm(s)));
+          if (!st.perfil) st.perfil = (u.perfis.find(p => R.ehPastaDoPerfil(r.nome, p) !== null) || u.perfis[0]).id;
+          const soltas = r.subpastas.filter(s => !comSub.some(p => R.ehPastaDoPerfil(s, p) !== null));
           caixa.replaceChildren(
             h('h4', {}, icone('pasta'), 'Escolher pasta'),
             h('div', { class: 'mono corta', style: { color: 'var(--texto-2)', fontSize: '12.5px' }, title: r.caminho }, r.caminho),
@@ -127,7 +127,7 @@
     const opcoes = locais.map(v => {
       const f = A.fonte(v.fonte);
       const raiz = f && A.no(f.raiz, v.caminho);
-      const existe = raiz && (raiz.filhos || []).some(x => x.pasta && norm(x.nome) === norm(p.nome));
+      const existe = raiz && (raiz.filhos || []).some(x => x.pasta && R.ehPastaDoPerfil(x.nome, p) !== null);
       return { valor: v.id, texto: A.nomeVinculo(v), icone: existe ? 'pasta' : 'mais', desativado: !!v.desligado,
         detalhe: v.desligado ? 'desligado' : (f ? f.nome + ' · ' : '') + (existe ? 'usar a pasta' : 'criar pasta'),
         dica: A.raizAbsoluta(v) + (f && f.windows ? '\\' : '/') + p.nome };

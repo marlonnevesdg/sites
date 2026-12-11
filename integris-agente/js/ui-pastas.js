@@ -11,7 +11,7 @@
   function perfisComSubpasta(fonteId, caminho, uId) {
     const u = S.usuarios.find(x => x.id === uId);
     const raiz = A.no(A.fonte(fonteId).raiz, caminho);
-    const r = R.separarPorPerfil(raiz && raiz.filhos, u.perfis.map(p => p.nome));
+    const r = R.separarPorPerfil(raiz && raiz.filhos, u.perfis);
     return r.perfis.map(x => u.perfis.find(p => p.nome === x.perfil).id);
   }
   function textoSelecao(uId, ids) {
@@ -22,7 +22,7 @@
   function menuPerfis(botao, fonteId, caminho, uId, marcados, aoMudar) {
     const u = S.usuarios.find(x => x.id === uId);
     const tem = new Set(perfisComSubpasta(fonteId, caminho, uId));
-    window.UI.abrirMenuMulti(botao, u.perfis.map(p => ({ valor: p.id, texto: p.nome, desativado: !tem.has(p.id), detalhe: tem.has(p.id) ? '' : 'sem pasta aqui', dica: tem.has(p.id) ? '' : 'Não existe subpasta ' + p.nome + ' neste local' })), marcados, aoMudar);
+    window.UI.abrirMenuMulti(botao, u.perfis.map(p => ({ valor: p.id, texto: p.nome, desativado: !tem.has(p.id), detalhe: tem.has(p.id) ? '' : 'sem pasta aqui', dica: tem.has(p.id) ? '' : 'Não existe subpasta ' + R.nomePastaDoPerfil(p, '') + ' neste local' })), marcados, aoMudar);
   }
 
   /* Cartão de um local: fechado mostra o essencial; clicando, expande com o resto. */

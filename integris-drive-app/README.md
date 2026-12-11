@@ -17,9 +17,17 @@ App instalável do Integris Drive para o Mac (Hackintosh) e para o PC com Window
 - HD reconhecido pelo UUID (Mac) ou pelo número de série do volume (Windows): se o endereço mudar (`/Volumes/HD 5TB 1`, ou a letra passar de D: para E:), o app acha e ajusta sozinho
 - Pastas vigiadas: ao mudar algo no disco, a lista atualiza quando você volta para a janela
 
+## Pastas (padrão de 11/12/2026)
+
+`Integris Drive LOCAL › Conta - LOCAL › Perfil LOCAL › Perfil - Área LOCAL`, com LOCAL = nome curto do disco (PC, HD1TB, HD5TB) e o nome resumido do perfil (sigla) no lugar do nome, quando existir (`motor/pastas.js`, testado em `build/testar-pastas.js`).
+- Escolher a pasta `Integris Drive HD1TB` entra na pasta da conta (`Seu Nome - HD1TB`), criando se ainda não existe
+- A pasta do perfil é reconhecida pelo nome novo (`Pessoal HD1TB`, `CNR HD1TB`) ou pelo antigo (`Pessoal`); com as duas, vale a nova
+- Perfil sem pasta: a pasta nova sai como `Perfil LOCAL`
+- » Triagem e « Lixeira em cada perfil e em cada sub-perfil (`Perfil - Subs LOCAL › Perfis › Sub-perfil LOCAL`); a ≈ Backup não é criada nem lida
+
 ## Regras que o app nunca quebra
 
-- Pasta ou arquivo **oculto** e **#Arquivados**: não são lidos, nem o nome chega à interface, e o servidor interno recusa (403). No Windows, oculto é também o **atributo** oculto ou de sistema (não só o nome com ponto), e o servidor só entrega o que a última leitura mostrou
+- Pasta ou arquivo **oculto**, que **começa com #** (pasta ignorada), **#Arquivados** e a **≈ Backup**: não são lidos, nem o nome chega à interface, e o servidor interno recusa (403). No Windows, oculto é também o **atributo** oculto ou de sistema (não só o nome com ponto), e o servidor só entrega o que a última leitura mostrou
 - `node_modules`, `vendor`, `build` e `dist` não são lidos. Pacote DEV vira um item só
 - Link simbólico (e junção do Windows) não é seguido. Nada fora das pastas escolhidas (e dos Downloads) é entregue
 - A interface não tem acesso ao Node nem ao disco: só às ações do `preload.js`
@@ -38,7 +46,7 @@ As configurações ficam em `%APPDATA%\Integris Drive\config.json`.
 
 1. Baixe `Integris-Drive-…-mac-x64.dmg` em **Releases › Integris Drive (última versão)**. Também fica em **Actions**, no último build (artefato `Integris-Drive-mac`).
 2. Abra o .dmg e arraste o **Integris Drive** para **Aplicativos**.
-3. Na primeira vez, o macOS bloqueia (o app ainda não é assinado pela Apple). Vá em **Ajustes do Sistema › Privacidade e Segurança** e clique em **Abrir mesmo assim**.
+3. Na primeira vez, o macOS bloqueia (o app é assinado ad-hoc, mas não pela Apple). Vá em **Ajustes do Sistema › Privacidade e Segurança** e clique em **Abrir mesmo assim**.
    - Se aparecer “está danificado”, rode no Terminal:
 
      ```bash

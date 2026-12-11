@@ -63,7 +63,27 @@
       ['pasta Integris dentro de outra pasta não é do sistema', () => !R.ehPastaDoSistema('Meu Drive/Liven/Integris')],
       ['HD encontrado pelo UUID em outro endereço', () => R.acharVolume([{ uuid: 'A3F2C1D8-4B7E', montagem: '/Volumes/HD 5TB 1', nome: 'HD 5TB' }], 'a3f2c1d8-4b7e') === '/Volumes/HD 5TB 1'],
       ['outro HD com o mesmo nome não é confundido', () => R.acharVolume([{ uuid: '99999999-0000', montagem: '/Volumes/HD 5TB', nome: 'HD 5TB' }], 'A3F2C1D8-4B7E') === null],
-      ['pânico recusa tudo', () => ped('Imagens/IMG_1.jpg', { ctx: { panico: true } }).motivo === 'panico']
+      ['pânico recusa tudo', () => ped('Imagens/IMG_1.jpg', { ctx: { panico: true } }).motivo === 'panico'],
+      // regras das pastas de 11/12/2026 (Memor.ia: Organização das pastas, Regras dos nomes, Pastas ignoradas)
+      ['pasta que começa com # é ignorada', () => R.ehArquivado('#Particular') && R.ehArquivado('#Backups antigos') && R.ehArquivado('#Pasta ignorada (exemplo)')],
+      ['# no meio do nome não ignora', () => !R.ehArquivado('Foto #1.jpg') && !R.ehArquivado('Pessoal HD1TB')],
+      ['≈ Backup não existe para os apps', () => R.ehArquivado('≈ Backup') && R.BACKUP === '≈ Backup'],
+      ['pedido dentro de pasta com # é recusado', () => ped('Imagens/#Particular/foto.jpg').motivo === 'arquivado'],
+      ['pedido dentro da ≈ Backup é recusado', () => ped('≈ Backup/perfil.json').motivo === 'arquivado'],
+      ['local é o fim do nome, em maiúsculas', () => R.localDoNome('Pessoal HD1TB') === 'HD1TB' && R.localDoNome('Integris Drive HD5TB') === 'HD5TB' && R.localDoNome('Marlon - PC') === 'PC'],
+      ['nome sem local não tem local', () => R.localDoNome('Pessoal') === '' && R.localDoNome('Projeto Levitas') === '' && R.localDoNome('HD1TB') === ''],
+      ['pasta do Integris Drive é reconhecida', () => R.pastaDoDrive('Integris Drive HD5TB') === 'HD5TB' && R.pastaDoDrive('Integris Drive') === '' && R.pastaDoDrive('Meu Drive HD5TB') === ''],
+      ['pasta da conta é reconhecida', () => { const c = R.pastaDaConta('Marlon Bruno - HD1TB'); return c && c.nome === 'Marlon Bruno' && c.local === 'HD1TB' && R.pastaDaConta('Pessoal HD1TB') === null; }],
+      ['pasta do perfil com o local é o perfil', () => R.ehPastaDoPerfil('Pessoal HD1TB', { nome: 'Pessoal' }) === 'HD1TB'],
+      ['pasta do perfil sem local continua valendo', () => R.ehPastaDoPerfil('Pessoal', { nome: 'Pessoal' }) === '' && R.ehPastaDoPerfil('ativacao integral', 'Ativação Integral') === ''],
+      ['pasta do perfil pelo nome resumido', () => R.ehPastaDoPerfil('CNR HD1TB', { nome: 'Crescer Na Real', sigla: 'CNR' }) === 'HD1TB' && R.ehPastaDoPerfil('Crescer Na Real PC', { nome: 'Crescer Na Real', sigla: 'CNR' }) === 'PC'],
+      ['pasta de outro perfil não é o perfil', () => R.ehPastaDoPerfil('Pessoal HD1TB', { nome: 'Liven' }) === null && R.ehPastaDoPerfil('Pessoal - Áudios HD1TB', { nome: 'Pessoal' }) === null],
+      ['subpasta com local vira o perfil', () => { const r = R.separarPorPerfil([{ nome: 'Pessoal HD1TB', pasta: true }, { nome: 'CNR HD1TB', pasta: true }], [{ nome: 'Pessoal' }, { nome: 'Crescer Na Real', sigla: 'CNR' }]); return r.perfis.length === 2 && r.perfis[1].perfil === 'Crescer Na Real' && r.perfis[1].local === 'HD1TB'; }],
+      ['área do perfil pelo nome curto', () => R.areaDaPasta('Pessoal - Áudios HD1TB', { nome: 'Pessoal' }) === 'Áudios' && R.areaDaPasta('CNR - Imagens PC', { nome: 'Crescer Na Real', sigla: 'CNR' }) === 'Imagens' && R.areaDaPasta('Pessoal - Áudios', { nome: 'Pessoal' }) === 'Áudios'],
+      ['pasta antiga e especiais ficam com o próprio nome', () => R.areaDaPasta('Áudios', { nome: 'Pessoal' }) === 'Áudios' && R.areaDaPasta('» Triagem', { nome: 'Pessoal' }) === '» Triagem' && R.areaDaPasta('Liven - Áudios HD1TB', { nome: 'Pessoal' }) === 'Liven - Áudios HD1TB'],
+      ['nome novo da pasta do perfil e da área', () => R.nomePastaDoPerfil({ nome: 'Pessoal' }, 'HD1TB') === 'Pessoal HD1TB' && R.nomePastaDoPerfil({ nome: 'Crescer Na Real', sigla: 'CNR' }, 'PC') === 'CNR PC'
+        && R.nomePastaDaArea({ nome: 'Pessoal' }, 'Áudios', 'HD1TB') === 'Pessoal - Áudios HD1TB' && R.nomePastaDaArea({ nome: 'Pessoal' }, 'Áudios', '') === 'Áudios'],
+      ['local pelo nome do disco', () => R.localDoDisco('HD 5TB') === 'HD5TB' && R.localDoDisco('hd1tb') === 'HD1TB' && R.localDoDisco('') === 'PC' && R.localDoDisco('Mídia Ü') === 'MIDIAU']
     ];
   }
   if (typeof module !== 'undefined' && module.exports) module.exports = casos;

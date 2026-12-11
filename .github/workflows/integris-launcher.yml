@@ -66,10 +66,23 @@ jobs:
       - run: npm test
       - name: Teste de fumaça (abre o app de desenvolvimento)
         run: npm run fumaca
-      - name: Gerar .dmg e .zip (Intel e Apple Silicon, sem assinatura da Apple)
+      - name: Gerar .dmg e .zip (Intel e Apple Silicon, assinatura ad-hoc, sem certificado da Apple)
         run: npm run dist:mac
         env:
           CSC_IDENTITY_AUTO_DISCOVERY: 'false'
+      - name: Conferir a assinatura do app e do que vai dentro do .dmg (sem ela o macOS diz que o app está danificado)
+        run: |
+          set -e
+          codesign --verify --deep --strict --verbose=2 "dist/mac-universal/Integris Launcher.app"
+          codesign -dv "dist/mac-universal/Integris Launcher.app" 2>&1 | tee assinatura.txt
+          grep -q "Signature=adhoc" assinatura.txt
+          lipo -archs "dist/mac-universal/Integris Launcher.app/Contents/MacOS/Integris Launcher" | grep -q arm64
+          DMG=$(ls dist/*.dmg | head -1)
+          hdiutil attach "$DMG" -nobrowse -readonly -mountpoint /tmp/integris-dmg
+          codesign --verify --deep --strict --verbose=2 "/tmp/integris-dmg/Integris Launcher.app"
+          hdiutil detach /tmp/integris-dmg
+      - name: Teste de fumaça no app empacotado do Mac
+        run: node build/fumaca-ci.js "dist/mac-universal/Integris Launcher.app/Contents/MacOS/Integris Launcher"
       - uses: actions/upload-artifact@v4
         with:
           name: Integris-Launcher-mac

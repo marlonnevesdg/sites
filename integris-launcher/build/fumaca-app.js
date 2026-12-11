@@ -40,6 +40,11 @@
   r.fora = await tenta(() => N.lerTexto(p, '../fora.txt'));
   r.absoluto = await tenta(() => N.lerTexto(p, '/etc/hosts'));
   r.urlOculto = await fetch(N.url(p, '.segredo/senhas.txt')).then(x => x.status);
+  r.ignorada = await tenta(() => N.lerTexto(p, '#Particular/carta.txt'));
+  r.backup = await tenta(() => N.lerTexto(p, '≈ Backup/perfil.json'));
+  r.urlBackup = await fetch(N.url(p, '≈ Backup/perfil.json')).then(x => x.status);
+  r.criouArea = await tenta(() => N.criarPasta(p, 'Áudios/Vozes'));
+  r.pedidoPeloNomeInteiro = await tenta(async () => (await N.lerBytes(p, 'Pessoal - Imagens HD1TB/foto.png')).length);
   r.naLixeira = await tenta(() => N.gravar(p, '« Lixeira/x.txt', 'x'));
   r.apagou = await tenta(() => N.paraLixeira(p, 'Documentos/velho.txt'));
   r.apagarLixeira = await tenta(() => N.paraLixeira(p, '« Lixeira'));

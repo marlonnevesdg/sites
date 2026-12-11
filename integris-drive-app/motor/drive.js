@@ -11,6 +11,7 @@ const os = require('os');
 const { pathToFileURL } = require('url');
 const { execFile, spawn } = require('child_process');
 const { Config } = require('./config');
+const Pastas = require('./pastas');
 const disco = require('./disco');
 const { Previas } = require('./previas');
 const { montar } = require('./snapshot');
@@ -18,7 +19,6 @@ const { Integris, aplicarConta, SITE } = require('./integris');
 const R = require('../ui/js/regras.js');
 const WIN = process.platform === 'win32';
 
-const normalizarNome = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().trim();
 
 /* Nome do perfil -> nome de pasta seguro no Windows e no Mac (sem oculta, #Arquivados ou nomes reservados). */
 function nomeDePasta(nome) {
@@ -107,43 +107,15 @@ function criarDrive(opts) {
     }
   }
 
-  /* ---------- pastas dos perfis neste computador ---------- */
-  /* Onde fica a pasta de cada perfil: [{ perfil, usuario, abs, vinculo, raizPerfil }]
-     raizPerfil = a pasta do perfil dentro do local ('' quando o local já é a pasta do perfil). */
-  function pastasDosPerfis() {
-    const saida = [];
-    for (const v of config.dados.vinculos) {
-      if (v.desligado || !fs.existsSync(v.caminho)) continue;
-      if (v.perfil && v.perfil !== '*') { saida.push({ perfil: v.perfil, usuario: v.usuario, abs: v.caminho, vinculo: v.id, raizPerfil: '' }); continue; }
-      const u = (config.dados.usuarios || []).find(x => x.id === v.usuario);
-      if (!u) continue;
-      let itens = []; try { itens = fs.readdirSync(v.caminho, { withFileTypes: true }); } catch (e) { continue; }
-      for (const id of v.perfis || []) {
-        const p = (u.perfis || []).find(x => x.id === id);
-        const pasta = p && itens.find(i => i.isDirectory() && !R.ehOculto(i.name) && !R.ehArquivado(i.name) && normalizarNome(i.name) === normalizarNome(p.nome));
-        if (pasta) saida.push({ perfil: id, usuario: v.usuario, abs: path.join(v.caminho, pasta.name), vinculo: v.id, raizPerfil: pasta.name });
-      }
-    }
-    return saida;
-  }
-  /* Cria a » Triagem e a « Lixeira em cada pasta de perfil que ainda não tem. Só cria pasta; nunca move nem apaga. */
-  function garantirPastasEspeciais() {
-    const criadas = [];
-    for (const p of pastasDosPerfis()) {
-      for (const nome of [R.TRIAGEM, R.LIXEIRA]) {
-        const alvo = path.join(p.abs, nome);
-        if (fs.existsSync(alvo)) continue;
-        try { fs.mkdirSync(alvo); criadas.push(alvo); } catch (e) { /* disco só de leitura ou sem permissão: fica sem */ }
-      }
-    }
-    return criadas;
-  }
-  /* A pasta do perfil que contém este arquivo (a mais funda, se um local estiver dentro de outro). */
-  function perfilDoArquivo(abs) {
-    let achado = null;
-    for (const p of pastasDosPerfis()) if (disco.dentro(abs, p.abs) && (!achado || p.abs.length > achado.abs.length)) achado = p;
-    return achado;
-  }
+  /* ---------- pastas dos perfis neste computador (regras em pastas.js) ---------- */
+  /* Onde fica a pasta de cada perfil: [{ perfil, usuario, abs, vinculo, raizPerfil, local }] */
+  function pastasDosPerfis() { return Pastas.pastasDosPerfis(config.dados); }
+  /* Pastas de perfil e de sub-perfil (as que têm » Triagem e « Lixeira). */
+  function todasAsPastas() { const p = pastasDosPerfis(); return p.concat(Pastas.subperfis(p, config.dados)); }
+  /* Cria a » Triagem e a « Lixeira em cada pasta de perfil e de sub-perfil que ainda não tem. Só cria pasta; nunca move nem apaga. */
+  function garantirPastasEspeciais() { return Pastas.garantirPastasEspeciais(todasAsPastas()); }
+  /* A pasta do perfil (ou do sub-perfil) que contém este arquivo: a mais funda. */
+  function perfilDoArquivo(abs) { return Pastas.perfilDoArquivo(abs, todasAsPastas(), disco.dentro); }
   /* Apagar pelo Integris: vai para a « Lixeira do perfil, levando o caminho (Documentos/contrato.pdf -> « Lixeira/Documentos/contrato.pdf).
      Nada é apagado de vez. A pasta do perfil, a Triagem e a Lixeira em si não vão.
      opcoes.jaConferido: quem chama já conferiu oculto e #Arquivados (a ponte dos apps do Launcher, que grava arquivos novos). */
@@ -215,7 +187,14 @@ function criarDrive(opts) {
     handle('escolherPasta', async () => {
       const r = await dialog.showOpenDialog(janela(), { title: 'Escolher pasta para o Integris', properties: ['openDirectory'] });
       if (r.canceled || !r.filePaths[0]) return null;
-      const abs = r.filePaths[0];
+      let abs = r.filePaths[0];
+      // escolheu a pasta "Integris Drive LOCAL": entra na pasta da conta (Seu Nome - LOCAL), criando se ainda não existe
+      const titular = (config.dados.usuarios || []).find(u => u.titular);
+      const conta = Pastas.contaNoDrive(abs, titular);
+      if (conta) {
+        if (!conta.existe && !disco.pastaProibida(abs, os.homedir())) { try { fs.mkdirSync(conta.abs); } catch (err) { return { erro: 'Não deu para criar a pasta da conta: ' + (err.code || err.message) }; } }
+        abs = conta.abs;
+      }
       const nome = path.basename(abs);
       // o Integris só põe online a pasta escolhida: nunca o disco inteiro, a pasta pessoal inteira ou pastas do sistema
       const proibida = disco.pastaProibida(abs, os.homedir());
@@ -241,14 +220,17 @@ function criarDrive(opts) {
       const u = (config.dados.usuarios || []).find(x => x.id === v.usuario);
       const p = u && (u.perfis || []).find(x => x.id === perfilId);
       if (!p) return { erro: 'Perfil não encontrado' };
-      const nome = nomeDePasta(p.nome);
-      if (!nome) return { erro: 'O nome do perfil não serve como nome de pasta' };
       const raiz = v.caminho;
+      // nome novo: Perfil LOCAL (ou a sigla), com o local da pasta da conta ou, sem ele, o do disco
+      const infoDisco = await disco.infoVolume(disco.raizDoVolume(raiz)).catch(() => ({}));
+      const nome = nomeDePasta(Pastas.nomeNovaPastaPerfil(raiz, p, R.localDoDisco(infoDisco && infoDisco.externo ? infoDisco.nome : '')));
+      if (!nome) return { erro: 'O nome do perfil não serve como nome de pasta' };
       if (disco.pastaProibida(raiz, os.homedir())) return { erro: 'Esse local não pode receber pastas' };
       let itens;
       try { itens = fs.readdirSync(raiz, { withFileTypes: true }); } catch (err) { return { erro: 'Não deu para abrir ' + raiz + '. O disco está conectado?' }; }
       const ocultos = WIN ? await disco.win.ocultos(raiz, 0) : null;
-      const existente = itens.find(i => i.isDirectory() && normalizarNome(i.name) === normalizarNome(p.nome));
+      const achada = Pastas.acharPastaDoPerfil(raiz, p);
+      const existente = achada && itens.find(i => i.name === achada.nome);
       let alvo;
       if (existente) {
         alvo = path.join(raiz, existente.name);

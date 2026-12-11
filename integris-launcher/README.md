@@ -14,7 +14,15 @@ O Integris Drive vem junto: `npm run preparar` copia o núcleo (`motor/`), a int
 
 ## Ponte com o computador (IntegrisNativo)
 
-Os apps abertos no Launcher têm `window.IntegrisNativo`, sempre pelo perfil e por um caminho dentro da pasta do perfil, nunca um caminho do computador: `perfis()`, `listar(perfil, pasta)`, `info`, `lerTexto`, `lerBytes`, `url(perfil, caminho)` (para img/vídeo/PDF), `gravar(perfil, caminho, conteúdo, { substituir })`, `criarPasta`, `paraLixeira`, `abrir` e `revelar`. Valem as regras do Drive: só os perfis da conta, oculto e #Arquivados não existem, nada é apagado (apagar e gravar por cima mandam para a « Lixeira do perfil, com o caminho), nada é gravado direto na « Lixeira e programas não são abertos. No site, `/inicio/js/integris-nativo.js` diz se o app está no Launcher.
+Os apps abertos no Launcher têm `window.IntegrisNativo`, sempre pelo perfil e por um caminho dentro da pasta do perfil, nunca um caminho do computador: `perfis()`, `listar(perfil, pasta)`, `info`, `lerTexto`, `lerBytes`, `url(perfil, caminho)` (para img/vídeo/PDF), `gravar(perfil, caminho, conteúdo, { substituir })`, `criarPasta`, `paraLixeira`, `abrir` e `revelar`. Valem as regras do Drive: só os perfis da conta, oculto, pasta com # (e #Arquivados) e ≈ Backup não existem, nada é apagado (apagar e gravar por cima mandam para a « Lixeira do perfil, com o caminho), nada é gravado direto na « Lixeira e programas não são abertos. No site, `/inicio/js/integris-nativo.js` diz se o app está no Launcher.
+
+## Pastas no padrão de 11/12/2026
+
+`Integris Drive LOCAL › Conta - LOCAL › Perfil LOCAL › Perfil - Área LOCAL` (ex.: `Integris Drive HD1TB › Marlon - HD1TB › Pessoal HD1TB › Pessoal - Imagens HD1TB`), com o nome resumido do perfil (sigla) no lugar do nome quando existir. Os apps pedem pela área com o nome curto (`Imagens/foto.jpg`), igual em todo local; a ponte acha a pasta de verdade e, ao gravar numa área que ainda não existe, cria no padrão (`Pessoal - Áudios HD1TB`). A pasta antiga, só com o nome (`Pessoal`, `Imagens`), continua valendo. O local é o nome curto (HD1TB, PC); sem ele nas pastas, vem do nome do disco. Dentro da « Lixeira o caminho fica com o nome de verdade, para devolver o arquivo ao lugar.
+
+## Mac
+
+O app do Mac é assinado ad-hoc (`build/assinar-mac.js`, no afterPack): sem assinatura o macOS diz que o app baixado “está danificado”. Sem certificado da Apple, na primeira vez o macOS ainda avisa; abra por **Ajustes do Sistema › Privacidade e Segurança › Abrir mesmo assim**. O CI confere a assinatura no app e dentro do .dmg e roda a fumaça no app empacotado.
 
 ## Comandos
 

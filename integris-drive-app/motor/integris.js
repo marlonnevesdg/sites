@@ -93,7 +93,11 @@ class Integris {
     const lista = (Array.isArray(perfis) ? perfis : (perfis.perfis || [])).filter(p => p && p.id && p.nome && !p.arquivado);
     return {
       user_id: this.sessao.user.id, email: this.email, nome: tudo.nome || this.email.split('@')[0],
-      perfis: lista.map(p => ({ id: String(p.id), nome: String(p.nome), cor: p.cor || '', papel: p.papel || 'dono' }))
+      // nome resumido (sigla, ex.: CNR): vai no lugar do nome inteiro nas pastas; o app Perfis ainda não tem o campo
+      perfis: lista.map(p => {
+        const sigla = String(p.sigla || p.nome_resumido || p.nomeResumido || p.resumido || '').trim();
+        return Object.assign({ id: String(p.id), nome: String(p.nome), cor: p.cor || '', papel: p.papel || 'dono' }, sigla ? { sigla } : {});
+      })
     };
   }
 }
@@ -109,7 +113,7 @@ function aplicarConta(dados, conta) {
   eu.nome = conta.nome;
   eu.email = conta.email;
   eu.integris = conta.user_id;
-  eu.perfis = conta.perfis.map(p => ({ id: p.id, nome: p.nome, cor: p.cor, papel: p.papel }));
+  eu.perfis = conta.perfis.map(p => Object.assign({ id: p.id, nome: p.nome, cor: p.cor, papel: p.papel }, p.sigla ? { sigla: p.sigla } : {}));
   for (const v of dados.vinculos) {
     if (v.usuario !== eu.id) continue;
     if (v.perfil && v.perfil !== '*') v.perfil = troca[v.perfil] || v.perfil;

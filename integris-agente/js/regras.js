@@ -41,9 +41,69 @@
     return false;
   }
 
-  /* #Arquivados: bloqueio total. Não lê, não cataloga, não envia, não registra. */
+  /* Fora do Integris, bloqueio total (não lê, não cataloga, não envia, não registra):
+     - pasta ou arquivo que começa com # (pasta ignorada pelo usuário: #Particular, #Backups antigos)
+     - #Arquivados em qualquer lugar do nome
+     - a ≈ Backup (só o backup do DEV grava nela, pelo Integris Drive; para o resto do Integris ela não existe)
+     O nome ficou ehArquivado porque todo o código já usa essa função como "não existe para o Integris". */
+  const BACKUP = '≈ Backup';
   function ehArquivado(nome) {
-    return /#arquivados/i.test(nome || '');
+    const n = String(nome || '');
+    return n.startsWith('#') || /#arquivados/i.test(n) || n === BACKUP;
+  }
+
+  /* ---------- nomes das pastas (11/12/2026) ----------
+     Integris Drive LOCAL › Conta - LOCAL › Perfil LOCAL › Perfil - Área LOCAL
+     LOCAL é o nome curto do disco, em maiúsculas (PC, HD1TB, HD5TB). O perfil pode ter um nome resumido (sigla: CNR),
+     que vai no lugar do nome inteiro. A pasta antiga, só com o nome do perfil (sem local), continua valendo. */
+  const RE_LOCAL = /^[A-Z0-9]{2,12}$/;
+  const semAcento = (s) => String(s || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toLowerCase().replace(/\s+/g, ' ').trim();
+  function localDoNome(nome) {
+    const m = /^(.+?) ([^ ]+)$/.exec(String(nome || '').trim());
+    return m && RE_LOCAL.test(m[2]) && /[A-Z]/.test(m[2]) ? m[2] : '';
+  }
+  function pastaDoDrive(nome) {
+    const m = /^Integris Drive ([^ ]+)$/.exec(String(nome || '').trim());
+    return m && RE_LOCAL.test(m[1]) ? m[1] : '';
+  }
+  function pastaDaConta(nome) {
+    const m = /^(.+) - ([^ ]+)$/.exec(String(nome || '').trim());
+    return m && RE_LOCAL.test(m[2]) && /[A-Z]/.test(m[2]) ? { nome: m[1].trim(), local: m[2] } : null;
+  }
+  /* Os nomes que o perfil usa nas pastas: o nome resumido (se tiver) e o nome inteiro. */
+  function nomesDoPerfil(perfil) {
+    const p = typeof perfil === 'string' ? { nome: perfil } : (perfil || {});
+    return [p.sigla, p.nome].filter(Boolean).map(String);
+  }
+  /* A pasta é deste perfil? Devolve o local ('' na pasta antiga, sem local) ou null. */
+  function ehPastaDoPerfil(nomePasta, perfil) {
+    const alvo = nomesDoPerfil(perfil).map(semAcento);
+    if (!alvo.length || !nomePasta) return null;
+    if (alvo.includes(semAcento(nomePasta))) return '';
+    const local = localDoNome(nomePasta);
+    if (local && alvo.includes(semAcento(String(nomePasta).trim().slice(0, -local.length)))) return local;
+    return null;
+  }
+  /* Nome curto da área dentro da pasta do perfil: "Pessoal - Áudios HD1TB" -> "Áudios". Outras pastas ficam como estão. */
+  function areaDaPasta(nomePasta, perfil) {
+    const n = String(nomePasta || '');
+    for (const prefixo of nomesDoPerfil(perfil)) {
+      if (semAcento(n.slice(0, prefixo.length + 3)) !== semAcento(prefixo + ' - ')) continue;
+      let resto = n.slice(prefixo.length + 3).trim();
+      const local = localDoNome(resto);
+      if (local) resto = resto.slice(0, -local.length).trim();
+      if (resto) return resto;
+    }
+    return n;
+  }
+  const curtoDoPerfil = (perfil) => nomesDoPerfil(perfil)[0] || '';
+  function nomePastaDoPerfil(perfil, local) { return curtoDoPerfil(perfil) + (local ? ' ' + local : ''); }
+  /* Pasta nova de uma área: com o local no nome quando o perfil já está no padrão novo; sem local, a pasta antiga. */
+  function nomePastaDaArea(perfil, area, local) { return local ? curtoDoPerfil(perfil) + ' - ' + area + ' ' + local : area; }
+  /* Local pelo nome do disco quando a pasta ainda não diz: "HD 5TB" -> "HD5TB"; o disco deste computador -> "PC". */
+  function localDoDisco(nomeDisco) {
+    const s = String(nomeDisco || '').normalize('NFD').replace(/[̀-ͯ]/g, '').toUpperCase().replace(/[^A-Z0-9]/g, '').slice(0, 12);
+    return s.length >= 2 ? s : 'PC';
   }
 
   function ehIgnorado(nome) {
@@ -148,15 +208,18 @@
      Pasta ou arquivo solto, com nome que não é de perfil, fica de fora: não é lido, catalogado nem enviado. */
   const normalizar = (s) => (s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
   /* escolhidos (opcional): só esses perfis entram; os outros reconhecidos ficam "fora", sem leitura. */
-  function separarPorPerfil(filhos, nomesPerfis, escolhidos) {
-    const alvo = new Map(nomesPerfis.map(n => [normalizar(n), n]));
+  /* perfis: nomes ou { nome, sigla }. A subpasta é do perfil pelo nome antigo ("Pessoal") ou pelo novo,
+     com o local e o nome resumido ("Pessoal HD1TB", "CNR HD1TB"). x.perfil é sempre o nome inteiro do perfil. */
+  function separarPorPerfil(filhos, perfisLista, escolhidos) {
+    const lista = (perfisLista || []).map(p => typeof p === 'string' ? { nome: p } : p);
     const dentro = escolhidos ? new Set(escolhidos.map(normalizar)) : null;
     const perfis = [], fora = [], soltos = [];
     for (const f of filhos || []) {
       if (ehOculto(f.nome, f.flags) || ehArquivado(f.nome)) continue;
-      const perfil = f.pasta ? alvo.get(normalizar(f.nome)) : null;
-      if (perfil && (!dentro || dentro.has(normalizar(perfil)))) perfis.push({ pasta: f.nome, perfil });
-      else if (perfil) fora.push({ pasta: f.nome, perfil });
+      let perfil = null, local = '';
+      if (f.pasta) for (const p of lista) { const l = ehPastaDoPerfil(f.nome, p); if (l !== null) { perfil = p.nome; local = l; break; } }
+      if (perfil && (!dentro || dentro.has(normalizar(perfil)))) perfis.push({ pasta: f.nome, perfil, local });
+      else if (perfil) fora.push({ pasta: f.nome, perfil, local });
       else soltos.push({ nome: f.nome, pasta: !!f.pasta });
     }
     return { perfis, fora, soltos };
@@ -205,7 +268,8 @@
     return (i === 0 ? b : b.toFixed(b < 10 ? 1 : 0)).toString().replace('.', ',') + ' ' + u[i];
   }
 
-  const Regras = { ehPastaDoSistema, acharVolume, separarPorPerfil, extensao, tipoDoArquivo, ehOculto, ehArquivado, ehIgnorado, ehArquivoInterno, lerProjeto, lerPacoteDev, sugerirBibliotecaFontes, previaPara, resolverCaminho, avaliarPedido, caminhoLixeira, nomeVersaoAnterior, formatarBytes, TRIAGEM, LIXEIRA, ehPastaEspecial };
+  const Regras = { ehPastaDoSistema, acharVolume, separarPorPerfil, extensao, tipoDoArquivo, ehOculto, ehArquivado, ehIgnorado, ehArquivoInterno, lerProjeto, lerPacoteDev, sugerirBibliotecaFontes, previaPara, resolverCaminho, avaliarPedido, caminhoLixeira, nomeVersaoAnterior, formatarBytes, TRIAGEM, LIXEIRA, BACKUP, ehPastaEspecial,
+    localDoNome, pastaDoDrive, pastaDaConta, ehPastaDoPerfil, areaDaPasta, nomePastaDoPerfil, nomePastaDaArea, localDoDisco, nomesDoPerfil };
   if (typeof module !== 'undefined' && module.exports) module.exports = Regras;
   else raiz.Regras = Regras;
 })(typeof window !== 'undefined' ? window : globalThis);

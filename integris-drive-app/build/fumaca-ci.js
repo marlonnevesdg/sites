@@ -16,27 +16,32 @@ const base = fs.realpathSync.native(fs.mkdtempSync(path.join(process.env.RUNNER_
 const P = (...p) => path.join(base, ...p);
 const escrever = (p, c) => { fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, c || 'x'); };
 
-const raiz = P('HD', 'Marlon');
-const foto = P('HD', 'Marlon', 'Pessoal', 'Imagens', 'Rio.jpg');
+// estrutura de 11/12/2026: Integris Drive LOCAL › Conta - LOCAL › Perfil LOCAL › Perfil - Área LOCAL
+const raiz = P('HD', 'Integris Drive HD1TB', 'Marlon - HD1TB');
+const PES = (...p) => path.join(raiz, 'Pessoal HD1TB', ...p);
+const foto = PES('Pessoal - Imagens HD1TB', 'Rio.jpg');
 fs.mkdirSync(path.dirname(foto), { recursive: true });
 fs.copyFileSync(path.join(__dirname, '..', '..', 'integris-agente', 'midia', 'foto-1015.jpg'), foto);
 const nao = [];
-const pontoOculto = P('HD', 'Marlon', 'Pessoal', '.segredo', 'senhas.txt'); escrever(pontoOculto, 'NUNCA'); nao.push(pontoOculto);
-const arquivado = P('HD', 'Marlon', 'Pessoal', '#Arquivados', 'antigo.jpg'); escrever(arquivado, 'NUNCA'); nao.push(arquivado);
+const pontoOculto = PES('.segredo', 'senhas.txt'); escrever(pontoOculto, 'NUNCA'); nao.push(pontoOculto);
+const arquivado = PES('#Arquivados', 'antigo.jpg'); escrever(arquivado, 'NUNCA'); nao.push(arquivado);
 const fora = P('fora', 'nao-e-do-integris.txt'); escrever(fora, 'NUNCA'); nao.push(fora);
+const ignorada = PES('#Particular', 'carta.txt'); escrever(ignorada, 'NUNCA'); nao.push(ignorada);            // pasta com #
+const backup = PES('≈ Backup', 'perfil.json'); escrever(backup, 'NUNCA'); nao.push(backup);                   // só o DEV grava aqui
+const sub = PES('Pessoal - Subs HD1TB', 'Perfis', 'Viagem HD1TB'); fs.mkdirSync(sub, { recursive: true });   // sub-perfil
 if (WIN) {
   // oculto pelo atributo do Windows (sem ponto no nome): pasta oculta, arquivo oculto e arquivo de sistema
-  const pastaOculta = P('HD', 'Marlon', 'Pessoal', 'PastaEscondidaWin'); escrever(path.join(pastaOculta, 'dentro.txt'), 'NUNCA');
+  const pastaOculta = PES('PastaEscondidaWin'); escrever(path.join(pastaOculta, 'dentro.txt'), 'NUNCA');
   execFileSync('attrib', ['+h', pastaOculta]); nao.push(path.join(pastaOculta, 'dentro.txt'));
-  const arqOculto = P('HD', 'Marlon', 'Pessoal', 'ArquivoEscondidoWin.txt'); escrever(arqOculto, 'NUNCA');
+  const arqOculto = PES('ArquivoEscondidoWin.txt'); escrever(arqOculto, 'NUNCA');
   execFileSync('attrib', ['+h', arqOculto]); nao.push(arqOculto);
-  const arqSistema = P('HD', 'Marlon', 'Pessoal', 'ArquivoSistemaWin.txt'); escrever(arqSistema, 'NUNCA');
+  const arqSistema = PES('ArquivoSistemaWin.txt'); escrever(arqSistema, 'NUNCA');
   execFileSync('attrib', ['+s', arqSistema]); nao.push(arqSistema);
-  fs.symlinkSync(process.env.SystemRoot || 'C:\\Windows', P('HD', 'Marlon', 'Pessoal', 'LinkWin'), 'junction'); nao.push(P('HD', 'Marlon', 'Pessoal', 'LinkWin', 'win.ini'));
+  fs.symlinkSync(process.env.SystemRoot || 'C:\\Windows', PES('LinkWin'), 'junction'); nao.push(PES('LinkWin', 'win.ini'));
 } else {
-  fs.symlinkSync('/etc', P('HD', 'Marlon', 'Pessoal', 'link-etc')); nao.push(P('HD', 'Marlon', 'Pessoal', 'link-etc', 'hosts'));
+  fs.symlinkSync('/etc', PES('link-etc')); nao.push(PES('link-etc', 'hosts'));
 }
-const lixo = P('HD', 'Marlon', 'Pessoal', 'Documentos', 'contrato.pdf'); escrever(lixo, 'contrato');
+const lixo = PES('Pessoal - Documentos HD1TB', 'contrato.pdf'); escrever(lixo, 'contrato');
 fs.mkdirSync(P('dados'));
 fs.writeFileSync(P('dados', 'config.json'), JSON.stringify({ vinculos: [{ id: 'v1', caminho: raiz, usuario: 'marlon', perfil: '*', perfis: ['pessoal'] }] }));
 
@@ -55,20 +60,23 @@ ok(res.semNode, 'interface sem acesso ao Node');
 ok((res.entregues || []).every(s => s === 200), 'arquivo do perfil entregue (' + res.entregues + ')');
 ok(res.previa === 200 || res.previa === 404, 'miniatura respondeu (' + res.previa + ')');
 nao.forEach((p, i) => ok(res.recusados[i] === 403, 'recusado (' + res.recusados[i] + '): ' + path.relative(base, p)));
-const nomes = ['senhas.txt', '.segredo', 'antigo.jpg', '#Arquivados', 'PastaEscondidaWin', 'dentro.txt', 'ArquivoEscondidoWin', 'ArquivoSistemaWin', 'LinkWin', 'link-etc'];
+const nomes = ['senhas.txt', '.segredo', 'antigo.jpg', '#Arquivados', '#Particular', 'carta.txt', '≈ Backup', 'perfil.json', 'PastaEscondidaWin', 'dentro.txt', 'ArquivoEscondidoWin', 'ArquivoSistemaWin', 'LinkWin', 'link-etc'];
 ok(!nomes.some(n => (res.snapshot || '').includes(n)), 'nenhum nome oculto/arquivado/link chega à interface');
 ok(!(res.nomesOcultosNaTela || []).length, 'nenhum nome oculto na tela');
 ok(res.semPasta && res.semPasta.ativo && res.semPasta.itens.some(t => /Escolher outra pasta/.test(t)) && res.semPasta.itens.some(t => /Marlon/.test(t)), 'perfil sem pasta abre o menu: ' + JSON.stringify(res.semPasta && res.semPasta.itens));
-ok(res.criar && res.criar.ok && res.criar.criada && fs.statSync(P('HD', 'Marlon', res.criarNome)).isDirectory(), 'cria a pasta do perfil no local escolhido: ' + res.criarNome + (res.criar && res.criar.erro ? ' (' + res.criar.erro + ')' : ''));
+const novaPasta = res.criarNome + ' HD1TB'; // nome novo: Perfil LOCAL, com o local da pasta da conta
+ok(res.criar && res.criar.ok && res.criar.criada && path.basename(res.criar.caminho) === novaPasta && fs.statSync(path.join(raiz, novaPasta)).isDirectory(), 'cria a pasta do perfil no local escolhido com o local no nome: ' + (res.criar && res.criar.caminho && path.basename(res.criar.caminho)) + (res.criar && res.criar.erro ? ' (' + res.criar.erro + ')' : ''));
+ok(fs.existsSync(path.join(sub, '» Triagem')) && fs.existsSync(path.join(sub, '« Lixeira')), 'o sub-perfil ganhou a » Triagem e a « Lixeira');
+ok(!fs.existsSync(PES('≈ Backup', '» Triagem')) && fs.existsSync(backup), 'a ≈ Backup não é mexida');
 ok(res.criarDeNovo && res.criarDeNovo.ok && !res.criarDeNovo.criada, 'pasta que já existe é só usada, nada é apagado');
 ok((res.perfisDepois || []).length === 2, 'o perfil passa a ser lido nesse local: ' + JSON.stringify(res.perfisDepois));
 ok(res.criarErrado && res.criarErrado.erro, 'local que não existe é recusado');
 ok(res.especiais && res.especiais.triagem && res.especiais.lixeira, 'a pasta do perfil ganhou a » Triagem e a « Lixeira');
-const naLixeira = P('HD', 'Marlon', 'Pessoal', '« Lixeira', 'Documentos', 'contrato.pdf');
+const naLixeira = PES('« Lixeira', 'Pessoal - Documentos HD1TB', 'contrato.pdf');
 ok(res.lixeira && res.lixeira.ok && !fs.existsSync(lixo) && fs.existsSync(naLixeira) && fs.readFileSync(naLixeira, 'utf8') === 'contrato', 'apagar levou para a « Lixeira do perfil com o caminho: ' + JSON.stringify(res.lixeira));
 ok(res.lixeiraDeNovo && !res.lixeiraDeNovo.ok && fs.existsSync(naLixeira), 'o que já está na « Lixeira não sai de lá pelo Integris');
-ok(res.lixeiraTriagem && !res.lixeiraTriagem.ok && fs.existsSync(P('HD', 'Marlon', 'Pessoal', '» Triagem')), 'a » Triagem em si não vai para a Lixeira');
-ok(fs.readFileSync(foto).length > 1000 && fs.existsSync(pontoOculto) && fs.existsSync(arquivado), 'nada foi apagado');
+ok(res.lixeiraTriagem && !res.lixeiraTriagem.ok && fs.existsSync(PES('» Triagem')), 'a » Triagem em si não vai para a Lixeira');
+ok(fs.readFileSync(foto).length > 1000 && fs.existsSync(pontoOculto) && fs.existsSync(arquivado) && fs.existsSync(ignorada), 'nada foi apagado');
 ok(!(res.erros || []).length, 'sem erros na interface' + ((res.erros || []).length ? ': ' + res.erros.join(' | ') : ''));
 console.log(falhas ? falhas + ' falha(s)' : 'Fumaça OK');
 process.exit(falhas ? 1 : 0);

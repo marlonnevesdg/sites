@@ -46,7 +46,13 @@
     const u = S.usuarios.find(x => x.id === v.usuario);
     const p = u && u.perfis.find(x => x.id === perfilId);
     if (!raiz || !p) return null;
-    const f = (raiz.filhos || []).find(x => x.pasta && norm(x.nome) === norm(p.nome) && !R.ehArquivado(x.nome) && !R.ehOculto(x.nome));
+    // pasta antiga ("Pessoal") ou nova, com local e sigla ("Pessoal HD1TB", "CNR HD1TB"); com as duas, vale a nova
+    let f = null;
+    for (const x of raiz.filhos || []) {
+      if (!x.pasta || R.ehArquivado(x.nome) || R.ehOculto(x.nome)) continue;
+      const l = R.ehPastaDoPerfil(x.nome, p);
+      if (l !== null && (!f || (l && !f.l))) f = { nome: x.nome, l };
+    }
     return f ? f.nome : null;
   }
   function virtualDe(v, perfilId, mesmoDesligado) {
@@ -73,7 +79,7 @@
     const raiz = no(fonte(v.fonte).raiz, v.caminho);
     const u = S.usuarios.find(x => x.id === v.usuario);
     const idDe = (nome) => u.perfis.find(p => p.nome === nome).id;
-    const r = R.separarPorPerfil(raiz && raiz.filhos, u.perfis.map(p => p.nome), (v.perfis || []).map(id => nomePerfil(v.usuario, id)));
+    const r = R.separarPorPerfil(raiz && raiz.filhos, u.perfis, (v.perfis || []).map(id => nomePerfil(v.usuario, id)));
     return {
       perfis: r.perfis.map(x => idDe(x.perfil)),
       fora: r.fora.map(x => idDe(x.perfil)),
