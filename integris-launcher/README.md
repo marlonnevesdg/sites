@@ -22,7 +22,7 @@ Os apps abertos no Launcher têm `window.IntegrisNativo`, sempre pelo perfil e p
 
 ## Mac
 
-O app do Mac é assinado ad-hoc (`build/assinar-mac.js`, no afterPack): sem assinatura o macOS diz que o app baixado “está danificado”. Sem certificado da Apple, na primeira vez o macOS ainda avisa; abra por **Ajustes do Sistema › Privacidade e Segurança › Abrir mesmo assim**. O CI confere a assinatura no app e dentro do .dmg e roda a fumaça no app empacotado.
+O app do Mac é assinado ad-hoc (`build/assinar-mac.js`, no afterPack): sem assinatura o macOS diz que o app baixado “está danificado”. Sem certificado da Apple, na primeira vez o macOS ainda avisa; abra por **Ajustes do Sistema › Privacidade e Segurança › Abrir mesmo assim**. O CI confere a assinatura no app e dentro do .dmg. A fumaça roda no app de desenvolvimento: no app empacotado, o Mac da nuvem fica parado no pedido de acesso ao Keychain.
 
 ## Comandos
 

@@ -81,8 +81,6 @@ jobs:
           hdiutil attach "$DMG" -nobrowse -readonly -mountpoint /tmp/integris-dmg
           codesign --verify --deep --strict --verbose=2 "/tmp/integris-dmg/Integris Launcher.app"
           hdiutil detach /tmp/integris-dmg
-      - name: Teste de fumaça no app empacotado do Mac
-        run: node build/fumaca-ci.js "dist/mac-universal/Integris Launcher.app/Contents/MacOS/Integris Launcher"
       - uses: actions/upload-artifact@v4
         with:
           name: Integris-Launcher-mac
