@@ -14,6 +14,7 @@ async function chamar(acao, ...args) {
 const url = (perfil, caminho, local) => 'integris://apps/_integris/arquivo/' + encodeURIComponent(String(caminho || '').split('/').pop() || 'arquivo') +
   '?perfil=' + encodeURIComponent(String(perfil || '')) + '&c=' + encodeURIComponent(String(caminho || '')) + (local ? '&l=' + encodeURIComponent(String(local)) : '');
 
+let aoAbrir = null, pediu = false;
 contextBridge.exposeInMainWorld('IntegrisNativo', {
   launcher: true,
   plataforma: process.platform === 'win32' ? 'windows' : (process.platform === 'darwin' ? 'mac' : process.platform),
@@ -32,5 +33,13 @@ contextBridge.exposeInMainWorld('IntegrisNativo', {
   revelar: (perfil, caminho, local) => chamar('revelar', perfil, caminho, local), // mostra no Finder / Explorador
   // ficha do Player (<nome>.player ao lado do arquivo, com as informações e as miniaturas): Uint8Array ou null
   lerFicha: (perfil, caminho, local) => chamar('lerFicha', perfil, caminho, local),
+  // arquivo que o computador mandou este app abrir (duplo clique, "Abrir com"): fn({ nome, url, perfil, caminho, local })
+  // para arquivo da pasta de um perfil; fn({ nome, url, avulso: true, soLeitura: true }) para arquivo de fora (só aquele, só ler)
+  aoAbrirArquivo: (fn) => {
+    if (typeof fn !== 'function') return;
+    aoAbrir = fn;
+    if (!pediu) { pediu = true; ipcRenderer.on('integris:abrir-arquivo', (e, d) => { if (aoAbrir) aoAbrir(d); }); }
+    ipcRenderer.invoke('integris:arquivos').then(l => { for (const d of l || []) aoAbrir(d); });
+  },
   gravarFicha: (perfil, caminho, bytes, local) => chamar('gravarFicha', perfil, caminho, bytes, local)
 });

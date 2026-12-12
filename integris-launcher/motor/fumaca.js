@@ -78,6 +78,20 @@ function rodar(ctx) {
     const re = await ate(() => relato('editor'), 20000, 300);
     r.link = re && { url: re.url, v: re.v, pid: re.pid, pidTeste: ra && ra.pid, testeContinua: (relato('teste') || {}).url };
 
+    // arquivo aberto pelo computador com o app já aberto (como o duplo clique / "Abrir com" faz): do perfil, solto, oculto, #Arquivados
+    passo('abrir arquivos');
+    {
+      const T = path.dirname(process.env.INTEGRIS_DADOS);
+      const doPerfil = drive.pastasDosPerfis().map(p => path.join(p.abs, 'Pessoal - Documentos HD1TB', 'nota.txt')).find(f => fs.existsSync(f));
+      for (const f of [doPerfil, path.join(T, 'soltos', 'solto.txt'), path.join(T, 'soltos', '.escondida', 'x.txt'), path.join(T, 'soltos', '#Arquivados', 'y.txt')]) { ctx.ligarApp('teste', '', [f]); await espera(1200); }
+      const rr = await ate(() => { const x = relato('teste'); return x && x.arquivos && x.arquivos.length >= 2 ? x : null; }, 30000, 300);
+      await espera(2500);
+      r.arquivos = (relato('teste') || rr || {}).arquivos || null;
+      r.arquivoNaoAbreOutroProcesso = ctx.clientesDoApp('teste').length === 1;
+      r.padrao = await js('Launcher.tornarPadrao("teste")');
+      r.enderecosAbertos = ctx.enderecosAbertos.slice();
+    }
+
     // app espelho: não instala, abre o site direto (sempre a versão do site)
     passo('espelho');
     r.espelho = {};

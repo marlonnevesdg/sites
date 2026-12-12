@@ -158,7 +158,12 @@
     const bt = document.querySelector('.cartao[data-id="' + CSS.escape(id) + '"] .mais');
     const pop = $('#pop');
     const r = bt.getBoundingClientRect();
-    const passo1 = () => { pop.innerHTML = '<button type="button" data-p="abrir">Abrir</button><button type="button" class="perigo" data-p="desinstalar">Desinstalar…</button>'; };
+    // app que abre arquivos (fotos, vídeos): pode virar o padrão do computador para eles
+    const tipos = (a.abre || []).map(e => String(e).toLowerCase());
+    const fotos = tipos.some(e => /^(jpe?g|png|webp|gif|avif|bmp|heic|tiff?)$/.test(e)), videos = tipos.some(e => /^(mp4|m4v|mov|mkv|webm|avi|wmv|mpe?g|flv|3gp|ogv)$/.test(e));
+    const oQue = fotos && videos ? 'fotos e vídeos' : fotos ? 'fotos' : videos ? 'vídeos' : tipos.map(e => '.' + e).join(', ');
+    const padrao = tipos.length ? '<button type="button" data-p="padrao" title="' + esc(tipos.map(e => '.' + e).join(' ')) + '">Abrir ' + esc(oQue) + ' com o ' + esc(a.nome) + '</button>' : '';
+    const passo1 = () => { pop.innerHTML = '<button type="button" data-p="abrir">Abrir</button>' + padrao + '<button type="button" class="perigo" data-p="desinstalar">Desinstalar…</button>'; };
     // embaixo do botão; se não couber, em cima
     const posicionar = () => {
       const h = pop.offsetHeight;
@@ -172,6 +177,14 @@
       const b = e.target.closest('button'); if (!b) return;
       e.stopPropagation();
       if (b.dataset.p === 'abrir') { fecharPop(); acao(id, 'abrir'); }
+      if (b.dataset.p === 'padrao') {
+        fecharPop();
+        const r = await Launcher.tornarPadrao(id);
+        if (!r || r.erro) aviso((r && r.erro) || 'Não deu', true);
+        else if (r.confirmar) aviso(r.confirmar);
+        else if (r.faltou && r.faltou.length) aviso('O ' + a.nome + ' abre agora ' + (r.padrao || []).map(e => '.' + e).join(', ') + '. Não deu para: ' + r.faltou.map(e => '.' + e).join(', '), true);
+        else aviso('Agora ' + oQue + ' abrem com o ' + a.nome);
+      }
       if (b.dataset.p === 'desinstalar') { pop.innerHTML = '<p>Desinstalar ' + esc(a.nome) + ' deste computador? Os dados continuam no Integris e dá para instalar de novo.</p><button type="button" class="perigo" data-p="sim">Desinstalar</button><button type="button" data-p="nao">Cancelar</button>'; posicionar(); }
       if (b.dataset.p === 'nao') fecharPop();
       if (b.dataset.p === 'sim') {

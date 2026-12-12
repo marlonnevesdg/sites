@@ -32,6 +32,16 @@ const APPS_ESPELHO = [
   'publish' => '/app_publish/',
   'leitor' => 'https://lifebooks.life-dev.online/leitor/',
 ];
+/* Tipos de arquivo que cada app abre (12/12/2026, pedido do Marlon: o app instalado pode virar o padrão do computador
+   para eles). O Launcher põe o app no "Abrir com" do Mac e do Windows; "Abrir … com o app" (no ⋯ do cartão) faz dele o padrão.
+   Fora o .ts (é também código TypeScript). Mesmas listas do PhotoEdit (EXT_IMG) e do Player (EXT_VIDEO / EXT_FOTO_EDITAVEL). */
+const ABRE_FOTOS = ['jpg', 'jpeg', 'png', 'webp', 'gif', 'avif', 'bmp'];
+const ABRE_VIDEOS = ['mp4', 'm4v', 'mov', 'mkv', 'webm', 'avi', 'wmv', 'mpg', 'mpeg', 'flv', '3gp', 'ogv'];
+const APPS_ABREM = [
+  'photoedit' => ABRE_FOTOS,
+  'videoedit' => ABRE_VIDEOS,
+  'videos' => [...ABRE_VIDEOS, ...ABRE_FOTOS],
+];
 function enderecoDeFora(string $url): bool { return (bool)preg_match('#^https://([a-z0-9-]+\.)+life-dev\.online/#', $url); }
 const EXTENSOES = ['html', 'htm', 'js', 'mjs', 'css', 'svg', 'png', 'jpg', 'jpeg', 'webp', 'gif', 'ico', 'avif',
   'woff', 'woff2', 'ttf', 'otf', 'wasm', 'task', 'mp3', 'wav', 'ogg'];
@@ -221,6 +231,7 @@ if ($a === 'apps') {
   foreach ($saida as &$ap) {
     $c = $cat[$ap['id']] ?? [];
     $ap += ['nome' => $c['nome'] ?? $ap['id'], 'grupo' => $c['grupo'] ?? '', 'icone' => $c['icone'] ?? '', 'cor' => $c['cor'] ?? '', 'desc' => $c['desc'] ?? ''];
+    if (isset(APPS_ABREM[$ap['id']]) && ($ap['tipo'] ?? '') !== 'espelho') $ap['abre'] = APPS_ABREM[$ap['id']];
   }
   unset($ap);
   $resumo = [];

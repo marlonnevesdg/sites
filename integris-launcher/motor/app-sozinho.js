@@ -58,6 +58,33 @@ function rodar(opts) {
 
   let canal = null, info = null, janela = null, conectando = null, saindo = false, instalados = [];
 
+  /* ---------- arquivos que o computador manda abrir (duplo clique, "Abrir com") ----------
+     Mac: evento open-file. Windows e Linux: o caminho vem nos argumentos (e no second-instance, com o app já aberto). */
+  let pronto = false;           // o app já tem janela: o arquivo vai direto
+  const esperando = [];         // caminhos que chegaram antes
+  let paraPagina = [];          // descrições que a página ainda não pegou
+  const paginasProntas = new Set();
+  const arquivosDosArgumentos = (argv) => (argv || []).slice(1).filter(a => typeof a === 'string' && !a.startsWith('-') && path.isAbsolute(a) && (() => { try { return fs.statSync(a).isFile(); } catch (e) { return false; } })());
+  async function receberArquivo(caminho) {
+    if (!pronto) { esperando.push(caminho); return; }
+    try {
+      const d = await pedir('arquivo', { caminho });
+      log('arquivo ' + (d.avulso ? 'solto' : d.perfil + ':' + d.caminho));
+      const w = janela && !janela.isDestroyed() ? janela : null;
+      if (w && paginasProntas.has(w.webContents.id)) w.webContents.send('integris:abrir-arquivo', d);
+      else paraPagina.push(d);
+      log('arquivo ' + (w && paginasProntas.has(w.webContents.id) ? 'entregue' : 'esperando a página'));
+      mostrar();
+      if (relatar) setTimeout(relatar, 1500);
+    } catch (e) {
+      log('arquivo recusado: ' + e.message);
+      if (!process.env.INTEGRIS_FUMACA_APP) dialog.showMessageBox({ type: 'info', message: 'Não deu para abrir o arquivo', detail: e.message });
+    }
+  }
+  app.on('open-file', (e, caminho) => { e.preventDefault(); receberArquivo(caminho); });
+  esperando.push(...arquivosDosArgumentos(process.argv));
+  let relatar = null; // teste de fumaça: grava de novo o relatório
+
   /* ---------- canal com o Launcher ---------- */
   function ligarLauncher() {
     let l = null;
@@ -120,7 +147,7 @@ function rodar(opts) {
     const servidorApps = criarServidorApps({
       siteDir: info.siteDir, site, net,
       ponte: {
-        servirArquivo: (req, u) => servirArquivoDoDisco(req, async () => (await pedir('caminho', { perfil: u.searchParams.get('perfil'), c: u.searchParams.get('c') || '', l: u.searchParams.get('l') })), net)
+        servirArquivo: (req, u) => servirArquivoDoDisco(req, async () => (await pedir('caminho', { perfil: u.searchParams.get('perfil'), c: u.searchParams.get('c') || '', l: u.searchParams.get('l'), avulso: u.searchParams.get('avulso') })), net)
       }
     });
     ses.protocol.handle('integris', async (req) => {
@@ -199,6 +226,16 @@ function rodar(opts) {
   }
 
   /* a ponte IntegrisNativo: só a página principal das janelas deste app, só da origem integris://apps */
+  function registrarArquivos() {
+    // a página diz que quer os arquivos (IntegrisNativo.aoAbrirArquivo): leva os que estavam esperando e passa a receber na hora
+    ipcMain.handle('integris:arquivos', (e) => {
+      const url = (e.senderFrame && e.senderFrame.url) || '';
+      if (!url.startsWith('integris://apps/') || (e.senderFrame && e.senderFrame.parent)) return [];
+      paginasProntas.add(e.sender.id);
+      const p = paraPagina; paraPagina = [];
+      return p;
+    });
+  }
   function registrarPonte() {
     ipcMain.handle('integris:nativo', async (e, acao, args) => {
       const url = (e.senderFrame && e.senderFrame.url) || '';
@@ -229,7 +266,7 @@ function rodar(opts) {
       let v = null;
       while (Date.now() < fimEm && !w.isDestroyed()) {
         try {
-          v = await w.webContents.executeJavaScript('({ resultado: window.RESULTADO || null, v: (document.querySelector("#v") || {}).textContent || null, ponte: typeof IntegrisNativo, titulo: document.title })');
+          v = await w.webContents.executeJavaScript('({ resultado: window.RESULTADO || null, arquivos: window.ARQUIVOS || null, v: (document.querySelector("#v") || {}).textContent || null, ponte: typeof IntegrisNativo, titulo: document.title })');
           if (v.resultado || v.v) break;
         } catch (e) { /* ainda carregando */ }
         await espera(300);
@@ -240,6 +277,7 @@ function rodar(opts) {
       fs.writeFileSync(path.join(dir, id + '.json'), JSON.stringify(v));
     };
     w.webContents.on('did-finish-load', gravar);
+    relatar = gravar;
   }
 
   async function abrirJanela(url) {
@@ -259,6 +297,7 @@ function rodar(opts) {
     abriuJanela = true;
     janela = new BrowserWindow(opcoesJanela({ partition: PARTICAO, preload: path.join(__dirname, '..', 'preload-app.js'), contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: true }));
     protegerJanelaDoApp(janela.webContents);
+    { const wid = janela.webContents.id; janela.webContents.on('did-navigate', () => paginasProntas.delete(wid)); } // página nova: ela pede de novo
     relatarFumaca(janela);
     janela.once('ready-to-show', () => janela.show());
     janela.on('closed', () => { janela = null; });
@@ -266,7 +305,7 @@ function rodar(opts) {
     log('carregando ' + inicio); janela.loadURL(inicio).catch(e => log('falhou ' + e.message));
   }
 
-  app.on('second-instance', () => mostrar());
+  app.on('second-instance', (e, argv) => { mostrar(); for (const a of arquivosDosArgumentos(argv)) receberArquivo(a); });
   // a janela escondida de naOrigem (antes da janela do app) não conta: fechar ela não pode encerrar o app
   let abriuJanela = false;
   app.on('window-all-closed', () => { if (abriuJanela) app.quit(); });
@@ -291,7 +330,10 @@ function rodar(opts) {
       menu();
       prepararSessao();
       registrarPonte();
+      registrarArquivos();
       await abrirJanela(opts.urlInicial);
+      pronto = true;
+      for (const c of esperando.splice(0)) receberArquivo(c);
     } catch (e) {
       log('erro ' + (e && e.stack));
       if (!process.env.INTEGRIS_FUMACA_APP) await dialog.showMessageBox({ type: 'error', message: 'Não deu para abrir o app', detail: e.message });

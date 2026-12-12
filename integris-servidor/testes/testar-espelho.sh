@@ -46,5 +46,9 @@ ok "$(a publish | python3 -c "import json,sys; d=json.load(sys.stdin); print(int
 ok "$(a leitor | python3 -c "import json,sys; d=json.load(sys.stdin); print(int(bool(d) and d.get('tipo')=='espelho' and d['entrada']=='https://lifebooks.life-dev.online/leitor/' and d['pacotes']==[] and d['nome']=='Leitor' and d['icone']=='y'))")" "o Leitor (em lifebooks.life-dev.online) é espelho com o endereço dele" "$(a leitor)"
 ok "$(a photoedit | python3 -c "import json,sys; d=json.load(sys.stdin); print(int(bool(d) and 'tipo' not in d and d['pacotes'][0]=='app_videos' and d['entrada']=='/app_videos/photoedit/'))")" "o PhotoEdit é instalável (vem com a pasta do Player)" "$(a photoedit)"
 ok "$(a bateria | python3 -c "import json,sys; d=json.load(sys.stdin); print(int(bool(d) and 'tipo' not in d and d['pacotes'][0]=='app_bateria'))")" "a Bateria é instalável" "$(a bateria)"
+# tipos de arquivo que cada app abre (o app pode virar o padrão do computador)
+ok "$(a photoedit | python3 -c "import json,sys; d=json.load(sys.stdin); print(int('jpg' in d.get('abre',[]) and 'png' in d['abre'] and 'mp4' not in d['abre']))")" "o PhotoEdit abre fotos" "$(a photoedit)"
+ok "$(a videos | python3 -c "import json,sys; d=json.load(sys.stdin); print(int('mp4' in d.get('abre',[]) and 'jpg' in d['abre'] and 'ts' not in d['abre']))")" "o Player abre vídeos e fotos (sem .ts)" "$(a videos)"
+ok "$(a bateria | python3 -c "import json,sys; d=json.load(sys.stdin); print(int('abre' not in d))")" "app que não abre arquivos não tem tipos" "$(a bateria)"
 rm -rf "$T"
 [ $falhas = 0 ] && echo "Espelho OK" || { echo "$falhas falharam"; exit 1; }

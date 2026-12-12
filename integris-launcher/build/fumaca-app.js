@@ -1,5 +1,14 @@
 /* Página de teste que o fumaca-ci.js serve como app_teste/app.js: roda dentro da janela do app no Launcher
    e grava em window.RESULTADO o que a ponte IntegrisNativo fez. */
+// arquivo que o computador manda o app abrir: guarda o que chegou e o conteúdo lido pelo endereço
+window.ARQUIVOS = [];
+if (window.IntegrisNativo && IntegrisNativo.aoAbrirArquivo) {
+  IntegrisNativo.aoAbrirArquivo(async (a) => {
+    let conteudo;
+    try { conteudo = await (await fetch(a.url)).text(); } catch (e) { conteudo = 'ERRO ' + e.message; }
+    window.ARQUIVOS.push(Object.assign({}, a, { conteudo }));
+  });
+}
 (async () => {
   const r = {};
   const N = window.IntegrisNativo;
