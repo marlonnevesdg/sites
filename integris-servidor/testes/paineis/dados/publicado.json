@@ -1,0 +1,181 @@
+{
+ "salvoEm": "2026-12-12T03:09:06.121Z",
+ "canais": [
+  {
+   "id": "inicio",
+   "n": "Início",
+   "icone": "casa",
+   "programas": [
+    "agenda",
+    "fotos",
+    "lista",
+    "conteudos",
+    "tarefas",
+    "receitas",
+    "habitos",
+    "tempo"
+   ]
+  },
+  {
+   "id": "cozinha",
+   "n": "Cozinha",
+   "icone": "cozinha",
+   "programas": [
+    "lista",
+    "receitas",
+    "armazem"
+   ]
+  },
+  {
+   "id": "familia",
+   "n": "Família",
+   "icone": "familia",
+   "programas": [
+    "fotos",
+    "agenda",
+    "tarefas"
+   ]
+  }
+ ],
+ "tarefas": [
+  {
+   "id": "tk1",
+   "titulo": "Levar o carro na revisão",
+   "dia": "2026-12-13",
+   "hora": "09:00",
+   "quem": "marlon",
+   "destaque": true,
+   "feita": false,
+   "canais": [
+    "familia"
+   ],
+   "prioridade": 2
+  },
+  {
+   "id": "tk2",
+   "titulo": "Comprar presente da vovó",
+   "dia": "",
+   "hora": "",
+   "quem": "debora",
+   "destaque": false,
+   "feita": false,
+   "canais": []
+  },
+  {
+   "id": "tk3",
+   "titulo": "Regar as plantas",
+   "dia": "2026-12-12",
+   "hora": "",
+   "quem": "todos",
+   "destaque": true,
+   "feita": false,
+   "canais": [
+    "cozinha"
+   ]
+  }
+ ],
+ "agenda": [
+  {
+   "id": "ev1",
+   "titulo": "Aniversário do Matteo",
+   "repete": "ano",
+   "dia": "2027-01-01",
+   "hora": "",
+   "quem": "matteo",
+   "canais": [
+    "familia"
+   ]
+  }
+ ],
+ "produtos": [
+  {
+   "id": "pr1",
+   "nome": "Leite",
+   "tipo": "produto",
+   "valor": "R$ 6",
+   "repete": "nao",
+   "vence": "2026-12-14",
+   "feito": false,
+   "canais": [
+    "cozinha"
+   ]
+  }
+ ],
+ "lembrancas": [
+  {
+   "id": "lb1",
+   "arquivo": "lembrancas/praia.jpg",
+   "tipo": "foto",
+   "legenda": "Praia",
+   "canais": [
+    "familia"
+   ]
+  },
+  {
+   "id": "lb2",
+   "arquivo": "lembrancas/parque.jpg",
+   "tipo": "foto",
+   "legenda": "Parque",
+   "canais": []
+  }
+ ],
+ "receitas": [
+  {
+   "id": "rc1",
+   "titulo": "Bolo de cenoura",
+   "tempo": 50,
+   "porcoes": 8,
+   "ingredientes": "Cenoura\nOvos\nFarinha",
+   "preparo": "Bater\nAssar",
+   "imagem": "receitas/bolo.webp",
+   "pronto": true,
+   "canais": [
+    "cozinha"
+   ]
+  }
+ ],
+ "habitos": [
+  {
+   "id": "hb1",
+   "nome": "Beber água",
+   "icone": "gota",
+   "periodos": [
+    "manha"
+   ],
+   "feito": 0,
+   "repete": "nao",
+   "quem": "todos",
+   "canais": []
+  }
+ ],
+ "conteudos": [],
+ "recados": [],
+ "noticias": [],
+ "armazem": [
+  {
+   "id": "az1",
+   "nome": "Iogurte",
+   "local": "Geladeira",
+   "validade": "2026-12-13",
+   "canais": [
+    "cozinha"
+   ]
+  }
+ ],
+ "tempo": [
+  {
+   "id": "tempo",
+   "cidade": "Rio de Janeiro",
+   "canais": []
+  }
+ ],
+ "louvores": [],
+ "historico": [],
+ "fundos": [
+  {
+   "id": "fu1",
+   "arquivo": "fundos/montanha.webp",
+   "canais": []
+  }
+ ]
+}

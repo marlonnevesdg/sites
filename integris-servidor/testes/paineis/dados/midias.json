@@ -1,0 +1,12 @@
+{
+ "pastas": {
+  "lembrancas": "pasta-lb"
+ },
+ "arquivos": {
+  "lembrancas/praia.jpg": {
+   "id": "drive-praia",
+   "tipo": "image/jpeg",
+   "tamanho": 1234
+  }
+ }
+}
