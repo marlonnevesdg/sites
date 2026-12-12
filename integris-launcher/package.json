@@ -51,7 +51,8 @@
           "from": "build/mac/integris-padrao",
           "to": "integris-padrao"
         }
-      ]
+      ],
+      "x64ArchFiles": "Contents/Resources/integris-padrao"
     },
     "dmg": {
       "title": "Integris Launcher"
