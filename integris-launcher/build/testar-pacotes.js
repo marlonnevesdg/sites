@@ -24,6 +24,14 @@ ok(acharLocal(site, '/app_a/').abs.endsWith('index.html'), 'pasta com barra -> i
 ok(acharLocal(site, '/app_a').pasta, 'pasta sem barra -> redireciona');
 ok(acharLocal(site, '/app_a/js/a.js').abs, 'arquivo instalado');
 ok(acharLocal(site, '/app_a/api.php') === null, 'o resto vai para o site');
+// o VideoEdit é a página do Player em outro endereço (no site é o .htaccess que faz isso)
+fs.mkdirSync(path.join(site, 'app_videos', 'js'), { recursive: true });
+fs.writeFileSync(path.join(site, 'app_videos', 'index.html'), 'player');
+fs.writeFileSync(path.join(site, 'app_videos', 'js', 'p.js'), 'x');
+ok((acharLocal(site, '/app_videos/videoedit/') || {}).abs === path.join(site, 'app_videos', 'index.html'), 'VideoEdit: a página do Player instalada');
+ok((acharLocal(site, '/app_videos/videoedit/js/p.js') || {}).abs === path.join(site, 'app_videos', 'js', 'p.js'), 'VideoEdit: os arquivos do Player instalados');
+ok((acharLocal(site, '/app_videos/videoedit') || {}).pasta, 'VideoEdit sem barra -> redireciona');
+ok(acharLocal(site, '/app_videos/videoedit/../../etc/passwd') === null, 'VideoEdit: não sai da cópia do site');
 ok(acharLocal(site, '/app_a/%2e%2e/%2e%2e/etc/passwd') === null && acharLocal(site, '/.env') === null, 'não sai da cópia do site');
 fs.rmSync(site, { recursive: true, force: true });
 console.log(falhas ? falhas + ' falha(s)' : 'Pacotes OK');

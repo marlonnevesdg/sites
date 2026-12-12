@@ -17,8 +17,22 @@ const extensao = (p) => (path.extname(p).slice(1) || '').toLowerCase();
 // cabeçalhos que seguem para o site (nada de cookie de outro lugar)
 const CABECALHOS = /^(content-type|accept|accept-language|range|if-none-match|if-modified-since|authorization|x-(?!forwarded)[a-z0-9-]+)$/i;
 
+/* Endereços que no site o .htaccess serve de outra pasta: o VideoEdit é a página do Player (app_videos/videoedit/* -> app_videos/*) */
+const APELIDOS = [['/app_videos/videoedit/', '/app_videos/'], ['/app_videos/videoedit', '/app_videos']];
+
 /* caminho do endereço -> arquivo da cópia local do site: { abs } | { pasta } (falta a barra no fim) | null */
 function acharLocal(siteDir, pathname) {
+  const direto = acharLocalSemApelido(siteDir, pathname);
+  if (direto) return direto;
+  for (const [de, para] of APELIDOS) {
+    if (pathname === de || (de.endsWith('/') && pathname.startsWith(de))) {
+      if (!de.endsWith('/')) return acharLocalSemApelido(siteDir, para + '/') ? { pasta: true } : null;
+      return acharLocalSemApelido(siteDir, para + pathname.slice(de.length));
+    }
+  }
+  return null;
+}
+function acharLocalSemApelido(siteDir, pathname) {
   let caminho;
   try { caminho = decodeURIComponent(pathname); } catch (e) { return null; }
   const partes = caminho.split('/').filter(Boolean);
