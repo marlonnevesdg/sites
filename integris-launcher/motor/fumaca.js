@@ -5,6 +5,7 @@ const fs = require('fs');
 const path = require('path');
 const { net } = require('electron');
 
+const passo = (n) => console.error('[fumaça ' + new Date().toISOString().slice(11, 19) + '] ' + n);
 const espera = (ms) => new Promise(r => setTimeout(r, ms));
 async function ate(fn, ms, passo) { const fim = Date.now() + ms; let v; while (Date.now() < fim) { try { v = await fn(); if (v) return v; } catch (e) { /* ainda não */ } await espera(passo || 200); } return v; }
 const carregou = (w) => new Promise(res => { if (!w.webContents.isLoading()) return res(); w.webContents.once('did-finish-load', res); });
@@ -22,22 +23,27 @@ function rodar(ctx) {
   setTimeout(() => fim({ erro: 'tempo esgotado' }), 170000); // no Windows cada conferência de oculto chama o PowerShell
 
   (async () => {
+    passo('janela');
     const w = janela();
     await carregou(w);
     await espera(800);
     const js = (c) => w.webContents.executeJavaScript(c, true);
     r.launcherSemNode = await js('typeof require === "undefined" && typeof process === "undefined" && typeof window.Nativo === "undefined"');
     r.telaEntrar = await js('!document.querySelector("#tela-entrar").hidden && document.querySelector("#tela-apps").hidden');
+    passo('tela carregada; entrando');
     r.senhaErrada = await js('Launcher.entrar("' + process.env.INTEGRIS_FUMACA_EMAIL + '", "errada")');
     r.entrou = await js('Launcher.entrar(' + JSON.stringify(process.env.INTEGRIS_FUMACA_EMAIL) + ',' + JSON.stringify(process.env.INTEGRIS_FUMACA_SENHA) + ')');
+    passo('entrou');
     r.sessaoApps = await sessaoApps.temSessao();
     r.perfisNoDrive = (drive.config.dados.usuarios.find(u => u.titular) || {}).perfis;
     r.especiais = drive.pastasDosPerfis().map(p => ({ perfil: p.perfil, triagem: fs.existsSync(path.join(p.abs, '» Triagem')), lixeira: fs.existsSync(path.join(p.abs, '« Lixeira')) }));
 
+    passo('catálogo');
     const cat = await js('Launcher.catalogo()');
     r.catalogo = cat && cat.apps ? cat.apps.map(a => a.id) : cat;
     await espera(400);
     r.telaApps = await js('!document.querySelector("#tela-apps").hidden && document.querySelectorAll(".cartao").length');
+    passo('instalar');
     const inst = await js('Launcher.instalar("teste")');
     r.instalou = inst && inst.apps ? inst.apps.find(a => a.id === 'teste') : inst;
     const inst2 = await js('Launcher.instalar("outro")');
@@ -46,6 +52,7 @@ function rodar(ctx) {
     r.foraDaCopia = fs.existsSync(path.join(pacotes.raiz, 'evil.txt')) || fs.existsSync(path.join(pacotes.siteDir, 'evil.txt')) || fs.existsSync(path.join(pacotes.siteDir, 'app_teste', '.oculto.js'));
 
     // abre o app: a página de teste usa a ponte e grava o resultado em window.RESULTADO
+    passo('abrir o app');
     r.abriu = await js('Launcher.abrir("teste")');
     const wa = await ate(() => janelasApps.get('teste'), 5000);
     await carregou(wa);
@@ -55,6 +62,7 @@ function rodar(ctx) {
     r.reabriuMesmaJanela = (await js('Launcher.abrir("teste")'), janelasApps.get('teste') === wa);
 
     // versão nova no site: só o arquivo que mudou é baixado de novo
+    passo('atualizar');
     await net.fetch(site + '/_teste/mudar', { method: 'POST' });
     const at = await js('Launcher.atualizar()');
     r.atualizou = at && at.apps ? at.apps.find(a => a.id === 'teste') : at;

@@ -344,7 +344,15 @@ function criarDrive(opts) {
     previas = new Previas(path.join(app.getPath('userData'), 'previas'));
     integris = new Integris({
       pasta: app.getPath('userData'), buscar: (u, o) => net.fetch(u, o),
-      cofre: { disponivel: () => safeStorage.isEncryptionAvailable(), cifrar: (t) => safeStorage.encryptString(t), decifrar: (b) => safeStorage.decryptString(b) }
+      cofre: (() => {
+        // no teste de fumaça, cada acesso ao cofre (Keychain no Mac, DPAPI no Windows) aparece no registro: no Mac ele pode parar o app esperando a permissão
+        const log = (o) => { if (process.env.INTEGRIS_FUMACA) console.error('[cofre ' + new Date().toISOString().slice(11, 19) + '] ' + o); };
+        return {
+          disponivel: () => { log('disponivel?'); const d = safeStorage.isEncryptionAvailable(); log('disponivel = ' + d); return d; },
+          cifrar: (t) => { log('cifrar'); const b = safeStorage.encryptString(t); log('cifrou'); return b; },
+          decifrar: (b) => { log('decifrar'); const t = safeStorage.decryptString(b); log('decifrou'); return t; }
+        };
+      })()
     });
     if (WIN) nomeMaquina = process.env.COMPUTERNAME || os.hostname();
     else disco.sh('scutil', ['--get', 'ComputerName']).then(n => { if (n.trim()) nomeMaquina = n.trim(); });

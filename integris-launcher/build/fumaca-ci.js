@@ -133,7 +133,8 @@ servidor.listen(0, '127.0.0.1', () => {
     stdio: 'inherit',
     env: Object.assign({}, process.env, { INTEGRIS_DADOS: P('dados'), INTEGRIS_FUMACA: saida, INTEGRIS_SITE: site, INTEGRIS_SUPABASE: site, INTEGRIS_FUMACA_EMAIL: EMAIL, INTEGRIS_FUMACA_SENHA: SENHA, ELECTRON_ENABLE_LOGGING: '1' })
   });
-  const limite = setTimeout(() => { console.error('O app não terminou a tempo'); filho.kill(); }, 200000);
+  // se o app parar de vez (no Mac, esperando a permissão do Keychain), o SIGTERM não chega: depois de 10 s vai o SIGKILL
+  const limite = setTimeout(() => { console.error('O app não terminou a tempo'); filho.kill(); setTimeout(() => { try { filho.kill('SIGKILL'); } catch (e) { /* já saiu */ } }, 10000); }, 200000);
   filho.on('exit', () => {
     clearTimeout(limite); servidor.close();
     let r;

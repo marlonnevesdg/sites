@@ -81,6 +81,24 @@ jobs:
           hdiutil attach "$DMG" -nobrowse -readonly -mountpoint /tmp/integris-dmg
           codesign --verify --deep --strict --verbose=2 "/tmp/integris-dmg/Integris Launcher.app"
           hdiutil detach /tmp/integris-dmg
+      # Experiência (12/12/2026): o app empacotado parava no Mac da nuvem. Hipótese: o pedido de permissão do Keychain
+      # (o login fica guardado com o safeStorage) para o app inteiro. A: como está. B: com um chaveiro destravado.
+      - name: 'Diagnóstico A: fumaça no app empacotado do Mac, como está'
+        continue-on-error: true
+        timeout-minutes: 6
+        run: node build/fumaca-ci.js "dist/mac-universal/Integris Launcher.app/Contents/MacOS/Integris Launcher"
+      - name: 'Diagnóstico B: o mesmo, com um chaveiro novo e destravado'
+        continue-on-error: true
+        timeout-minutes: 6
+        run: |
+          security list-keychains -d user
+          security show-keychain-info ~/Library/Keychains/login.keychain-db 2>&1 || true
+          security create-keychain -p ci integris-ci.keychain
+          security default-keychain -s integris-ci.keychain
+          security list-keychains -d user -s integris-ci.keychain
+          security unlock-keychain -p ci integris-ci.keychain
+          security set-keychain-settings integris-ci.keychain
+          node build/fumaca-ci.js "dist/mac-universal/Integris Launcher.app/Contents/MacOS/Integris Launcher"
       - uses: actions/upload-artifact@v4
         with:
           name: Integris-Launcher-mac
