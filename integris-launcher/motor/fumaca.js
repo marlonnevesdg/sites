@@ -99,6 +99,12 @@ function rodar(ctx) {
     const des = await js('Launcher.desinstalar("teste")');
     r.desinstalou = des && des.apps ? !des.apps.find(a => a.id === 'teste').instalado : des;
     r.depoisDeDesinstalar = ['app_teste/index.html', 'inicio/js/comum.js', 'app_painel/js/comum-painel.js', 'app_outro/index.html'].map(f => [f, fs.existsSync(path.join(pacotes.siteDir, ...f.split('/')))]);
+    // um arquivo que não é imagem chegou diferente da lista: esse é recusado, nada fica pela metade
+    await js('Launcher.desinstalar("outro")');
+    await net.fetch(site + '/_teste/estragar', { method: 'POST' });
+    r.estragado = await js('Launcher.instalar("outro")');
+    r.estragadoInstalado = ((await js('Launcher.catalogo()')).apps.find(a => a.id === 'outro') || {}).instalado;
+    r.estragadoArquivo = fs.existsSync(path.join(pacotes.siteDir, 'inicio', 'js', 'cdn.js'));
 
     // o Drive abre dentro do Launcher, já com a conta
     const wd = ctx.mostrarDrive();

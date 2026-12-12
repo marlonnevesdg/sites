@@ -19,6 +19,10 @@ function relOk(rel) {
   return partes.every(p => p && p !== '.' && p !== '..' && !p.startsWith('.') && !p.startsWith('#') && !/[. ]$/.test(p));
 }
 const md5 = (buf) => crypto.createHash('md5').update(buf).digest('hex');
+/* A CDN da Hostinger recomprime as fotos (JPG, PNG...) no caminho: chegam com outros bytes que os da lista (12/12/2026).
+   É a mesma imagem que o site mostra no navegador, então essas são aceitas; todo o resto (html, js, css...) tem que
+   chegar igual à lista. */
+const IMAGEM = /\.(jpe?g|png|gif|webp|avif|bmp)$/i;
 
 class Pacotes {
   /* pasta: onde guardar (apps/), site: https://life-dev.online, api(caminho) -> json com login, buscar: net.fetch */
@@ -172,7 +176,8 @@ class Pacotes {
     const antes = new Map(((this.estado.pacotes[pacote] || {}).lista || []).map(a => [a[0], a]));
     const falta = lista.filter(([rel, tam, h]) => {
       const a = antes.get(rel); const abs = this.local(rel);
-      try { if (a && a[2] === h && fs.statSync(abs).size === tam) return false; } catch (e) { /* não tem */ }
+      // a[1] é o tamanho do que ficou aqui (a foto recomprimida pela CDN tem outro tamanho que o da lista)
+      try { if (a && a[2] === h && fs.statSync(abs).size === a[1]) return false; } catch (e) { /* não tem */ }
       // pode estar lá por outro pacote (arquivo compartilhado): confere o conteúdo
       try { if (!a && fs.statSync(abs).size === tam && md5(fs.readFileSync(abs)) === h) return false; } catch (e) { /* não tem */ }
       return true;
@@ -183,6 +188,7 @@ class Pacotes {
     fs.rmSync(tmpDir, { recursive: true, force: true });
     fs.mkdirSync(tmpDir, { recursive: true });
     const baixados = [];
+    const tamanhoAqui = new Map();
     this.avisar({ id: appId, pacote, feitos, arquivos: falta.length, bytes, total });
     const baixar = async ([rel, tam, h]) => {
       const url = this.site + '/' + rel.split('/').map(encodeURIComponent).join('/') + '?v=' + h;
@@ -192,13 +198,18 @@ class Pacotes {
           const r = await this.buscar(url, { cache: 'no-store' });
           if (!r.ok) throw new Error('Erro ' + r.status + ' em ' + rel);
           const b = Buffer.from(await r.arrayBuffer());
-          if (md5(b) !== h) throw new Error('O arquivo ' + rel + ' mudou no servidor durante o download. Tente de novo.');
+          if (md5(b) !== h) {
+            const tipo = String(r.headers && r.headers.get ? r.headers.get('content-type') || '' : '');
+            const recomprimida = IMAGEM.test(rel) && b.length > 0 && (!tipo || /^image\//i.test(tipo));
+            if (!recomprimida) throw new Error('O arquivo ' + rel + ' mudou no servidor durante o download. Tente de novo.');
+          }
           buf = b;
         } catch (e) { if (tentativa === 2) throw e; await new Promise(res => setTimeout(res, 600 * (tentativa + 1))); }
       }
       const tmp = path.join(tmpDir, String(baixados.length) + '-' + h);
       fs.writeFileSync(tmp, buf);
       baixados.push([tmp, rel]);
+      tamanhoAqui.set(rel, buf.length);
       feitos++; bytes += tam;
       this.avisar({ id: appId, pacote, feitos, arquivos: falta.length, bytes, total });
     };
@@ -214,7 +225,13 @@ class Pacotes {
     const novos = new Set(lista.map(a => a[0]));
     const outros = this.usadosPorOutros(pacote);
     for (const rel of antes.keys()) if (!novos.has(rel) && !outros.has(rel)) this.apagarLocal(rel); // saiu do site
-    this.estado.pacotes[pacote] = { versao: info.versao, hash: info.hash, mudado: info.mudado, atualizado: new Date().toISOString(), lista };
+    // guarda o tamanho do que ficou aqui (para saber depois se o arquivo está inteiro)
+    const guardada = lista.map(([rel, tam, h]) => {
+      if (tamanhoAqui.has(rel)) return [rel, tamanhoAqui.get(rel), h];
+      const a = antes.get(rel);
+      return [rel, a && a[2] === h ? a[1] : tam, h];
+    });
+    this.estado.pacotes[pacote] = { versao: info.versao, hash: info.hash, mudado: info.mudado, atualizado: new Date().toISOString(), lista: guardada };
     this.salvar();
     return true;
   }

@@ -50,6 +50,8 @@ escrever(P('dados', 'config.json'), JSON.stringify({
 /* ---------- o site de mentira ---------- */
 const TESTE_JS = fs.readFileSync(path.join(__dirname, 'fumaca-app.js'), 'utf8');
 let versao = 1;
+let ceuAntesDeEstragar = null;
+let cdnEstraga = false; // /_teste/estragar: um js chega diferente da lista (esse tem que ser recusado)
 const arquivos = () => Object.assign({
   'app_teste/index.html': '<!doctype html><meta charset="utf-8"><title>App de teste</title><link rel="stylesheet" href="antigo.css"><script src="/inicio/js/comum.js"></script><script src="/app_painel/js/comum-painel.js"></script><script src="app.js"></script>',
   'app_teste/app.js': TESTE_JS + (versao === 2 ? '\n// versao 2\n' : ''),
@@ -58,6 +60,8 @@ const arquivos = () => Object.assign({
   'app_espelho/index.html': '<!doctype html><meta charset="utf-8"><title>Espelho</title><p id="v">site ' + versao + '</p>',  // app espelho: sempre do site
   'inicio/js/comum.js': 'var COMUM_OK = true;',
   'inicio/icones/teste.png': Buffer.from('89504e470d0a1a0a', 'hex'),
+  'inicio/fundos/ceu.jpg': Buffer.from('ffd8ffe0' + '11'.repeat(40) + 'ffd9', 'hex'),  // a CDN da Hostinger recomprime JPG e PNG
+  'inicio/js/cdn.js': 'var CDN_OK = true;',
   'app_painel/js/comum-painel.js': 'var PAINEL_OK = true;',
   'evil.txt': 'não era para baixar', 'app_teste/.oculto.js': 'não era para baixar'
 }, versao === 1 ? { 'app_teste/antigo.css': 'body{}' } : {});
@@ -89,6 +93,7 @@ const servidor = http.createServer((req, res) => {
       return json(200, { access_token: 'acesso-' + emitidos, refresh_token: 'renova-' + emitidos, expires_in: 3600, token_type: 'bearer', user: { id: 'u-1', email: EMAIL } });
     }
     if (u.pathname === '/_teste/mudar') { versao = 2; return json(200, { ok: true }); }
+    if (u.pathname === '/_teste/estragar') { cdnEstraga = true; ceuAntesDeEstragar = pedidos['inicio/fundos/ceu.jpg']; return json(200, { ok: true }); }
     if (u.pathname.endsWith('.php') && !/^acesso-/.test(sessao) && u.searchParams.get('a') !== 'launcher') return json(401, { erro: 'Entre de novo (login de novo)' });
     if (u.pathname === '/inicio/api.php') return json(200, { nome: 'Pessoa Teste' });
     if (u.pathname === '/app_perfis/api.php') return json(200, [{ id: 'p-pessoal', nome: 'Pessoal', cor: '#e05' }, { id: 'p-trabalho', nome: 'Trabalho' }]);
@@ -118,6 +123,9 @@ const servidor = http.createServer((req, res) => {
     const a = arquivos();
     if (a[rel] !== undefined) {
       pedidos[rel] = (pedidos[rel] || 0) + 1;
+      // como a CDN da Hostinger: a foto chega recomprimida (outros bytes, outro tamanho) e o resto chega igual
+      if (rel === 'inicio/fundos/ceu.jpg') { res.writeHead(200, { 'Content-Type': 'image/jpeg' }); return res.end(Buffer.from('ffd8ffe0' + '22'.repeat(25) + 'ffd9', 'hex')); }
+      if (rel === 'inicio/js/cdn.js' && cdnEstraga) { res.writeHead(200, { 'Content-Type': 'text/javascript' }); return res.end('var CDN_OK = false; /* cortado */'); }
       const tipo = rel.endsWith('.html') ? 'text/html; charset=utf-8' : rel.endsWith('.js') ? 'text/javascript' : rel.endsWith('.png') ? 'image/png' : 'text/css';
       res.writeHead(200, { 'Content-Type': tipo }); return res.end(a[rel]);
     }
@@ -239,6 +247,9 @@ servidor.listen(0, '127.0.0.1', () => {
     ok(ap.listaDepoisDaFicha && ap.listaDepoisDaFicha.ok && !ap.listaDepoisDaFicha.ok.includes('foto.player'), 'o .player gravado também não aparece na lista');
     ok(r.driveSemInternos === true, 'o Drive também não mostra .player, a prévia antiga nem o temporário: ' + r.driveSemInternos);
     ok(r.reabriuMesmaJanela, 'abrir de novo traz a mesma janela');
+    ok(fs.existsSync(path.join(P('dados'), 'apps', 'site', 'inicio', 'fundos', 'ceu.jpg')) || pedidos['inicio/fundos/ceu.jpg'] >= 1, 'foto recomprimida pela CDN (JPG/PNG) não impede de instalar: ' + JSON.stringify(r.instalou || null).slice(0, 200));
+    ok(ceuAntesDeEstragar === 1, 'a foto recomprimida não é baixada de novo a cada atualização: ' + ceuAntesDeEstragar);
+    ok(r.estragado && r.estragado.erro && /cdn\.js/.test(r.estragado.erro) && r.estragadoInstalado === false && !r.estragadoArquivo, 'arquivo que não é imagem e chega diferente é recusado: ' + JSON.stringify(r.estragado));
     ok(r.atualizou && r.atualizou.instalado && !r.atualizou.desatualizado && r.atualizou.versaoLocal === '1.1' && r.conteudoNovo, 'atualiza para a versão nova: ' + JSON.stringify(r.atualizou && { v: r.atualizou.versaoLocal, d: r.atualizou.desatualizado }));
     ok(pedidos['app_teste/index.html'] === 1 && pedidos['app_teste/app.js'] === 2, 'na atualização só o arquivo que mudou é baixado de novo: ' + JSON.stringify(pedidos));
     ok(r.saiuDoSite, 'arquivo que saiu do site sai da cópia');
