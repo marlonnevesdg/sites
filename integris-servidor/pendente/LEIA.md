@@ -19,3 +19,14 @@ e baixar de novo a versão do site (outras sessões mexem no DEV e no apps.js).
    Fora do Launcher nada muda (só age quando existe `IntegrisNativo.aoAbrirArquivo`).
 5. Launcher 0.4.0 (Windows e Mac) do GitHub Releases `integris-launcher-ultima` para `/baixar`.
 6. Depois: atualizar a nota "Versões dos apps" na Memor.ia (tirar os avisos de "ainda não está no site").
+7. Integris Drive online (`app_drive/`, deste repositório): subir `api.php`, `index.html`, `css/`, `js/` e `img/`
+   para `public_html/app_drive/`. A pasta `_gerar/` NÃO vai (é só para gerar a tela a partir do Integris Drive do PC:
+   `node app_drive/_gerar/copiar-ui.js`). Antes: conferir no servidor que existe `painel-dados/google.json`
+   (ao lado de `integris-dados`, a mesma chave do Painel) e que `pn_driveToken` do Painel lê os mesmos campos
+   (`client_id` e `client_secret` direto ou dentro de `installed`/`web`/`cliente`/`client`; `refresh_token` direto
+   ou em `tokens`). Se o formato for outro, ajustar `dr_token()` no `api.php`.
+   Depois, em `inicio/js/apps.js` (baixar de novo do site e fazer backup), a linha do app:
+   `{ id: 'drive', nome: 'Integris Drive', url: '/app_drive/', grupo: 'sistema' }` (copiar ícone e campos de uma
+   linha vizinha). Testar logado: a tela abre, os perfis aparecem e "Criar pasta" cria
+   `Integris/Integris Drive/<nome da conta>/<perfil>` no Google Drive. Testes locais:
+   `node testes/drive-online/testar-api.js` e `node testes/drive-online/testar-tela.js`.

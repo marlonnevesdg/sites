@@ -1,0 +1,1 @@
+<?php require __DIR__ . '/_comum.php'; usuario(); header('Content-Type: application/json'); echo json_encode(['nome' => ($_SERVER['HTTP_X_SESSAO'] ?? '') === 'outro' ? 'Débora' : 'Marlon', 'admin' => true]);
