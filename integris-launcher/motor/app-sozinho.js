@@ -21,7 +21,14 @@ const SUPABASE = (process.env.INTEGRIS_SUPABASE || 'https://liwbuoosxtzjuogphkwn
 const PARTICAO = 'persist:integris-app';
 const PERMITIDAS = ['clipboard-read', 'clipboard-sanitized-write', 'fullscreen', 'notifications', 'fileSystem', 'media', 'pointerLock', 'window-management'];
 const espera = (ms) => new Promise(r => setTimeout(r, ms));
-const log = (t) => { if (process.env.INTEGRIS_FUMACA_APP) console.error('[app ' + (process.env.INTEGRIS_APP || '') + ' ' + new Date().toISOString().slice(11, 19) + '] ' + t); };
+// teste de fumaça: o que o app faz vai para o terminal e para <relatos>/<id>-log.txt (no Mac o app aberto pelo open não tem terminal)
+const log = (t) => {
+  const dir = process.env.INTEGRIS_FUMACA_APP;
+  if (!dir) return;
+  const linha = '[app ' + (process.env.INTEGRIS_APP || '') + ' ' + new Date().toISOString().slice(11, 19) + '] ' + t;
+  console.error(linha);
+  try { require('fs').appendFileSync(require('path').join(dir, (process.env.INTEGRIS_APP || 'app') + '-log.txt'), linha + '\n'); } catch (e) { /* nada */ }
+};
 
 /* O app instalado dono de um endereço: a entrada mais longa que casa (/app_videos/photoedit/ ganha de /app_videos/). */
 function appDoEndereco(apps, pathname) {

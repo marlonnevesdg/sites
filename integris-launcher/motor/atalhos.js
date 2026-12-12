@@ -3,6 +3,8 @@
      ícone próprios e LSEnvironment INTEGRIS_APP=<id>: aparece no Launchpad, no Dock e no Cmd+Tab como o app.
    - Windows: atalho no Menu Iniciar (pasta Integris) com AppUserModelID próprio: ícone separado na barra de tarefas.
    - Linux: arquivo .desktop.
+   Tipos de arquivo (app.abre: ['jpg', 'png']): o app aparece no "Abrir com" do computador e tornarPadrao() faz dele o padrão
+   (no Mac direto; no Windows o próprio Windows pede a confirmação em Aplicativos padrão; no Linux com xdg-mime).
    O atalho só abre o app; login, ponte e pacotes continuam no Launcher. Sem Electron aqui (o main passa sh e escreverAtalho). */
 const fs = require('fs');
 const path = require('path');
@@ -11,6 +13,36 @@ const PREFIXO_ID = 'online.life-dev.integris.app.';
 const nomeDoArquivo = (nome, id) => String(nome || '').replace(/[\\/:*?"<>|\x00-\x1f]+/g, ' ').replace(/\s+/g, ' ').trim().replace(/^\.+/, '') || id;
 const idValido = (id) => /^[a-z0-9][a-z0-9_-]{0,63}$/i.test(String(id || ''));
 const aspas = (a) => /[\s"]/.test(a) ? '"' + a.replace(/"/g, '\\"') + '"' : a;
+
+/* extensão -> [UTI do Mac, tipo MIME]. Extensão que não está aqui também entra (no Mac pela extensão; no Linux fica de fora). */
+const TIPOS = {
+  jpg: ['public.jpeg', 'image/jpeg'], jpeg: ['public.jpeg', 'image/jpeg'], png: ['public.png', 'image/png'], webp: ['org.webmproject.webp', 'image/webp'],
+  gif: ['com.compuserve.gif', 'image/gif'], avif: ['public.avif', 'image/avif'], bmp: ['com.microsoft.bmp', 'image/bmp'], heic: ['public.heic', 'image/heic'],
+  tif: ['public.tiff', 'image/tiff'], tiff: ['public.tiff', 'image/tiff'],
+  mp4: ['public.mpeg-4', 'video/mp4'], m4v: ['com.apple.m4v-video', 'video/x-m4v'], mov: ['com.apple.quicktime-movie', 'video/quicktime'],
+  mkv: ['org.matroska.mkv', 'video/x-matroska'], webm: ['org.webmproject.webm', 'video/webm'], avi: ['public.avi', 'video/x-msvideo'],
+  wmv: ['com.microsoft.windows-media-wmv', 'video/x-ms-wmv'], mpg: ['public.mpeg', 'video/mpeg'], mpeg: ['public.mpeg', 'video/mpeg'],
+  flv: ['com.adobe.flash.video', 'video/x-flv'], '3gp': ['public.3gpp', 'video/3gpp'], ogv: ['org.xiph.ogv', 'video/ogg'],
+  txt: ['public.plain-text', 'text/plain'], pdf: ['com.adobe.pdf', 'application/pdf']
+};
+const extensoesDe = (abre) => [...new Set((Array.isArray(abre) ? abre : []).map(e => String(e).toLowerCase().replace(/^\./, '')).filter(e => /^[a-z0-9]{1,10}$/.test(e)))];
+const unicos = (l) => [...new Set(l.filter(Boolean))];
+
+/* Mac: o padrão de cada extensão pelo LaunchServices; devolve uma linha por extensão: ext<TAB>UTI<TAB>app que abre agora */
+const JXA_PADRAO = `ObjC.import('CoreServices'); ObjC.import('AppKit');
+function run(argv) {
+  const id = argv[0], saida = [];
+  for (const ext of argv.slice(1)) {
+    let uti = '';
+    try { uti = ObjC.unwrap($.UTTypeCreatePreferredIdentifierForTag($('public.filename-extension'), $(ext), $())) || ''; } catch (e) { uti = ''; }
+    if (!uti) { saida.push(ext + '\t\t'); continue; }
+    try { $.LSSetDefaultRoleHandlerForContentType($(uti), 0xFFFFFFFF, $(id)); } catch (e) { /* confere abaixo */ }
+    let agora = '';
+    try { const u = $.NSWorkspace.sharedWorkspace.URLForApplicationToOpenContentType($.UTType.typeWithIdentifier(uti)); agora = u && !u.isNil() ? u.path.js : ''; } catch (e) { agora = ''; }
+    saida.push(ext + '\t' + uti + '\t' + agora);
+  }
+  return saida.join('\n');
+}`;
 
 /* .ico com um PNG dentro (o Windows aceita desde o Vista) */
 function icoDoPng(png) {
@@ -23,7 +55,7 @@ function icoDoPng(png) {
 }
 
 /* opts: { plataforma, execPath, args (antes do --app), dados, versao, iconePng(app) -> Buffer|null,
-           sh(cmd, args) -> Promise (Mac), escreverAtalho(caminho, 'create', opções) -> bool (Windows),
+           sh(cmd, args) -> Promise<saída> (Mac; Windows: reg; Linux: xdg-mime), abrirEndereco(url) (Windows), escreverAtalho(caminho, 'create', opções) -> bool (Windows),
            empacotado (Mac: false = app de desenvolvimento, sem bundle), home, appData (Windows), pastaApps (Mac: onde ficam os .app; padrão /Applications/Integris) } */
 function criarAtalhos(opts) {
   const { plataforma, execPath, dados, versao } = opts;
@@ -77,6 +109,13 @@ function criarAtalhos(opts) {
     await plutil('-replace', 'CFBundleName', '-string', nome);
     await plutil('-replace', 'CFBundleDisplayName', '-string', nome);
     await plutil('-replace', 'LSEnvironment', '-json', JSON.stringify({ INTEGRIS_APP: app.id }));
+    const exts = extensoesDe(app.abre);
+    if (exts.length) {
+      await plutil('-replace', 'CFBundleDocumentTypes', '-json', JSON.stringify([{
+        CFBundleTypeName: nome, CFBundleTypeRole: 'Editor', LSHandlerRank: 'Alternate',
+        CFBundleTypeExtensions: exts, LSItemContentTypes: unicos(exts.map(e => (TIPOS[e] || [])[0]))
+      }]));
+    }
     const icone = gravarPng(app);
     if (icone) {
       const de512 = path.join(pastaReg, app.id + '-512.png');
@@ -95,7 +134,7 @@ function criarAtalhos(opts) {
   }
 
   /* ---------- Windows ---------- */
-  function criarWindows(app, nome) {
+  async function criarWindows(app, nome) {
     const pasta = P.join(opts.appData, 'Microsoft', 'Windows', 'Start Menu', 'Programs', 'Integris');
     const lnk = P.join(pasta, nome + '.lnk');
     const icone = gravarPng(app);
@@ -107,7 +146,36 @@ function criarAtalhos(opts) {
       icon: ico || execPath, iconIndex: 0, appUserModelId: PREFIXO_ID + app.id
     });
     if (!feito) throw new Error('O Windows não deixou criar o atalho');
+    await registrarTiposWindows(app, nome, ico);
     return lnk;
+  }
+  // "Abrir com" e Aplicativos padrão: tudo no HKCU (não precisa ser administrador)
+  const PROGID = (id) => 'Integris.' + id;
+  const CAP = (id) => 'Software\\Integris\\Apps\\' + id;
+  async function registrarTiposWindows(app, nome, ico) {
+    const exts = extensoesDe(app.abre);
+    if (!exts.length || !opts.sh) return;
+    const add = (chave, ...r) => opts.sh('reg', ['add', chave].concat(r, ['/f']));
+    const cls = 'HKCU\\Software\\Classes\\' + PROGID(app.id);
+    await add(cls, '/ve', '/d', nome);
+    await add(cls + '\\DefaultIcon', '/ve', '/d', (ico || execPath) + ',0');
+    await add(cls + '\\shell\\open\\command', '/ve', '/d', ['"' + execPath + '"'].concat(args.map(aspas), ['--app=' + app.id, '"%1"']).join(' '));
+    const cap = 'HKCU\\' + CAP(app.id) + '\\Capabilities';
+    await add(cap, '/v', 'ApplicationName', '/d', nome);
+    await add(cap, '/v', 'ApplicationDescription', '/d', nome + ' (Integris)');
+    for (const e of exts) {
+      await add('HKCU\\Software\\Classes\\.' + e + '\\OpenWithProgids', '/v', PROGID(app.id), '/t', 'REG_NONE');
+      await add(cap + '\\FileAssociations', '/v', '.' + e, '/d', PROGID(app.id));
+    }
+    await add('HKCU\\Software\\RegisteredApplications', '/v', 'Integris ' + nome, '/d', CAP(app.id) + '\\Capabilities');
+  }
+  async function tirarTiposWindows(id, r) {
+    if (!opts.sh || !r || !(r.abre || []).length) return;
+    const del = (chave, ...a) => opts.sh('reg', ['delete', chave].concat(a, ['/f'])).catch(() => {});
+    for (const e of r.abre) await del('HKCU\\Software\\Classes\\.' + e + '\\OpenWithProgids', '/v', PROGID(id));
+    await del('HKCU\\Software\\Classes\\' + PROGID(id));
+    await del('HKCU\\Software\\RegisteredApplications', '/v', 'Integris ' + r.nome);
+    await del('HKCU\\' + CAP(id));
   }
 
   /* ---------- Linux ---------- */
@@ -115,10 +183,11 @@ function criarAtalhos(opts) {
     const pasta = path.join(opts.home || require('os').homedir(), '.local', 'share', 'applications');
     const arq = path.join(pasta, 'integris-' + app.id + '.desktop');
     const icone = gravarPng(app);
-    const exec = ['"' + execPath + '"'].concat(args.map(aspas), ['--app=' + app.id]).join(' ');
+    const mimes = unicos(extensoesDe(app.abre).map(e => (TIPOS[e] || [])[1]));
+    const exec = ['"' + execPath + '"'].concat(args.map(aspas), ['--app=' + app.id], mimes.length ? ['%f'] : []).join(' ');
     fs.mkdirSync(pasta, { recursive: true });
     fs.writeFileSync(arq, ['[Desktop Entry]', 'Type=Application', 'Name=' + nome.replace(/\n/g, ' '), 'Exec=' + exec,
-      icone ? 'Icon=' + icone.p : 'Icon=' + execPath, 'Categories=Office;', 'Terminal=false', ''].join('\n'));
+      icone ? 'Icon=' + icone.p : 'Icon=' + execPath, 'Categories=Office;', 'Terminal=false'].concat(mimes.length ? ['MimeType=' + mimes.join(';') + ';'] : [], ['']).join('\n'));
     return arq;
   }
 
@@ -137,10 +206,11 @@ function criarAtalhos(opts) {
       const antes = lerReg(app.id);
       let caminho;
       if (plataforma === 'darwin') caminho = await criarMac(app, nome);
-      else if (plataforma === 'win32') caminho = criarWindows(app, nome);
+      else if (plataforma === 'win32') caminho = await criarWindows(app, nome);
       else caminho = criarLinux(app, nome);
       if (antes && antes.caminho && antes.caminho !== caminho) apagar(antes.caminho); // mudou de nome
-      gravarReg(app.id, { versao, nome, caminho });
+      if (antes && plataforma === 'win32' && antes.abre && antes.abre.join() !== extensoesDe(app.abre).join()) await tirarTiposWindows(app.id, antes);
+      gravarReg(app.id, { versao, nome, caminho, abre: extensoesDe(app.abre) });
       return caminho;
     });
   }
@@ -150,6 +220,7 @@ function criarAtalhos(opts) {
       if (!idValido(id)) return;
       const r = lerReg(id);
       if (r) apagar(r.caminho);
+      if (r && plataforma === 'win32') await tirarTiposWindows(id, r);
       for (const f of [id + '.json', id + '.png', id + '-512.png', id + '.ico']) fs.rmSync(path.join(pastaReg, f), { force: true });
     });
   }
@@ -161,9 +232,32 @@ function criarAtalhos(opts) {
     if (problema()) return;
     for (const app of apps) {
       const r = lerReg(app.id);
-      if (r && r.versao === versao && r.nome === nomeDoArquivo(app.nome, app.id) && r.caminho && fs.existsSync(r.caminho)) continue;
+      if (r && r.versao === versao && r.nome === nomeDoArquivo(app.nome, app.id) && (r.abre || []).join() === extensoesDe(app.abre).join() && r.caminho && fs.existsSync(r.caminho)) continue;
       try { await criar(app); } catch (e) { /* o próximo continua */ }
     }
+  }
+
+  /* o app vira o padrão do computador para os tipos que ele abre: { ok, padrao: [ext], faltou: [ext] } | { confirmar } | { erro } */
+  async function tornarPadrao(id) {
+    const r = idValido(id) ? lerReg(id) : null;
+    if (!r || !r.caminho || !fs.existsSync(r.caminho)) return { erro: 'O app ainda não está no computador' };
+    const exts = r.abre || [];
+    if (!exts.length) return { erro: r.nome + ' não abre arquivos do computador' };
+    try {
+      if (plataforma === 'darwin') {
+        const saida = String(await opts.sh('osascript', ['-l', 'JavaScript', '-e', JXA_PADRAO, PREFIXO_ID + id].concat(exts)) || '');
+        const linhas = saida.split('\n').filter(Boolean).map(l => l.split('\t'));
+        const padrao = linhas.filter(([, , agora]) => agora && path.resolve(agora) === path.resolve(r.caminho)).map(([e]) => e);
+        return { ok: true, padrao, faltou: linhas.length ? exts.filter(e => !padrao.includes(e)) : [] };
+      }
+      if (plataforma === 'win32') {
+        if (opts.abrirEndereco) await opts.abrirEndereco('ms-settings:defaultapps?registeredAppUser=' + encodeURIComponent('Integris ' + r.nome));
+        return { ok: true, confirmar: 'O Windows abriu os Aplicativos padrão no ' + r.nome + ': escolha o ' + r.nome + ' para cada tipo de arquivo.' };
+      }
+      const mimes = unicos(exts.map(e => (TIPOS[e] || [])[1]));
+      await opts.sh('xdg-mime', ['default', 'integris-' + id + '.desktop'].concat(mimes));
+      return { ok: true, padrao: exts.filter(e => TIPOS[e]) };
+    } catch (e) { return { erro: 'Não deu para fazer do ' + r.nome + ' o padrão: ' + (e.message || e) }; }
   }
 
   function onde(id) {
@@ -171,7 +265,7 @@ function criarAtalhos(opts) {
     return r && r.caminho && fs.existsSync(r.caminho) ? r.caminho : null;
   }
 
-  return { criar, remover, refazerTodos, onde, problema };
+  return { criar, remover, refazerTodos, onde, problema, tornarPadrao };
 }
 
-module.exports = { criarAtalhos, icoDoPng, PREFIXO_ID };
+module.exports = { criarAtalhos, icoDoPng, PREFIXO_ID, TIPOS };

@@ -10,6 +10,15 @@ const fs = require('fs');
 const { spawn, execFile } = require('child_process');
 const os = require('os');
 
+// teste de fumaça no Mac: o open (que abre o .app do app) não passa o ambiente do teste; o teste manda pelos argumentos
+for (const [arg, nome] of [['--integris-dados=', 'INTEGRIS_DADOS'], ['--integris-site=', 'INTEGRIS_SITE'], ['--integris-supabase=', 'INTEGRIS_SUPABASE'], ['--integris-fumaca-app=', 'INTEGRIS_FUMACA_APP']]) {
+  const a = process.argv.find(x => x.startsWith(arg));
+  if (a && !process.env[nome]) process.env[nome] = a.slice(arg.length);
+}
+if (process.env.INTEGRIS_FUMACA_APP) {
+  try { fs.mkdirSync(process.env.INTEGRIS_FUMACA_APP, { recursive: true }); fs.writeFileSync(path.join(process.env.INTEGRIS_FUMACA_APP, 'inicio-' + process.pid + '.json'), JSON.stringify({ argv: process.argv, app: process.env.INTEGRIS_APP || null, dados: process.env.INTEGRIS_DADOS || null, exe: process.execPath })); } catch (e) { /* nada */ }
+}
+
 protocol.registerSchemesAsPrivileged([{ scheme: 'integris', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, bypassCSP: true } }]);
 if (process.env.INTEGRIS_DADOS) app.setPath('userData', process.env.INTEGRIS_DADOS); // só para testes
 const DADOS = app.getPath('userData');
@@ -141,29 +150,33 @@ function abrirApp(id, url) {
   return { ok: true };
 }
 function enderecoDoIntegris(url) { return require('./motor/app-sozinho').enderecoDoIntegris(url, SITE); }
-function ligarApp(id, url) {
+/* liga o processo do app; arquivos: os do computador que ele deve abrir (como o "Abrir com" do sistema faz) */
+function ligarApp(id, url, arquivos) {
   const extra = url ? ['--url=' + url] : [];
+  arquivos = (arquivos || []).filter(a => typeof a === 'string' && path.isAbsolute(a));
   const atalho = atalhos && atalhos.onde(id);
   if (process.platform === 'darwin' && atalho && atalho.endsWith('.app')) {
     const amb = process.env.INTEGRIS_FUMACA ? ['INTEGRIS_DADOS', 'INTEGRIS_SITE', 'INTEGRIS_SUPABASE', 'INTEGRIS_FUMACA_APP'].filter(k => process.env[k]).flatMap(k => ['--env', k + '=' + process.env[k]]) : [];
+    if (process.env.INTEGRIS_FUMACA) extra.push(...[['--integris-dados=', 'INTEGRIS_DADOS'], ['--integris-site=', 'INTEGRIS_SITE'], ['--integris-supabase=', 'INTEGRIS_SUPABASE'], ['--integris-fumaca-app=', 'INTEGRIS_FUMACA_APP']].filter(([, k]) => process.env[k]).map(([a, k]) => a + process.env[k]));
     if (process.env.INTEGRIS_FUMACA) {
       // teste: a saída do app e o resultado do open vão para o relatório (o open não liga o app a este terminal)
       const saida = process.env.INTEGRIS_FUMACA_APP ? path.join(process.env.INTEGRIS_FUMACA_APP, id + '-saida.log') : null;
       if (saida) { fs.mkdirSync(path.dirname(saida), { recursive: true }); amb.push('--stdout', saida, '--stderr', saida); }
-      const o = spawn('open', amb.concat(['-a', atalho, '--args'], extra), { stdio: ['ignore', 'pipe', 'pipe'] });
+      const o = spawn('open', amb.concat(['-a', atalho], arquivos, ['--args'], extra), { stdio: ['ignore', 'pipe', 'pipe'] });
       let txt = ''; o.stdout.on('data', d => { txt += d; }); o.stderr.on('data', d => { txt += d; });
       o.on('exit', (c) => console.error('[launcher] open -a ' + atalho + ' -> ' + c + (txt ? ': ' + txt.trim() : '')));
       return;
     }
-    spawn('open', amb.concat(['-a', atalho, '--args'], extra), { detached: true, stdio: 'ignore' }).unref();
+    spawn('open', amb.concat(['-a', atalho], arquivos, ['--args'], extra), { detached: true, stdio: 'ignore' }).unref();
     return;
   }
-  const args = (app.isPackaged ? [] : [app.getAppPath()]).concat(process.argv.filter(a => a === '--no-sandbox'), ['--app=' + id], extra);
+  const args = (app.isPackaged ? [] : [app.getAppPath()]).concat(process.argv.filter(a => a === '--no-sandbox'), ['--app=' + id], extra, arquivos);
   const filho = spawn(process.execPath, args, { detached: !process.env.INTEGRIS_FUMACA, stdio: process.env.INTEGRIS_FUMACA ? 'inherit' : 'ignore', env: Object.assign({}, process.env, { INTEGRIS_APP: id }) });
   processosApps.add(filho); filho.on('exit', () => processosApps.delete(filho));
   if (!process.env.INTEGRIS_FUMACA) filho.unref();
 }
 let atalhos = null; // motor/atalhos.js (aplicativos no Launchpad / Menu Iniciar)
+const enderecosAbertos = []; // teste: o que o Launcher mandaria o sistema abrir (Aplicativos padrão do Windows)
 /* ícone do app para o atalho: o PNG do catálogo (da cópia instalada); sem ele, o do Launcher */
 function iconePng(a) {
   const cat = doCatalogo(a.id) || {};
@@ -179,10 +192,31 @@ function iconePng(a) {
 let sincronizando = null;
 function sincronizarAtalhos() {
   if (!atalhos || !pacotes) return Promise.resolve();
-  const apps = pacotes.situacao().apps.filter(a => a.instalado && a.tipo !== 'espelho').map(a => ({ id: a.id, nome: (doCatalogo(a.id) || a).nome || a.id }));
+  const apps = pacotes.situacao().apps.filter(a => a.instalado && a.tipo !== 'espelho').map(a => ({ id: a.id, nome: (doCatalogo(a.id) || a).nome || a.id, abre: (doCatalogo(a.id) || a).abre || [] }));
   const vez = (sincronizando || Promise.resolve()).then(() => atalhos.refazerTodos(apps)).catch((e) => { ultimoErro = 'Atalhos dos apps: ' + e.message; });
   sincronizando = vez;
   return vez;
+}
+
+/* Arquivo que o computador mandou um app abrir (duplo clique, "Abrir com").
+   Dentro da pasta de um perfil: vira perfil + caminho, como qualquer arquivo do perfil (o app pode gravar).
+   Fora: o app ganha acesso só àquele arquivo, só para ler, por um endereço com uma chave (até o Launcher fechar).
+   Oculto e #Arquivados nunca: em nenhum dos dois casos. */
+const avulsos = new Map(); // chave -> { abs, app }
+async function descreverArquivo(caminho, appId) {
+  if (typeof caminho !== 'string' || !path.isAbsolute(caminho)) throw new Error('Caminho inválido');
+  let abs;
+  try { abs = fs.realpathSync.native(caminho); } catch (e) { throw new Error('Arquivo não encontrado'); }
+  if (!fs.statSync(abs).isFile()) throw new Error('Não é um arquivo');
+  if (abs.split(/[\\/]+/).some(n => n && (R.ehOculto(n) || R.ehArquivado(n)))) throw new Error('Esse arquivo não entra no Integris');
+  const nome = path.basename(abs);
+  const base = 'integris://apps/_integris/arquivo/' + encodeURIComponent(nome);
+  const doPerfil = await ponte.arquivoDoComputador(abs);
+  if (doPerfil) return Object.assign({ nome }, doPerfil, { url: base + '?perfil=' + encodeURIComponent(doPerfil.perfil) + '&c=' + encodeURIComponent(doPerfil.caminho) + '&l=' + encodeURIComponent(doPerfil.local) });
+  const chave = require('crypto').randomBytes(16).toString('hex');
+  avulsos.set(chave, { abs, app: appId });
+  if (avulsos.size > 500) avulsos.delete(avulsos.keys().next().value);
+  return { nome, avulso: true, soLeitura: true, url: base + '?avulso=' + chave };
 }
 
 /* o canal: o que os processos dos apps podem pedir ao Launcher */
@@ -202,7 +236,16 @@ async function tratarCanal(tipo, d, cliente) {
   }
   if (tipo === 'caminho') {
     if (!pacotes.instalado(cliente.id)) throw new Error('Só os apps instalados usam a ponte');
+    if (d.avulso) {
+      const a = avulsos.get(String(d.avulso));
+      if (!a || a.app !== cliente.id || !fs.existsSync(a.abs)) throw new Error('Não encontrado');
+      return a.abs;
+    }
     return ponte.caminhoDoArquivo(d.perfil, d.c, d.l);
+  }
+  if (tipo === 'arquivo') {
+    if (!pacotes.instalado(cliente.id)) throw new Error('Instale o app primeiro');
+    return descreverArquivo(d.caminho, cliente.id);
   }
   if (tipo === 'abrirApp') { const r = abrirApp(String(d.id || ''), d.url); if (r.erro) throw new Error(r.erro); return true; }
   throw new Error('Pedido desconhecido');
@@ -252,6 +295,7 @@ function registrarIpc() {
   });
   doLauncher('launcher:atualizar', async () => { await atualizarApps(); return situacao(); });
   doLauncher('launcher:abrir', (id) => abrirApp(String(id)));
+  doLauncher('launcher:tornarPadrao', (id) => atalhos ? atalhos.tornarPadrao(String(id)) : { erro: 'Indisponível' });
   doLauncher('launcher:abrirDrive', (tela) => { mostrarDrive(typeof tela === 'string' ? tela : undefined); return true; });
   doLauncher('launcher:baixarNovaVersao', () => { shell.openExternal(SITE + '/baixar/'); return true; });
 }
@@ -302,8 +346,9 @@ app.whenReady().then(() => {
   const pastaTeste = process.env.INTEGRIS_ATALHOS_TESTE;
   atalhos = criarAtalhos({
     plataforma: process.platform, empacotado: app.isPackaged, execPath: process.execPath, args: app.isPackaged ? [] : [app.getAppPath()], dados: DADOS, versao: app.getVersion(), iconePng,
-    sh: (cmd, args) => new Promise((ok, falha) => execFile(cmd, args, { timeout: 120000 }, (e) => e ? falha(e) : ok())),
+    sh: (cmd, args) => new Promise((ok, falha) => execFile(cmd, args, { timeout: 120000, env: pastaTeste ? Object.assign({}, process.env, { HOME: pastaTeste, XDG_CONFIG_HOME: path.join(pastaTeste, '.config'), XDG_DATA_HOME: path.join(pastaTeste, '.local', 'share') }) : process.env }, (e, out) => e ? falha(e) : ok(String(out || '')))),
     escreverAtalho: (p, op, o) => shell.writeShortcutLink(p, op, o),
+    abrirEndereco: (u) => { if (pastaTeste) { enderecosAbertos.push(u); return; } return shell.openExternal(u); },
     home: pastaTeste || os.homedir(), appData: pastaTeste || process.env.APPDATA, pastaApps: pastaTeste ? path.join(pastaTeste, 'Applications', 'Integris') : undefined
   });
   setTimeout(sincronizarAtalhos, 1500);
@@ -335,7 +380,7 @@ app.whenReady().then(() => {
   setInterval(atualizarApps, ATUALIZAR_A_CADA);
   setInterval(conferirLauncher, 6 * 60 * 60 * 1000);
 
-  if (process.env.INTEGRIS_FUMACA) require('./motor/fumaca').rodar({ app, drive, pacotes, ponte, abrirApp, janela: () => janela, clientesDoApp, canal: () => canal, atalhos: () => atalhos, sincronizarAtalhos, sessaoApps, situacao, mostrarDrive });
+  if (process.env.INTEGRIS_FUMACA) require('./motor/fumaca').rodar({ app, drive, pacotes, ponte, abrirApp, janela: () => janela, clientesDoApp, canal: () => canal, atalhos: () => atalhos, sincronizarAtalhos, ligarApp, enderecosAbertos, sessaoApps, situacao, mostrarDrive });
 });
 app.on('activate', () => mostrar());
 app.on('before-quit', () => { app.saindo = true; if (process.env.INTEGRIS_FUMACA) for (const p of processosApps) { try { p.kill(); } catch (e) { /* já saiu */ } } });

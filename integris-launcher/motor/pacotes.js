@@ -78,7 +78,7 @@ class Pacotes {
     });
     // apps instalados que saíram do catálogo continuam abrindo
     for (const [id, inst] of Object.entries(this.estado.apps)) {
-      if (!apps.some(a => a.id === id)) apps.push(Object.assign({ id, pacotes: inst.pacotes, entrada: inst.entrada, nome: inst.nome || id }, { instalado: true, foraDoCatalogo: true, versaoLocal: (this.estado.pacotes[inst.pacotes[0]] || {}).versao || '' }));
+      if (!apps.some(a => a.id === id)) apps.push(Object.assign({ id, pacotes: inst.pacotes, entrada: inst.entrada, nome: inst.nome || id, abre: inst.abre || [] }, { instalado: true, foraDoCatalogo: true, versaoLocal: (this.estado.pacotes[inst.pacotes[0]] || {}).versao || '' }));
     }
     return { apps, grupos: c.grupos || {}, launcher: c.launcher || null, conferido: this.conferido || null };
   }
@@ -91,7 +91,7 @@ class Pacotes {
       if (!a) throw new Error('App não encontrado no catálogo');
       if (a.tipo === 'espelho') throw new Error('Este app abre direto do site, não precisa instalar');
       for (const p of a.pacotes) await this.baixarPacote(p, id);
-      this.estado.apps[id] = { nome: a.nome || id, entrada: a.entrada, pacotes: a.pacotes.slice(), instalado: (this.estado.apps[id] || {}).instalado || new Date().toISOString(), atualizado: new Date().toISOString() };
+      this.estado.apps[id] = { nome: a.nome || id, entrada: a.entrada, pacotes: a.pacotes.slice(), abre: Array.isArray(a.abre) ? a.abre.slice() : [], instalado: (this.estado.apps[id] || {}).instalado || new Date().toISOString(), atualizado: new Date().toISOString() };
       this.salvar();
       this.avisar({ id, fim: true });
       return true;

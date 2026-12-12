@@ -25,6 +25,15 @@ const PNG = Buffer.from('89504e470d0a1a0a0000000d49484452', 'hex');
     const icone = (txt.match(/^Icon=(.*)$/m) || [])[1];
     ok(icone && fs.existsSync(icone) && fs.readFileSync(icone).equals(PNG), 'Linux: com o ícone do app em PNG: ' + icone);
     ok(a.onde('photoedit') === arq, 'Linux: onde() diz onde está');
+    // tipos de arquivo: o app aparece no "Abrir com" e pode virar o padrão
+    const cmdsL = [];
+    const aL = criarAtalhos({ plataforma: 'linux', execPath: '/opt/Integris/integris', args: [], dados: path.join(raiz, 'dados-linux2'), versao: '0.4.0', home, iconePng: () => null, sh: async (c, a) => { cmdsL.push([c].concat(a).join(' ')); return ''; } });
+    await aL.criar({ id: 'photoedit', nome: 'PhotoEdit', abre: ['jpg', 'png'] });
+    const tL = fs.readFileSync(arq, 'utf8');
+    ok(/^MimeType=image\/jpeg;image\/png;$/m.test(tL) && /^Exec=.* --app=photoedit %f$/m.test(tL), 'Linux: o atalho diz os tipos de arquivo e recebe o arquivo: ' + (tL.match(/^(MimeType|Exec)=.*$/mg) || []).join(' | '));
+    const pL = await aL.tornarPadrao('photoedit');
+    ok(cmdsL.some(c => c === 'xdg-mime default integris-photoedit.desktop image/jpeg image/png') && pL && !pL.erro, 'Linux: vira o padrão com xdg-mime');
+    await a.criar({ id: 'photoedit', nome: 'PhotoEdit' });
     await a.criar({ id: 'videoedit', nome: 'Video/Edit: novo' });
     ok(fs.existsSync(path.join(home, '.local/share/applications/integris-videoedit.desktop')), 'Linux: nome com / e : não quebra o atalho');
     await a.refazerTodos([{ id: 'photoedit', nome: 'PhotoEdit' }]);
@@ -55,8 +64,13 @@ const PNG = Buffer.from('89504e470d0a1a0a0000000d49484452', 'hex');
   {
     const t = macCom('/Applications/Integris Launcher.app/Contents/MacOS/Integris Launcher');
     ok(t.a.problema() === null, 'Mac: em Aplicativos, sem problema');
-    await t.a.criar({ id: 'photoedit', nome: 'PhotoEdit' });
+    await t.a.criar({ id: 'photoedit', nome: 'PhotoEdit', abre: ['jpg', 'png', 'xyz'] });
     const todos = t.cmds.join('\n');
+    const tipos = (t.cmds.find(c => c.startsWith('plutil -replace CFBundleDocumentTypes -json ')) || '').replace('plutil -replace CFBundleDocumentTypes -json ', '').replace(/ \S+Info\.plist$/, '');
+    let dt = null; try { dt = JSON.parse(tipos)[0]; } catch (e) { /* nada */ }
+    ok(dt && dt.CFBundleTypeExtensions.join() === 'jpg,png,xyz' && dt.LSItemContentTypes.join() === 'public.jpeg,public.png' && dt.LSHandlerRank === 'Alternate' && dt.CFBundleTypeRole === 'Editor', 'Mac: o app diz os tipos de arquivo que abre (aparece no Abrir com): ' + tipos);
+    const iTipos = t.cmds.findIndex(c => c.includes('CFBundleDocumentTypes'));
+    ok(iTipos >= 0 && iTipos < t.cmds.findIndex(c => c.startsWith('codesign')), 'Mac: os tipos entram antes da assinatura');
     const destino = path.join(t.pastaApps, 'PhotoEdit.app');
     ok(/^cp -cR \/Applications\/Integris Launcher\.app /m.test(todos), 'Mac: copia o Launcher.app como clone do APFS (sem ocupar espaço)');
     ok(/plutil -replace CFBundleIdentifier -string online\.life-dev\.integris\.app\.photoedit /.test(todos), 'Mac: identidade própria do app (Dock, Cmd+Tab, Launchpad)');
@@ -70,8 +84,19 @@ const PNG = Buffer.from('89504e470d0a1a0a0000000d49484452', 'hex');
     ok(t.a.onde('photoedit') === destino && fs.existsSync(destino), 'Mac: fica em Aplicativos/Integris/PhotoEdit.app: ' + t.a.onde('photoedit'));
     // versão nova do Launcher: refaz; mesma versão: não refaz
     const n = t.cmds.length;
-    await t.a.refazerTodos([{ id: 'photoedit', nome: 'PhotoEdit' }]);
+    await t.a.refazerTodos([{ id: 'photoedit', nome: 'PhotoEdit', abre: ['jpg', 'png', 'xyz'] }]);
     ok(t.cmds.length === n, 'Mac: mesma versão do Launcher, nada é refeito');
+    await t.a.refazerTodos([{ id: 'photoedit', nome: 'PhotoEdit', abre: ['jpg', 'png', 'xyz', 'gif'] }]);
+    ok(t.cmds.length > n, 'Mac: o app passou a abrir outro tipo: refaz');
+    await t.a.refazerTodos([{ id: 'photoedit', nome: 'PhotoEdit', abre: ['jpg', 'png', 'xyz'] }]);
+    t.cmds.length = 0;
+    const pM = await t.a.tornarPadrao('photoedit');
+    const osa = t.cmds.find(c => c.startsWith('osascript -l JavaScript -e ')) || '';
+    ok(/LSSetDefaultRoleHandlerForContentType/.test(osa) && / online\.life-dev\.integris\.app\.photoedit jpg png xyz$/.test(osa), 'Mac: vira o padrão para jpg, png e xyz (LaunchServices)');
+    ok(pM && !pM.erro, 'Mac: tornarPadrao responde sem erro');
+    ok((await t.a.tornarPadrao('outro')).erro, 'Mac: app sem aplicativo criado não vira padrão');
+    await t.a.criar({ id: 'leitor2', nome: 'Leitor2' });
+    ok(/não abre/.test((await t.a.tornarPadrao('leitor2')).erro || ''), 'Mac: app que não abre arquivos não vira padrão');
     await t.a.remover('photoedit');
     ok(!fs.existsSync(destino) && t.a.onde('photoedit') === null, 'Mac: remover apaga o PhotoEdit.app');
   }
@@ -91,16 +116,27 @@ const PNG = Buffer.from('89504e470d0a1a0a0000000d49484452', 'hex');
     const feitos = [];
     const escreverAtalho = (p, op, o) => { feitos.push({ p, op, o }); fs.mkdirSync(path.dirname(p), { recursive: true }); fs.writeFileSync(p, 'lnk'); return true; };
     const appData = path.join(raiz, 'AppData', 'Roaming'), dados = path.join(raiz, 'dados-win');
-    const a = criarAtalhos({ plataforma: 'win32', execPath: 'C:\\Users\\m\\AppData\\Local\\Programs\\Integris Launcher\\Integris Launcher.exe', args: [], dados, versao: '0.4.0', appData, escreverAtalho, iconePng: () => PNG, sep: '/' });
-    await a.criar({ id: 'videoedit', nome: 'VideoEdit' });
+    const reg = [], abertos = [];
+    const a = criarAtalhos({ plataforma: 'win32', execPath: 'C:\\Users\\m\\AppData\\Local\\Programs\\Integris Launcher\\Integris Launcher.exe', args: [], dados, versao: '0.4.0', appData, escreverAtalho, iconePng: () => PNG, sep: '/',
+      sh: async (c, args) => { reg.push([c].concat(args)); return ''; }, abrirEndereco: (u) => abertos.push(u) });
+    await a.criar({ id: 'videoedit', nome: 'VideoEdit', abre: ['mp4', 'mov'] });
+    const regTxt = reg.map(r => r.join(' | '));
+    ok(regTxt.some(r => r === 'reg | add | HKCU\\Software\\Classes\\Integris.videoedit\\shell\\open\\command | /ve | /d | "C:\\Users\\m\\AppData\\Local\\Programs\\Integris Launcher\\Integris Launcher.exe" --app=videoedit "%1" | /f'), 'Windows: o tipo Integris.videoedit abre o arquivo pelo app: ' + regTxt.find(r => r.includes('command')));
+    ok(regTxt.some(r => r === 'reg | add | HKCU\\Software\\Classes\\.mp4\\OpenWithProgids | /v | Integris.videoedit | /t | REG_NONE | /f') && regTxt.some(r => r.includes('.mov\\OpenWithProgids')), 'Windows: aparece no "Abrir com" para .mp4 e .mov');
+    ok(regTxt.some(r => r === 'reg | add | HKCU\\Software\\RegisteredApplications | /v | Integris VideoEdit | /d | Software\\Integris\\Apps\\videoedit\\Capabilities | /f') && regTxt.some(r => r === 'reg | add | HKCU\\Software\\Integris\\Apps\\videoedit\\Capabilities\\FileAssociations | /v | .mp4 | /d | Integris.videoedit | /f'), 'Windows: aparece em Aplicativos padrão');
+    const pW = await a.tornarPadrao('videoedit');
+    ok(abertos[0] === 'ms-settings:defaultapps?registeredAppUser=Integris%20VideoEdit' && pW && pW.confirmar, 'Windows: abre os Aplicativos padrão no VideoEdit para confirmar (o Windows não deixa trocar sozinho): ' + abertos[0]);
     const f = feitos[0] || { o: {} };
     ok(/Start Menu\/Programs\/Integris\/VideoEdit\.lnk$/.test((f.p || '').replace(/\\/g, '/')), 'Windows: atalho no Menu Iniciar, pasta Integris: ' + f.p);
     ok(f.o.target && f.o.target.endsWith('Integris Launcher.exe') && f.o.args === '--app=videoedit', 'Windows: abre o app pelo Launcher com --app');
     ok(f.o.appUserModelId === 'online.life-dev.integris.app.videoedit', 'Windows: ícone próprio na barra de tarefas (AppUserModelID)');
     const ico = f.o.icon && fs.existsSync(f.o.icon) ? fs.readFileSync(f.o.icon) : Buffer.alloc(0);
     ok(ico.readUInt16LE(2) === 1 && ico.readUInt16LE(4) === 1 && ico.slice(22).equals(PNG), 'Windows: ícone .ico com o PNG dentro');
+    reg.length = 0;
     await a.remover('videoedit');
     ok(!fs.existsSync(f.p), 'Windows: remover apaga o atalho');
+    const regDel = reg.map(r => r.join(' | '));
+    ok(regDel.includes('reg | delete | HKCU\\Software\\Classes\\Integris.videoedit | /f') && regDel.includes('reg | delete | HKCU\\Software\\Classes\\.mp4\\OpenWithProgids | /v | Integris.videoedit | /f') && regDel.includes('reg | delete | HKCU\\Software\\RegisteredApplications | /v | Integris VideoEdit | /f') && regDel.includes('reg | delete | HKCU\\Software\\Integris\\Apps\\videoedit | /f'), 'Windows: remover tira o app do "Abrir com" e dos Aplicativos padrão: ' + regDel.join(' ; '));
   }
 
   fs.rmSync(raiz, { recursive: true, force: true });

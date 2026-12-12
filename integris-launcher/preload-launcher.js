@@ -9,6 +9,7 @@ contextBridge.exposeInMainWorld('Launcher', {
   desinstalar: (id) => ipcRenderer.invoke('launcher:desinstalar', id),
   atualizar: () => ipcRenderer.invoke('launcher:atualizar'),
   abrir: (id) => ipcRenderer.invoke('launcher:abrir', id),
+  tornarPadrao: (id) => ipcRenderer.invoke('launcher:tornarPadrao', id),
   abrirDrive: (tela) => ipcRenderer.invoke('launcher:abrirDrive', tela),
   baixarNovaVersao: () => ipcRenderer.invoke('launcher:baixarNovaVersao'),
   // conta do Integris (canais do núcleo do Drive)

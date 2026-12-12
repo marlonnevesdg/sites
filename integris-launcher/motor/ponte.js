@@ -310,6 +310,31 @@ function criarPonte(opts) {
     if (!st || !st.isFile()) throw erro('Não encontrado');
     return r.abs;
   }
+  /* o contrário: arquivo do computador (já sem link) -> { perfil, local, caminho } se está na pasta de um perfil da conta;
+     null se não está. Oculto, #Arquivados e o que o Integris ignora: erro (não entra nem como arquivo solto). */
+  async function arquivoDoComputador(abs) {
+    let lista;
+    try { lista = perfis(); } catch (e) { return null; }
+    for (const p of lista) {
+      for (const pasta of p.pastas) {
+        let raiz;
+        try { raiz = fs.realpathSync.native(pasta.abs); } catch (e) { continue; }
+        if (abs === raiz || !disco.dentro(abs, raiz)) continue;
+        const partes = path.relative(raiz, abs).split(path.sep).filter(Boolean);
+        if (!partes.length || partes.includes('..')) continue;
+        if (partes.some(x => R.ehOculto(x) || R.ehArquivado(x) || R.ehIgnorado(x)) || await ocultoNoWindows(abs, raiz)) throw erro('Esse arquivo não entra no Integris');
+        if (partes.length > 1) partes[0] = nomeParaApp(partes[0], p, visiveisNa(raiz));
+        const caminho = partes.join('/');
+        // confere: o caminho do app leva de volta ao mesmo arquivo
+        try {
+          const r = await resolver(p.id, caminho, null, pasta.vinculo);
+          if (r.existe && fs.realpathSync.native(r.abs) === abs) return { perfil: p.id, local: pasta.vinculo, caminho };
+        } catch (e) { if (e.integris && /não entra/.test(e.message)) throw e; }
+      }
+    }
+    return null;
+  }
+
   /* integris://apps/_integris/arquivo?perfil=...&c=...[&l=local] (imagem, vídeo, PDF direto do disco, com Range) */
   function servirArquivo(req, u) {
     return servirArquivoDoDisco(req, () => caminhoDoArquivo(u.searchParams.get('perfil'), u.searchParams.get('c') || '', u.searchParams.get('l')), net);
@@ -322,7 +347,7 @@ function criarPonte(opts) {
     catch (e) { return { erro: e.integris ? e.message : (e.code === 'EACCES' || e.code === 'EPERM' ? 'Sem permissão no computador' : (e.code === 'ENOSPC' ? 'Disco cheio' : 'Erro: ' + (e.code || e.message))) }; }
   }
 
-  return { chamar, servirArquivo, caminhoDoArquivo, acoes, perfis };
+  return { chamar, servirArquivo, caminhoDoArquivo, arquivoDoComputador, acoes, perfis };
 }
 
 /* Serve um arquivo do disco para a página do app, com Range (vídeo). acharCaminho() -> caminho (pode ser pedido ao Launcher).
