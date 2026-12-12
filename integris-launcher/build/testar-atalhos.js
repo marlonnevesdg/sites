@@ -49,6 +49,7 @@ const PNG = Buffer.from('89504e470d0a1a0a0000000d49484452', 'hex');
     const brutos = [];
     const sh = async (cmd, args) => {
       cmds.push([cmd].concat(args).join(' ')); brutos.push([cmd].concat(args));
+      if (cmd === 'osascript' && extra && extra.respostaOsa) return extra.respostaOsa(args);
       if (cmd !== 'cp') return;
       const dest = args[args.length - 1];
       fs.mkdirSync(dest, { recursive: true });
@@ -116,11 +117,19 @@ const PNG = Buffer.from('89504e470d0a1a0a0000000d49484452', 'hex');
     t.cmds.length = 0;
     const pM = await t.a.tornarPadrao('photoedit');
     const osa = t.cmds.find(c => c.startsWith('osascript -l JavaScript -e ')) || '';
-    ok(/LSSetDefaultRoleHandlerForContentType/.test(osa) && / online\.life-dev\.integris\.app\.photoedit jpg png xyz$/.test(osa), 'Mac: vira o padrão para jpg, png e xyz (LaunchServices)');
+    ok(/setDefaultApplicationAtURL/.test(osa) && /LSSetDefaultRoleHandlerForContentType/.test(osa) && / online\.life-dev\.integris\.app\.photoedit \S.*PhotoEdit\.app jpg png xyz$/.test(osa), 'Mac: vira o padrão para jpg, png e xyz (NSWorkspace; LaunchServices no macOS antigo): ' + osa.slice(-120));
     ok(pM && !pM.erro, 'Mac: tornarPadrao responde sem erro');
     const jxa = (t.brutos.find(b => b[0] === 'osascript') || [])[4] || '';
     let jxaOk = false; try { new Function(jxa); jxaOk = true; } catch (e) { jxaOk = e.message; }
     ok(jxa && jxaOk === true, 'Mac: o script do tornarPadrao é JavaScript válido: ' + jxaOk);
+    // o que o macOS respondeu para cada tipo: o padrão é conferido pelo caminho do app
+    const m = macCom('/Applications/Integris Launcher.app/Contents/MacOS/Integris Launcher', { respostaOsa: (args) => {
+      const app = args[5];
+      return ['jpg\tpublic.jpeg\t' + app + '\t', 'png\tpublic.png\t/System/Applications/Preview.app\tO usuário não deixou', 'xyz\t\t\tsem tipo'].join('\n') + '\n';
+    } });
+    await m.a.criar({ id: 'photoedit', nome: 'PhotoEdit', abre: ['jpg', 'png', 'xyz'] });
+    const resp = await m.a.tornarPadrao('photoedit');
+    ok(resp.ok && JSON.stringify(resp.padrao) === '["jpg"]' && JSON.stringify(resp.faltou) === '["png","xyz"]' && resp.motivos && resp.motivos.png === 'O usuário não deixou' && resp.motivos.xyz === 'sem tipo', 'Mac: diz o que virou padrão e por que o resto não virou: ' + JSON.stringify(resp));
     ok((await t.a.tornarPadrao('outro')).erro, 'Mac: app sem aplicativo criado não vira padrão');
     await t.a.criar({ id: 'leitor2', nome: 'Leitor2' });
     ok(/não abre/.test((await t.a.tornarPadrao('leitor2')).erro || ''), 'Mac: app que não abre arquivos não vira padrão');

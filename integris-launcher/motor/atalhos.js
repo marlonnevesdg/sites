@@ -29,19 +29,37 @@ const TIPOS = {
 const extensoesDe = (abre) => [...new Set((Array.isArray(abre) ? abre : []).map(e => String(e).toLowerCase().replace(/^\./, '')).filter(e => /^[a-z0-9]{1,10}$/.test(e)))];
 const unicos = (l) => [...new Set(l.filter(Boolean))];
 
-/* Mac: o padrão de cada extensão pelo LaunchServices; devolve uma linha por extensão: ext<TAB>UTI<TAB>app que abre agora */
 const LSREGISTER = '/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister';
+/* JXA (osascript -l JavaScript): argv = [bundle id, caminho do .app, extensões...]. Uma linha por extensão:
+   extensão \t tipo (UTI) \t app que abre agora \t motivo (quando o macOS não aceitou).
+   macOS 12+: NSWorkspace setDefaultApplicationAtURL:toOpenContentType:; antes: LSSetDefaultRoleHandlerForContentType. */
 const JXA_PADRAO = `ObjC.import('CoreServices'); ObjC.import('AppKit');
 function run(argv) {
-  const id = argv[0], saida = [];
-  for (const ext of argv.slice(1)) {
-    let uti = '';
-    try { uti = ObjC.unwrap($.UTTypeCreatePreferredIdentifierForTag($('public.filename-extension'), $(ext), $())) || ''; } catch (e) { uti = ''; }
-    if (!uti) { saida.push(ext + '\\t\\t'); continue; }
-    try { $.LSSetDefaultRoleHandlerForContentType($(uti), 0xFFFFFFFF, $(id)); } catch (e) { /* confere abaixo */ }
-    let agora = '';
-    try { const u = $.NSWorkspace.sharedWorkspace.URLForApplicationToOpenContentType($.UTType.typeWithIdentifier(uti)); agora = u && !u.isNil() ? u.path.js : ''; } catch (e) { agora = ''; }
-    saida.push(ext + '\\t' + uti + '\\t' + agora);
+  const id = argv[0], app = argv[1], saida = [];
+  const ws = $.NSWorkspace.sharedWorkspace;
+  const appUrl = $.NSURL.fileURLWithPath($(app));
+  const esperar = (pronto, s) => { const fim = Date.now() + s * 1000; while (!pronto() && Date.now() < fim) $.NSRunLoop.currentRunLoop.runUntilDate($.NSDate.dateWithTimeIntervalSinceNow(0.1)); };
+  const atual = (tipo, uti) => {
+    try { const u = ws.URLForApplicationToOpenContentType(tipo); if (u && !u.isNil()) return u.path.js; } catch (e) { /* macOS antigo */ }
+    try { const b = ObjC.unwrap($.LSCopyDefaultRoleHandlerForContentType($(uti), 0xFFFFFFFF)) || ''; return b === id ? app : b; } catch (e) { return ''; }
+  };
+  for (const ext of argv.slice(2)) {
+    let tipo = null, uti = '';
+    try { tipo = $.UTType.typeWithFilenameExtension($(ext)); uti = tipo && !tipo.isNil() ? tipo.identifier.js : ''; } catch (e) { tipo = null; }
+    if (!uti) { try { uti = ObjC.unwrap($.UTTypeCreatePreferredIdentifierForTag($('public.filename-extension'), $(ext), $())) || ''; } catch (e) { uti = ''; } }
+    if (!uti || /^dyn\\./.test(uti)) { saida.push([ext, '', '', 'sem tipo'].join('\\t')); continue; }
+    let motivo = '', feito = false;
+    if (tipo && ws.respondsToSelector('setDefaultApplicationAtURL:toOpenContentType:completionHandler:')) {
+      try {
+        ws.setDefaultApplicationAtURLToOpenContentTypeCompletionHandler(appUrl, tipo, (e) => { feito = true; if (e && !e.isNil()) motivo = e.localizedDescription.js; });
+        esperar(() => feito, 10);
+      } catch (e) { motivo = String(e); }
+    }
+    if (!feito) {
+      try { const st = $.LSSetDefaultRoleHandlerForContentType($(uti), 0xFFFFFFFF, $(id)); motivo = st ? (motivo ? motivo + ' / ' : '') + 'LaunchServices ' + st : ''; } catch (e) { motivo = (motivo ? motivo + ' / ' : '') + String(e); }
+    }
+    esperar(() => atual(tipo, uti) === app, 3);
+    saida.push([ext, uti, atual(tipo, uti), motivo].join('\\t'));
   }
   return saida.join('\\n');
 }`;
@@ -272,10 +290,12 @@ function criarAtalhos(opts) {
     if (!exts.length) return { erro: r.nome + ' não abre arquivos do computador' };
     try {
       if (plataforma === 'darwin') {
-        const saida = String(await opts.sh('osascript', ['-l', 'JavaScript', '-e', JXA_PADRAO, PREFIXO_ID + id].concat(exts)) || '');
+        const saida = String(await opts.sh('osascript', ['-l', 'JavaScript', '-e', JXA_PADRAO, PREFIXO_ID + id, r.caminho].concat(exts)) || '');
         const linhas = saida.split('\n').filter(Boolean).map(l => l.split('\t'));
         const padrao = linhas.filter(([, , agora]) => agora && path.resolve(agora) === path.resolve(r.caminho)).map(([e]) => e);
-        return { ok: true, padrao, faltou: linhas.length ? exts.filter(e => !padrao.includes(e)) : [] };
+        const motivos = {};
+        for (const [e, , , m] of linhas) if (m && !padrao.includes(e)) motivos[e] = m;
+        return { ok: true, padrao, faltou: linhas.length ? exts.filter(e => !padrao.includes(e)) : [], motivos };
       }
       if (plataforma === 'win32') {
         if (opts.abrirEndereco) await opts.abrirEndereco('ms-settings:defaultapps?registeredAppUser=' + encodeURIComponent('Integris ' + r.nome));
