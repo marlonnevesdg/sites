@@ -94,7 +94,7 @@ const PNG = Buffer.from('89504e470d0a1a0a0000000d49484452', 'hex');
     const a = criarAtalhos({ plataforma: 'win32', execPath: 'C:\\Users\\m\\AppData\\Local\\Programs\\Integris Launcher\\Integris Launcher.exe', args: [], dados, versao: '0.4.0', appData, escreverAtalho, iconePng: () => PNG, sep: '/' });
     await a.criar({ id: 'videoedit', nome: 'VideoEdit' });
     const f = feitos[0] || { o: {} };
-    ok(/Start Menu\/Programs\/Integris\/VideoEdit\.lnk$/.test(f.p || ''), 'Windows: atalho no Menu Iniciar, pasta Integris: ' + f.p);
+    ok(/Start Menu\/Programs\/Integris\/VideoEdit\.lnk$/.test((f.p || '').replace(/\\/g, '/')), 'Windows: atalho no Menu Iniciar, pasta Integris: ' + f.p);
     ok(f.o.target && f.o.target.endsWith('Integris Launcher.exe') && f.o.args === '--app=videoedit', 'Windows: abre o app pelo Launcher com --app');
     ok(f.o.appUserModelId === 'online.life-dev.integris.app.videoedit', 'Windows: ícone próprio na barra de tarefas (AppUserModelID)');
     const ico = f.o.icon && fs.existsSync(f.o.icon) ? fs.readFileSync(f.o.icon) : Buffer.alloc(0);
