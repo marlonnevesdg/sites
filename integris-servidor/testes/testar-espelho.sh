@@ -23,9 +23,17 @@ const APPS = [
     desc: 'Só o site' },
   { id: 'novo',       nome: 'Novo',          grupo: 'vida', estado: 'online', url: '/app_novo/', launcher: true, icone: 'x',
     desc: 'Novo instalável' },
+  { id: 'publish',    nome: 'Assistidos',    grupo: 'interativos', estado: 'online', url: '/app_publish/', icone: 'x',
+    desc: 'Séries' },
+  { id: 'leitor',     nome: 'Leitor',        grupo: 'criadores', estado: 'online', url: 'https://lifebooks.life-dev.online/leitor/', icone: 'y',
+    desc: 'Livros' },
+  { id: 'photoedit',  nome: 'PhotoEdit',     grupo: 'criadores', estado: 'online', url: '/app_videos/photoedit/', icone: 'x',
+    desc: 'Fotos' },
+  { id: 'bateria',    nome: 'Bateria',       grupo: 'criadores', estado: 'online', url: '/app_bateria/', icone: 'x',
+    desc: 'Bateria' },
 ];
 JS
-for p in app_videos app_janela app_novo inicio; do mkdir -p "$S/$p"; echo "<p>$p</p>" > "$S/$p/index.html"; done
+for p in app_videos app_janela app_novo app_publish app_bateria inicio; do mkdir -p "$S/$p"; echo "<p>$p</p>" > "$S/$p/index.html"; done
 R=$(cd "$S/integris-apps" && DADOS="$T/dados" php -r '$_GET=["a"=>"apps"]; $_SERVER["HTTP_X_MEMORIA_TOKEN"]=""; include "api.php";')
 falhas=0
 ok() { if [ "$1" = 1 ]; then echo "✓ $2"; else echo "✗ $2  → $3"; falhas=$((falhas+1)); fi; }
@@ -34,5 +42,9 @@ ok "$(a janela | python3 -c "import json,sys; d=json.load(sys.stdin); print(int(
 ok "$(a novo | python3 -c "import json,sys; d=json.load(sys.stdin); print(int(bool(d) and 'tipo' not in d and d['pacotes'][0]=='app_novo'))")" "launcher: true continua instalável" "$(a novo)"
 ok "$(a videos | python3 -c "import json,sys; d=json.load(sys.stdin); print(int(bool(d) and 'tipo' not in d and len(d['pacotes'])>0))")" "o Player continua instalável" "$(a videos)"
 ok "$(echo "$R" | python3 -c "import json,sys; d=json.load(sys.stdin); print(int('app_janela' not in d['pacotes']))")" "o espelho não vira pacote para baixar" "$(echo "$R" | head -c 300)"
+ok "$(a publish | python3 -c "import json,sys; d=json.load(sys.stdin); print(int(bool(d) and d.get('tipo')=='espelho' and d['pacotes']==[] and d['nome']=='Assistidos'))")" "o Assistidos é espelho (pedido do Marlon)" "$(a publish)"
+ok "$(a leitor | python3 -c "import json,sys; d=json.load(sys.stdin); print(int(bool(d) and d.get('tipo')=='espelho' and d['entrada']=='https://lifebooks.life-dev.online/leitor/' and d['pacotes']==[] and d['nome']=='Leitor' and d['icone']=='y'))")" "o Leitor (em lifebooks.life-dev.online) é espelho com o endereço dele" "$(a leitor)"
+ok "$(a photoedit | python3 -c "import json,sys; d=json.load(sys.stdin); print(int(bool(d) and 'tipo' not in d and d['pacotes'][0]=='app_videos' and d['entrada']=='/app_videos/photoedit/'))")" "o PhotoEdit é instalável (vem com a pasta do Player)" "$(a photoedit)"
+ok "$(a bateria | python3 -c "import json,sys; d=json.load(sys.stdin); print(int(bool(d) and 'tipo' not in d and d['pacotes'][0]=='app_bateria'))")" "a Bateria é instalável" "$(a bateria)"
 rm -rf "$T"
 [ $falhas = 0 ] && echo "Espelho OK" || { echo "$falhas falharam"; exit 1; }

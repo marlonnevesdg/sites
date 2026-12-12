@@ -21,7 +21,18 @@ const APPS_LAUNCHER = [
   'receitas' => '/app_receitas/', 'produtos' => '/app_produtos/produtos.html', 'contatos' => '/app_contatos/',
   'locais' => '/app_locais/', 'saude' => '/app_saude/',
   'videos' => '/app_videos/',
+  // 12/12/2026, pedido do Marlon: os apps de criar e os da tela inicial que faltavam
+  'imagens' => '/app_midias/', 'inspiracoes' => '/app_inspiracoes/', 'lembrancas' => '/app_lembrancas/',
+  'ebook' => '/app_ebook/editor-livros.html', 'anotar' => '/app_anotar/', 'bateria' => '/app_bateria/',
+  'photoedit' => '/app_videos/photoedit/', 'videoedit' => '/app_videos/videoedit/',
 ];
+/* Apps espelho (só uma janela do site no Launcher, nada instalado). Também dá para marcar no apps.js com launcher: 'espelho'.
+   O endereço pode ser de outro subdomínio do Integris (o Leitor fica em lifebooks.life-dev.online). */
+const APPS_ESPELHO = [
+  'publish' => '/app_publish/',
+  'leitor' => 'https://lifebooks.life-dev.online/leitor/',
+];
+function enderecoDeFora(string $url): bool { return (bool)preg_match('#^https://([a-z0-9-]+\.)+life-dev\.online/#', $url); }
 const EXTENSOES = ['html', 'htm', 'js', 'mjs', 'css', 'svg', 'png', 'jpg', 'jpeg', 'webp', 'gif', 'ico', 'avif',
   'woff', 'woff2', 'ttf', 'otf', 'wasm', 'task', 'mp3', 'wav', 'ogg'];
 const MAX_ARQUIVO = 40 * 1024 * 1024;
@@ -33,10 +44,13 @@ function pacoteOk(string $p): bool { return (bool)preg_match('/^(inicio|app_[a-z
    Entram os desta leva (APPS_LAUNCHER) e qualquer app com launcher: true na linha dele no apps.js (apps novos). */
 function enderecos(): array {
   global $SITE;
-  $saida = APPS_LAUNCHER;
+  $saida = APPS_LAUNCHER + APPS_ESPELHO;
+  $esp = espelhos();
   $js = @file_get_contents($SITE . '/inicio/js/apps.js');
   if ($js !== false && preg_match_all("/\\{\\s*id:\\s*'([a-z0-9_]+)'([^\\n]*)/", $js, $m, PREG_SET_ORDER)) {
     foreach ($m as [, $id, $linha]) {
+      // espelho em outro subdomínio do Integris: o endereço vem inteiro
+      if (isset($esp[$id]) && preg_match("/\\burl:\\s*'(https:[^']*)'/", $linha, $u) && enderecoDeFora($u[1])) { $saida[$id] = $u[1]; continue; }
       if (!preg_match("/\\burl:\\s*'(\\/[^']*)'/", $linha, $u) || !pacoteOk(explode('/', $u[1])[1] ?? '')) continue;
       if (isset($saida[$id]) || preg_match('/\\blauncher:\\s*(true|\'espelho\')/', $linha)) $saida[$id] = $u[1];
     }
@@ -50,7 +64,7 @@ function espelhos(): array {
   global $SITE;
   $js = (string)@file_get_contents($SITE . '/inicio/js/apps.js');
   preg_match_all("/\\{\\s*id:\\s*'([a-z0-9_]+)'[^\\n]*\\blauncher:\\s*'espelho'/", $js, $m);
-  return array_fill_keys($m[1], true);
+  return array_fill_keys(array_keys(APPS_ESPELHO), true) + array_fill_keys($m[1], true);
 }
 
 /* Nome, grupo, ícone, cor e descrição de cada app, e os nomes dos grupos, lidos do catálogo (inicio/js/apps.js).
@@ -175,15 +189,18 @@ $hashIA = (string)(ler($RAIZ . '/memoria-ia.json')['hash'] ?? '');
 if (!($chaveIA !== '' && $hashIA !== '' && hash_equals($hashIA, hash('sha256', $chaveIA)))) usuario();
 
 if ($a === 'apps') {
-  $apps = []; $esp = espelhos(); $espelho = [];
+  $apps = []; $esp = espelhos(); $espelho = []; $saida = [];
   foreach (enderecos() as $id => $url) {
-    if (isset($esp[$id])) { $espelho[$id] = ['id' => $id, 'tipo' => 'espelho', 'entrada' => $url, 'pacotes' => [], 'pasta' => explode('/', $url)[1] ?? '']; continue; }
+    if (isset($esp[$id])) {
+      if (enderecoDeFora($url)) { $saida[] = ['id' => $id, 'tipo' => 'espelho', 'entrada' => $url, 'pacotes' => [], 'versao' => null, 'mudado' => null, 'tamanho' => 0]; continue; }
+      $espelho[$id] = ['id' => $id, 'tipo' => 'espelho', 'entrada' => $url, 'pacotes' => [], 'pasta' => explode('/', $url)[1] ?? ''];
+      continue;
+    }
     $apps[$id] = ['id' => $id, 'entrada' => $url, 'pacotes' => pacotesDoApp($url)];
   }
   $todos = [];
   foreach ($apps as $ap) $todos = array_merge($todos, $ap['pacotes']);
   $pk = pacotes($todos);
-  $saida = [];
   // espelho: a versão é a da pasta no site, mas nada vira pacote para baixar
   $pkE = $espelho ? pacotes(array_column($espelho, 'pasta')) : [];
   foreach ($espelho as $ap) {

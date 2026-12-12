@@ -119,10 +119,41 @@ function prepararJanelaApp(w) {
   protegerNavegacao(wc, true);
   wc.on('did-create-window', (filha) => { prepararJanelaApp(filha); filha.once('ready-to-show', () => filha.show()); });
 }
+/* Espelho em outro endereço do Integris (ex.: o Leitor em lifebooks.life-dev.online): só subdomínios do site.
+   (No teste o site é 127.0.0.1 e o outro endereço é *.localhost.) */
+function enderecoDoIntegris(url) {
+  let u; try { u = new URL(url); } catch (e) { return false; }
+  const base = new URL(SITE).hostname;
+  const h = u.hostname;
+  return /^https?:$/.test(u.protocol) && (h === base || h.endsWith('.' + base) || (/^127\./.test(base) && h.endsWith('.localhost')));
+}
+/* janela do espelho de fora: partição própria e sem a ponte (a página não mexe nos arquivos do computador) */
+function abrirEspelhoDeFora(id, cat) {
+  const aberta = janelasApps.get(id);
+  if (vivo(aberta)) { if (aberta.isMinimized()) aberta.restore(); aberta.show(); aberta.focus(); return { ok: true }; }
+  const op = opcoesJanelaApp();
+  op.webPreferences = { partition: 'persist:integris-espelho', contextIsolation: true, sandbox: true, nodeIntegration: false, spellcheck: true };
+  const w = new BrowserWindow(Object.assign(op, { title: cat.nome || 'Integris' }));
+  janelasApps.set(id, w);
+  w.on('closed', () => { if (janelasApps.get(id) === w) janelasApps.delete(id); });
+  const wc = w.webContents;
+  const origem = new URL(cat.entrada).origin;
+  wc.setWindowOpenHandler(({ url }) => { if (/^(https?:|mailto:|tel:)/i.test(url)) shell.openExternal(url); return { action: 'deny' }; });
+  const segurar = (e, url) => { let o = ''; try { o = new URL(url).origin; } catch (x) { /* nada */ } if (o === origem) return; e.preventDefault(); if (/^(https?:|mailto:|tel:)/i.test(url)) shell.openExternal(url); };
+  wc.on('will-navigate', segurar);
+  wc.on('will-redirect', segurar);
+  w.once('ready-to-show', () => w.show());
+  w.loadURL(cat.entrada);
+  return { ok: true };
+}
 function abrirApp(id) {
   if (!drive.integris || !drive.integris.logado) { mostrar(); return { erro: 'Entre com a conta do Integris' }; }
   const inst = pacotes.instalado(id);
   const cat = ((pacotes.ultimo && pacotes.ultimo.apps) || []).find(a => a.id === id);
+  if (cat && cat.tipo === 'espelho' && /^https?:/i.test(cat.entrada || '')) {
+    if (!enderecoDoIntegris(cat.entrada)) return { erro: 'Endereço fora do Integris' };
+    return abrirEspelhoDeFora(id, cat);
+  }
   const entrada = (inst && inst.entrada) || (cat && cat.entrada);
   if (!entrada || !entrada.startsWith('/')) return { erro: 'App não encontrado' };
   const aberta = janelasApps.get(id);

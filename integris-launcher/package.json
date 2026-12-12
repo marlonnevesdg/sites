@@ -1,7 +1,7 @@
 {
   "name": "integris-launcher",
   "productName": "Integris Launcher",
-  "version": "0.3.2",
+  "version": "0.3.3",
   "description": "Integris Launcher: um login só, os apps do Integris instalados no computador e o Integris Drive junto",
   "main": "main.js",
   "private": true,

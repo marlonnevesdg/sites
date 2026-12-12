@@ -54,6 +54,7 @@ const arquivos = () => Object.assign({
   'app_teste/index.html': '<!doctype html><meta charset="utf-8"><title>App de teste</title><link rel="stylesheet" href="antigo.css"><script src="/inicio/js/comum.js"></script><script src="/app_painel/js/comum-painel.js"></script><script src="app.js"></script>',
   'app_teste/app.js': TESTE_JS + (versao === 2 ? '\n// versao 2\n' : ''),
   'app_outro/index.html': '<!doctype html><title>Outro</title><script src="/app_painel/js/comum-painel.js"></script>',
+  'fora/index.html': '<!doctype html><meta charset="utf-8"><title>Fora</title><p id="v">fora</p>',  // espelho em outro endereço (como o Leitor)
   'app_espelho/index.html': '<!doctype html><meta charset="utf-8"><title>Espelho</title><p id="v">site ' + versao + '</p>',  // app espelho: sempre do site
   'inicio/js/comum.js': 'var COMUM_OK = true;',
   'inicio/icones/teste.png': Buffer.from('89504e470d0a1a0a', 'hex'),
@@ -99,7 +100,9 @@ const servidor = http.createServer((req, res) => {
         apps: [
           { id: 'teste', entrada: '/app_teste/', pacotes: ['app_teste', 'inicio'], versao: info('app_teste').versao, tamanho: 999, nome: 'Teste', grupo: 'vida', icone: 'inicio/icones/teste.png', desc: 'App de teste' },
           { id: 'outro', entrada: '/app_outro/', pacotes: ['app_outro', 'inicio'], versao: '1.0', tamanho: 99, nome: 'Outro', grupo: 'sistema', icone: '', desc: 'Outro app' },
-          { id: 'espelho', tipo: 'espelho', entrada: '/app_espelho/', pacotes: [], versao: '1.3', tamanho: 0, nome: 'Espelho', grupo: 'vida', icone: '', desc: 'Só uma janela para o site' }
+          { id: 'espelho', tipo: 'espelho', entrada: '/app_espelho/', pacotes: [], versao: '1.3', tamanho: 0, nome: 'Espelho', grupo: 'vida', icone: '', desc: 'Só uma janela para o site' },
+          { id: 'fora', tipo: 'espelho', entrada: 'http://fora.localhost:' + servidor.address().port + '/fora/', pacotes: [], versao: null, tamanho: 0, nome: 'Fora', grupo: 'vida', icone: '', desc: 'Espelho em outro endereço do site' },
+          { id: 'estranho', tipo: 'espelho', entrada: 'https://exemplo.invalid/', pacotes: [], versao: null, tamanho: 0, nome: 'Estranho', grupo: 'vida', icone: '', desc: 'Endereço que não é do Integris' }
         ],
         grupos: { sistema: 'Sistema', vida: 'Vida' },
         pacotes: { app_teste: info('app_teste'), app_outro: info('app_outro'), inicio: info('inicio') },
@@ -154,12 +157,15 @@ servidor.listen(0, '127.0.0.1', () => {
     ok(r.sessaoApps, 'a sessão dos apps foi gravada (login único)');
     ok(Array.isArray(r.perfisNoDrive) && r.perfisNoDrive.some(p => p.id === 'p-pessoal'), 'os perfis vêm da conta');
     ok(r.especiais && r.especiais.length === 2 && r.especiais.every(x => x.triagem && x.lixeira), 'as duas pastas do perfil têm » Triagem e « Lixeira');
-    ok(JSON.stringify(r.catalogo) === JSON.stringify(['teste', 'outro', 'espelho']), 'catálogo lido: ' + JSON.stringify(r.catalogo));
+    ok(JSON.stringify(r.catalogo) === JSON.stringify(['teste', 'outro', 'espelho', 'fora', 'estranho']), 'catálogo lido: ' + JSON.stringify(r.catalogo));
     ok(r.espelho && r.espelho.sit && r.espelho.sit.tipo === 'espelho' && !r.espelho.sit.instalado, 'app espelho aparece como espelho, sem instalar: ' + JSON.stringify(r.espelho && r.espelho.sit));
     ok(r.espelho && r.espelho.botoes === 'abrir', 'o cartão do espelho só tem Abrir (sem Instalar): ' + (r.espelho && r.espelho.botoes));
     ok(r.espelho && r.espelho.instalar && r.espelho.instalar.erro, 'espelho não se instala: ' + JSON.stringify(r.espelho && r.espelho.instalar));
     ok(r.espelho && r.espelho.abriu && r.espelho.abriu.ok && r.espelho.texto === 'site 1' && !fs.existsSync(path.join(P('dados'), 'apps', 'site', 'app_espelho')), 'o espelho abre direto do site, sem cópia no computador: ' + JSON.stringify(r.espelho && { abriu: r.espelho.abriu, texto: r.espelho.texto }));
     ok(r.espelho && r.espelho.textoDepois === 'site 2', 'mudou no site: o espelho já mostra a versão nova ao recarregar: ' + (r.espelho && r.espelho.textoDepois));
+    ok(r.fora && r.fora.abriu && r.fora.abriu.ok && r.fora.texto === 'fora', 'espelho em outro endereço do Integris (como o Leitor) abre: ' + JSON.stringify(r.fora));
+    ok(r.fora && r.fora.ponte === 'undefined', 'a página de outro endereço não recebe a ponte com os arquivos do computador: ' + (r.fora && r.fora.ponte));
+    ok(r.fora && r.fora.estranho && r.fora.estranho.erro && !r.fora.janelaEstranho, 'endereço que não é do Integris não abre: ' + JSON.stringify(r.fora && r.fora.estranho));
     ok(r.espelho && r.espelho.depoisDeAtualizar === false && !fs.existsSync(path.join(P('dados'), 'apps', 'site', 'app_espelho')) && !pedidos['app_espelho/index.html.lista'], 'atualizar não baixa nada do espelho');
     ok(r.telaApps >= 3, 'a tela mostra os apps e o Drive: ' + r.telaApps);
     ok(r.instalou && r.instalou.instalado && r.instalouOutro, 'instala dois apps');

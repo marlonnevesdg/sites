@@ -73,6 +73,17 @@ function rodar(ctx) {
       await carregou(we);
       r.espelho.texto = await ate(() => we.webContents.executeJavaScript('(document.querySelector("#v") || {}).textContent || null'), 8000);
     }
+    // espelho em outro endereço do Integris (como o Leitor, em lifebooks.life-dev.online)
+    r.fora = {};
+    r.fora.abriu = await js('Launcher.abrir("fora")');
+    const wf = await ate(() => janelasApps.get('fora'), 5000);
+    if (wf) {
+      await carregou(wf);
+      r.fora.texto = await ate(() => wf.webContents.executeJavaScript('(document.querySelector("#v") || {}).textContent || null'), 8000);
+      r.fora.ponte = await wf.webContents.executeJavaScript('typeof IntegrisNativo');
+    }
+    r.fora.estranho = await js('Launcher.abrir("estranho")');
+    r.fora.janelaEstranho = !!janelasApps.get('estranho');
     // versão nova no site: só o arquivo que mudou é baixado de novo
     passo('atualizar');
     await net.fetch(site + '/_teste/mudar', { method: 'POST' });
