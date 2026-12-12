@@ -43,20 +43,27 @@ function run(argv) {
     try { const u = ws.URLForApplicationToOpenContentType(tipo); if (u && !u.isNil()) return u.path.js; } catch (e) { /* macOS antigo */ }
     try { const b = ObjC.unwrap($.LSCopyDefaultRoleHandlerForContentType($(uti), 0xFFFFFFFF)) || ''; return b === id ? app : b; } catch (e) { return ''; }
   };
+  const descrever = (e) => {
+    try { if (!e || (e.isNil && e.isNil())) return ''; } catch (x) { return ''; }
+    let t = '';
+    try { t = ObjC.unwrap(e.domain) + ' ' + e.code; } catch (x) { try { t = 'erro ' + ObjC.unwrap(e.className); } catch (y) { t = 'erro sem detalhe'; } }
+    return t;
+  };
   for (const ext of argv.slice(2)) {
     let tipo = null, uti = '';
     try { tipo = $.UTType.typeWithFilenameExtension($(ext)); uti = tipo && !tipo.isNil() ? tipo.identifier.js : ''; } catch (e) { tipo = null; }
     if (!uti) { try { uti = ObjC.unwrap($.UTTypeCreatePreferredIdentifierForTag($('public.filename-extension'), $(ext), $())) || ''; } catch (e) { uti = ''; } }
     if (!uti || /^dyn\\./.test(uti)) { saida.push([ext, '', '', 'sem tipo'].join('\\t')); continue; }
-    let motivo = '', feito = false;
+    let motivo = '', feito = false, erroNs = null;
     if (tipo && ws.respondsToSelector('setDefaultApplicationAtURL:toOpenContentType:completionHandler:')) {
       try {
-        ws.setDefaultApplicationAtURLToOpenContentTypeCompletionHandler(appUrl, tipo, (e) => { feito = true; if (e && !e.isNil()) motivo = e.localizedDescription.js; });
+        ws.setDefaultApplicationAtURLToOpenContentTypeCompletionHandler(appUrl, tipo, (e) => { feito = true; erroNs = e; });
         esperar(() => feito, 10);
       } catch (e) { motivo = String(e); }
+      motivo = motivo || descrever(erroNs);
     }
-    if (!feito) {
-      try { const st = $.LSSetDefaultRoleHandlerForContentType($(uti), 0xFFFFFFFF, $(id)); motivo = st ? (motivo ? motivo + ' / ' : '') + 'LaunchServices ' + st : ''; } catch (e) { motivo = (motivo ? motivo + ' / ' : '') + String(e); }
+    if (!feito || motivo) {
+      try { const st = $.LSSetDefaultRoleHandlerForContentType($(uti), 0xFFFFFFFF, $(id)); motivo = (motivo ? motivo + ' / ' : '') + 'LaunchServices ' + st; } catch (e) { motivo = (motivo ? motivo + ' / ' : '') + String(e); }
     }
     esperar(() => atual(tipo, uti) === app, 3);
     saida.push([ext, uti, atual(tipo, uti), motivo].join('\\t'));
