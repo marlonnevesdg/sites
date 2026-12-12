@@ -1,0 +1,101 @@
+plugins {
+    id 'com.android.application'
+}
+
+// número da compilação: o do GitHub Actions (sobe a cada build); fora do CI, 0
+def numero = (System.getenv('GITHUB_RUN_NUMBER') ?: '0') as int
+def site = (project.findProperty('paineis.site') ?: 'https://life-dev.online').toString()
+
+android {
+    namespace 'online.lifedev.paineis'
+    compileSdk 34
+
+    defaultConfig {
+        minSdk 24
+        targetSdk 34
+        versionCode 100 + numero
+        versionName "${project.property('paineis.versao')}.${numero}"
+        buildConfigField 'String', 'SITE', "\"${site}\""
+        resValue 'string', 'versao_app', versionName
+    }
+
+    flavorDimensions = ['aparelho']
+    productFlavors {
+        // Painel TV: Android TV, TV box e projetor (controle remoto). Abre sozinho ao ligar.
+        tv {
+            dimension 'aparelho'
+            applicationId 'online.lifedev.paineis.tv'
+            buildConfigField 'String', 'TIPO', '"tv"'
+            buildConfigField 'String', 'PAGINA', '"tela/"'
+            resValue 'string', 'app_name', 'Painéis TV'
+            resValue 'bool', 'abrir_ao_ligar_padrao', 'true'
+            manifestPlaceholders = [orientacao: 'sensorLandscape']
+        }
+        // Painel Mobile: celular Android (toque, vertical). Pacote e nome diferentes: os dois podem estar instalados.
+        celular {
+            dimension 'aparelho'
+            applicationId 'online.lifedev.paineis.celular'
+            buildConfigField 'String', 'TIPO', '"celular"'
+            buildConfigField 'String', 'PAGINA', '"tela/celular.html"'
+            resValue 'string', 'app_name', 'Painéis'
+            resValue 'bool', 'abrir_ao_ligar_padrao', 'false'
+            manifestPlaceholders = [orientacao: 'portrait']
+        }
+    }
+
+    signingConfigs {
+        // chave guardada como segredo do GitHub (nunca no repositório nem no servidor); sem ela, o release sai sem assinatura
+        release {
+            def ks = System.getenv('PAINEIS_KEYSTORE')
+            if (ks && new File(ks).exists()) {
+                storeFile file(ks)
+                storePassword System.getenv('PAINEIS_KEYSTORE_SENHA')
+                keyAlias System.getenv('PAINEIS_CHAVE_ALIAS') ?: 'paineis'
+                keyPassword System.getenv('PAINEIS_CHAVE_SENHA') ?: System.getenv('PAINEIS_KEYSTORE_SENHA')
+            }
+        }
+    }
+
+    buildTypes {
+        release {
+            minifyEnabled false
+            if (signingConfigs.release.storeFile != null) signingConfig signingConfigs.release
+        }
+        debug {
+            applicationIdSuffix '.teste'
+            versionNameSuffix '-teste'
+        }
+    }
+
+    buildFeatures { buildConfig true }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    sourceSets {
+        main.assets.srcDirs += ["$buildDir/pacote-inicial"]
+    }
+
+    lint {
+        abortOnError false
+        checkReleaseBuilds false
+    }
+}
+
+// as telas do aparelho vão dentro do app (abre sem internet desde a primeira vez); o servidor manda as mais novas
+tasks.register('copiarPacoteInicial', Copy) {
+    def raiz = rootProject.file('../integris-servidor/app_painel')
+    from(raiz) {
+        include 'tela/**', 'app/js/**', 'app/css/**', 'online/aparelho.js', 'online/dados-online.js'
+        exclude '**/.*', '**/*.php', '**/*.bak*'
+    }
+    into "$buildDir/pacote-inicial/pacote"
+}
+preBuild.dependsOn 'copiarPacoteInicial'
+
+dependencies {
+    implementation 'androidx.work:work-runtime:2.9.1'
+    implementation 'androidx.core:core:1.13.1'
+}

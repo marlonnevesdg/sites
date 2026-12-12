@@ -1,0 +1,159 @@
+name: Painéis · apps Android (TV e Celular)
+
+# Os dois apps (Painéis TV e Painéis) saem do mesmo código: paineis-android/, sabores "tv" e "celular".
+# A cada mudança: compila, testa no emulador (pareia com um servidor de teste e confere a sincronização)
+# e, se a chave de assinatura estiver nos segredos do GitHub, publica os APKs na Release "paineis-ultima".
+# Segredos (Settings > Secrets and variables > Actions): PAINEIS_KEYSTORE_B64 (o .keystore em base64),
+# PAINEIS_KEYSTORE_SENHA, PAINEIS_CHAVE_ALIAS e PAINEIS_CHAVE_SENHA. A chave nunca vai para o repositório nem para o servidor.
+
+on:
+  workflow_dispatch:
+  push:
+    branches: ['claude/**', 'main']
+    paths:
+      - 'paineis-android/**'
+      - 'integris-servidor/app_painel/tela/**'
+      - 'integris-servidor/app_painel/app/js/**'
+      - 'integris-servidor/app_painel/app/css/**'
+      - 'integris-servidor/app_painel/online/aparelho.js'
+      - 'integris-servidor/app_painel/api/**'
+      - 'integris-servidor/testes/paineis/**'
+      - '.github/workflows/paineis-android.yml'
+
+permissions:
+  contents: write
+
+concurrency:
+  group: paineis-android-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  compilar:
+    runs-on: ubuntu-latest
+    outputs:
+      assinado: ${{ steps.chave.outputs.assinado }}
+    defaults:
+      run:
+        working-directory: paineis-android
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Testes do servidor (APIs dos Painéis)
+        working-directory: integris-servidor/testes/paineis
+        run: node testar-api.js
+      - name: Versão de teste (aponta para o servidor de teste do emulador, 10.0.2.2:8790)
+        run: |
+          chmod +x gradlew
+          ./gradlew --no-daemon assembleTvDebug assembleCelularDebug -Ppaineis.site=http://10.0.2.2:8790
+          mkdir -p ../saida/teste
+          cp app/build/outputs/apk/tv/debug/*.apk ../saida/teste/paineis-tv-teste.apk
+          cp app/build/outputs/apk/celular/debug/*.apk ../saida/teste/paineis-celular-teste.apk
+      - name: Chave de assinatura (dos segredos)
+        id: chave
+        env:
+          KS: ${{ secrets.PAINEIS_KEYSTORE_B64 }}
+        run: |
+          if [ -n "$KS" ]; then
+            echo "$KS" | base64 -d > "$RUNNER_TEMP/paineis.keystore"
+            echo "PAINEIS_KEYSTORE=$RUNNER_TEMP/paineis.keystore" >> "$GITHUB_ENV"
+            echo "assinado=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "::warning::Sem a chave nos segredos do GitHub: os APKs saem só como teste (artefato), sem Release."
+            echo "assinado=false" >> "$GITHUB_OUTPUT"
+          fi
+      - name: Versão de verdade (life-dev.online), assinada
+        if: steps.chave.outputs.assinado == 'true'
+        env:
+          PAINEIS_KEYSTORE_SENHA: ${{ secrets.PAINEIS_KEYSTORE_SENHA }}
+          PAINEIS_CHAVE_ALIAS: ${{ secrets.PAINEIS_CHAVE_ALIAS }}
+          PAINEIS_CHAVE_SENHA: ${{ secrets.PAINEIS_CHAVE_SENHA }}
+        run: |
+          ./gradlew --no-daemon assembleTvRelease assembleCelularRelease
+          mkdir -p ../saida/apps
+          cp app/build/outputs/apk/tv/release/*.apk ../saida/apps/Paineis-TV.apk
+          cp app/build/outputs/apk/celular/release/*.apk ../saida/apps/Paineis-Celular.apk
+          # confere que saíram assinados com a chave (e não sem assinatura)
+          APKSIGNER=$(ls "$ANDROID_HOME"/build-tools/*/apksigner | sort -V | tail -1)
+          for f in ../saida/apps/*.apk; do "$APKSIGNER" verify --print-certs "$f" | head -3; done
+          rm -f "$RUNNER_TEMP/paineis.keystore"
+      - name: paineis.json (a versão que os apps instalados procuram para se atualizar)
+        if: steps.chave.outputs.assinado == 'true'
+        run: |
+          N=$GITHUB_RUN_NUMBER; V="$(grep '^paineis.versao' gradle.properties | cut -d= -f2).$N"
+          URL="https://github.com/${GITHUB_REPOSITORY}/releases/download/paineis-ultima"
+          app() { echo "{\"versionCode\": $((100 + N)), \"versionName\": \"$V\", \"url\": \"$URL/$1\", \"tamanho\": $(stat -c %s ../saida/apps/$1), \"sha256\": \"$(sha256sum ../saida/apps/$1 | cut -d' ' -f1)\"}"; }
+          echo "{\"versao\": \"$V\", \"gerado\": \"$(date -u +%FT%TZ)\", \"commit\": \"$GITHUB_SHA\", \"tv\": $(app Paineis-TV.apk), \"celular\": $(app Paineis-Celular.apk)}" > ../saida/apps/paineis.json
+          cat ../saida/apps/paineis.json
+      - uses: actions/upload-artifact@v4
+        with:
+          name: paineis-teste
+          path: saida/teste/*.apk
+      - uses: actions/upload-artifact@v4
+        if: steps.chave.outputs.assinado == 'true'
+        with:
+          name: paineis-apps
+          path: saida/apps/*
+
+  fumaca:
+    # abre os dois apps num emulador Android, pareia com o servidor de teste e confere que leram o painel e as mídias
+    needs: compilar
+    runs-on: ubuntu-latest
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/download-artifact@v4
+        with:
+          name: paineis-teste
+          path: apks
+      - name: Liga o KVM (emulador rápido)
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+      - name: Servidor de teste (php -S na porta 8790)
+        run: bash integris-servidor/testes/paineis/servidor-ci.sh "$RUNNER_TEMP/srv"
+      - name: Emulador Android 11
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 30
+          arch: x86_64
+          target: default
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -no-snapshot
+          disable-animations: true
+          script: bash integris-servidor/testes/paineis/fumaca-emulador.sh apks "$RUNNER_TEMP/srv"
+      - name: Confere no servidor
+        if: always()
+        run: php integris-servidor/testes/paineis/conferir-ci.php "$RUNNER_TEMP/srv/painel-dados" "$RUNNER_TEMP/srv/php.log"
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: paineis-fumaca
+          path: |
+            ${{ runner.temp }}/srv/*.log
+            ${{ runner.temp }}/srv/*.png
+            ${{ runner.temp }}/srv/logcat-*.txt
+
+  publicar:
+    needs: [compilar, fumaca]
+    if: needs.compilar.outputs.assinado == 'true'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/download-artifact@v4
+        with:
+          name: paineis-apps
+          path: apps
+      - name: Publicar em Releases (paineis-ultima)
+        env:
+          GH_TOKEN: ${{ github.token }}
+          GH_REPO: ${{ github.repository }}
+        run: |
+          ls -la apps
+          V=$(php -r 'echo json_decode(file_get_contents("apps/paineis.json"))->versao;')
+          gh release delete paineis-ultima --yes --cleanup-tag || true
+          gh release create paineis-ultima apps/* --prerelease --target "$GITHUB_SHA" \
+            --title "Painéis $V (TV e Celular)" \
+            --notes "Painéis TV (Android TV, TV box, projetor): Paineis-TV.apk · Painéis (celular Android): Paineis-Celular.apk. Os apps instalados se atualizam sozinhos pelo paineis.json. Gerado a partir de $GITHUB_SHA."

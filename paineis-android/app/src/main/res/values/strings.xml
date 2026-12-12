@@ -1,0 +1,40 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- app_name e versao_app vêm do build.gradle (Painéis TV / Painéis) -->
+    <string name="canal_painel">Painel atualizado</string>
+    <string name="canal_ligar">Abrir ao ligar</string>
+    <string name="aviso_atualizado">O painel mudou. Toque para ver.</string>
+    <string name="aviso_abrindo">Abrindo o painel…</string>
+    <string name="sem_webview">Este aparelho está sem o componente que mostra páginas (Android System WebView).\n\nInstale ou atualize o \"Android System WebView\" na loja do aparelho e abra o app de novo.</string>
+    <string name="webview_velho">O navegador interno deste aparelho é antigo (versão %1$d). O painel precisa da versão %2$d ou mais nova.\n\nAtualize o \"Android System WebView\" (ou o Chrome) na loja do aparelho. Dá para tentar continuar, mas pode não abrir direito.</string>
+    <string name="continuar">Continuar mesmo assim</string>
+    <string name="voltar_de_novo">Aperte Voltar de novo para sair</string>
+    <string name="sem_internet">Sem internet agora.</string>
+    <string name="app_em_dia">O app já está na versão mais nova.</string>
+    <string name="atualizacao_falhou">Não deu para atualizar agora. Tente mais tarde.</string>
+    <string name="permitir_instalar">Permita que o Painéis instale a atualização e tente de novo.</string>
+    <string name="ajustes">Ajustes do aparelho</string>
+    <string name="ajuste_painel">Painel: %1$s</string>
+    <string name="ajuste_aparelho">Este aparelho: %1$s</string>
+    <string name="ajuste_sync">Última sincronização: %1$s</string>
+    <string name="ajuste_versao">Versão do app: %1$s</string>
+    <string name="ajuste_abrir_ao_ligar">Abrir sozinho ao ligar: %1$s</string>
+    <string name="ajuste_sobrepor">Permitir abrir sozinho (Android 10 ou mais novo)</string>
+    <string name="ajuste_tela_ligada">Manter a tela ligada: %1$s</string>
+    <string name="ajuste_notificar">Avisar quando o painel mudar: %1$s</string>
+    <string name="ajuste_sincronizar">Sincronizar agora</string>
+    <string name="ajuste_atualizar">Procurar atualização do app</string>
+    <string name="ajuste_desconectar">Desconectar este aparelho</string>
+    <string name="confirmar_desconectar">Desconectar este aparelho do painel? Ele apaga os dados guardados e volta para a tela de parear.</string>
+    <string name="desconectar">Desconectar</string>
+    <string name="cancelar">Cancelar</string>
+    <string name="voltar">Voltar</string>
+    <string name="sim">sim</string>
+    <string name="nao">não</string>
+    <string name="nunca">nunca</string>
+    <string name="nenhum">nenhum (ainda não pareado)</string>
+    <string name="sincronizando">Sincronizando…</string>
+    <string name="sincronizado">Pronto: painel em dia.</string>
+    <string name="nao_sincronizou">Não sincronizou: %1$s</string>
+    <string name="sem_tela_ajuste">Este aparelho não tem essa tela de ajuste.</string>
+</resources>

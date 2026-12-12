@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <!-- na TV, tela cheia sem barras -->
+    <style name="Tema" parent="@android:style/Theme.DeviceDefault.NoActionBar.Fullscreen">
+        <item name="android:windowBackground">@color/fundo</item>
+        <item name="android:colorAccent">@color/destaque</item>
+    </style>
+    <style name="Tema.Ajustes" parent="Tema" />
+</resources>
