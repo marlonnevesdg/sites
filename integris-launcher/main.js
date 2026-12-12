@@ -164,7 +164,11 @@ function ligarApp(id, url, arquivos) {
       if (saida) { fs.mkdirSync(path.dirname(saida), { recursive: true }); amb.push('--stdout', saida, '--stderr', saida); }
       const o = spawn('open', amb.concat(['-a', atalho], arquivos, ['--args'], extra), { stdio: ['ignore', 'pipe', 'pipe'] });
       let txt = ''; o.stdout.on('data', d => { txt += d; }); o.stderr.on('data', d => { txt += d; });
-      o.on('exit', (c) => console.error('[launcher] open -a ' + atalho + ' -> ' + c + (txt ? ': ' + txt.trim() : '')));
+      o.on('exit', (c) => {
+        console.error('[launcher] open -a ' + atalho + ' -> ' + c + (txt ? ': ' + txt.trim() : ''));
+        // teste: o app subiu? (processos com o caminho do atalho)
+        setTimeout(() => execFile('ps', ['-axo', 'pid,ppid,command'], (e, out) => console.error('[launcher] processos do atalho: ' + String(out || '').split('\n').filter(l => l.includes(path.basename(atalho))).map(l => l.slice(0, 250)).join(' || '))), 6000);
+      });
       return;
     }
     spawn('open', amb.concat(['-a', atalho], arquivos, ['--args'], extra), { detached: true, stdio: 'ignore' }).unref();

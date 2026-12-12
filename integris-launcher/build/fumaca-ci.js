@@ -12,6 +12,7 @@ const crypto = require('crypto');
 const { spawn, execFileSync } = require('child_process');
 
 const WIN = process.platform === 'win32';
+const MAC = process.platform === 'darwin';
 const EMAIL = 'teste@integris.local', SENHA = 'senha-certa';
 const T = fs.mkdtempSync(path.join(process.env.RUNNER_TEMP || os.tmpdir(), 'ila-'));
 const P = (...p) => path.join(T, ...p);
@@ -33,6 +34,10 @@ escrever(path.join(CONTA, 'fora.txt'), 'fora');
 if (WIN) { escrever(path.join(perfil, 'Escondida', 'x.txt'), 'oculta'); execFileSync('attrib', ['+h', path.join(perfil, 'Escondida')]); }
 // o mesmo perfil num segundo lugar (HD2), e um vídeo do Player com o .player dele, a prévia antiga e um temporário
 const perfil2 = P('HD2', 'Marlon', 'Pessoal');
+// arquivos de fora dos perfis, para o "Abrir com" (o solto entra só para ler; o oculto e o #Arquivados nunca)
+escrever(P('soltos', 'solto.txt'), 'solto');
+escrever(P('soltos', '.escondida', 'x.txt'), 'oculto');
+escrever(P('soltos', '#Arquivados', 'y.txt'), 'arquivado');
 escrever(path.join(perfil2, 'Imagens', 'foto2.png'), 'png2');
 escrever(path.join(perfil, IMG, 'foto.png'), 'png1');
 escrever(path.join(perfil, IMG, 'clipe.mp4'), 'mp4');
@@ -106,7 +111,7 @@ const servidor = http.createServer((req, res) => {
       sessoesApi.push(sessao);
       if (a === 'apps') return json(200, {
         apps: [
-          { id: 'teste', entrada: '/app_teste/', pacotes: ['app_teste', 'inicio'], versao: info('app_teste').versao, tamanho: 999, nome: 'Teste', grupo: 'vida', icone: 'inicio/icones/teste.png', desc: 'App de teste' },
+          { id: 'teste', entrada: '/app_teste/', abre: ['txt'], pacotes: ['app_teste', 'inicio'], versao: info('app_teste').versao, tamanho: 999, nome: 'Teste', grupo: 'vida', icone: 'inicio/icones/teste.png', desc: 'App de teste' },
           { id: 'editor', entrada: '/app_teste/editor/', pacotes: ['app_teste', 'inicio'], versao: '1.0', tamanho: 9, nome: 'Editor', grupo: 'vida', icone: '', desc: 'Editor (dentro da pasta do teste)' },
           { id: 'outro', entrada: '/app_outro/', pacotes: ['app_outro', 'inicio'], versao: '1.0', tamanho: 99, nome: 'Outro', grupo: 'sistema', icone: '', desc: 'Outro app' },
           { id: 'espelho', tipo: 'espelho', entrada: '/app_espelho/', pacotes: [], versao: '1.3', tamanho: 0, nome: 'Espelho', grupo: 'vida', icone: '', desc: 'Só uma janela para o site' },
@@ -162,6 +167,7 @@ servidor.listen(0, '127.0.0.1', () => {
     const temErro = (x, txt) => x && x.erro && (!txt || x.erro.includes(txt));
     const dentroLix = path.join(perfil, '« Lixeira');
 
+    try {
     ok(r.launcherSemNode, 'a tela do Launcher não tem acesso ao Node nem aos canais do Drive');
     ok(r.telaEntrar, 'abre na tela de entrar');
     ok(r.senhaErrada && r.senhaErrada.erro === 'E-mail ou senha errados', 'senha errada é recusada: ' + JSON.stringify(r.senhaErrada));
@@ -256,6 +262,21 @@ servidor.listen(0, '127.0.0.1', () => {
     ok(r.link && /\/app_teste\/editor\/\?f=1$/.test(r.link.url || '') && r.link.v === 'editor' && r.link.pid !== r.link.pidTeste && /\/app_teste\/(index\.html)?$/.test(String(r.link.testeContinua || '').split('?')[0]), 'link para a página de outro app instalado abre o outro app: ' + JSON.stringify(r.link));
     ok(r.fechouAoDesinstalar, 'desinstalar com o app aberto fecha o app');
     {
+      // arquivo aberto pelo computador: do perfil vira perfil + caminho; de fora, só aquele arquivo e só para ler; oculto e # nunca
+      const l = r.arquivos || [];
+      const doPerfil = l.find(a => a.caminho === 'Documentos/nota.txt'), solto = l.find(a => a.nome === 'solto.txt');
+      ok(doPerfil && doPerfil.perfil && doPerfil.local && !doPerfil.avulso && doPerfil.conteudo === fs.readFileSync(path.join(perfil, DOC, 'nota.txt'), 'utf8'), 'arquivo da pasta do perfil aberto pelo computador chega como perfil + caminho, e o app lê: ' + JSON.stringify(doPerfil));
+      ok(solto && solto.avulso && solto.soLeitura && solto.conteudo === 'solto' && /\?avulso=[0-9a-f]{32}$/.test(solto.url) && !/soltos/.test(solto.url), 'arquivo de fora dos perfis: o app lê só aquele arquivo, sem ver o caminho do computador: ' + JSON.stringify(solto));
+      ok(l.length === 2 && !l.some(a => /x\.txt|y\.txt/.test(a.nome)), 'arquivo em pasta oculta ou #Arquivados não abre: ' + JSON.stringify(l.map(a => a.nome)));
+      ok(r.arquivoNaoAbreOutroProcesso, 'abrir arquivo com o app aberto usa a mesma janela (não abre outro processo)');
+      const mac = process.platform === 'darwin' && /\.app\/Contents\/MacOS\//.test(cmd || '');
+      if (mac) ok(r.padrao && (r.padrao.padrao || []).includes('txt'), 'Mac: o app vira o padrão para abrir .txt: ' + JSON.stringify(r.padrao));
+      else if (process.platform === 'win32') ok(r.padrao && r.padrao.confirmar && /registeredAppUser=Integris%20Teste/.test((r.enderecosAbertos || [])[0] || ''), 'Windows: abre os Aplicativos padrão no Teste para confirmar: ' + JSON.stringify([r.padrao, r.enderecosAbertos]));
+      else if (process.platform === 'linux') {
+        ok(r.padrao && !r.padrao.erro || /xdg-mime|ENOENT/.test((r.padrao || {}).erro || ''), 'Linux: tornar padrão responde: ' + JSON.stringify(r.padrao));
+      }
+    }
+    {
       // o app vira aplicativo do computador: Mac .app em Aplicativos/Integris, Windows atalho no Menu Iniciar, Linux .desktop
       const mac = process.platform === 'darwin' && /\.app\/Contents\/MacOS\//.test(cmd || '');
       const esperado = mac ? /\/Applications\/Integris\/Teste\.app$/ : process.platform === 'win32' ? /Start Menu[\\/]Programs[\\/]Integris[\\/]Teste\.lnk$/ : /integris-teste\.desktop$/;
@@ -279,10 +300,17 @@ servidor.listen(0, '127.0.0.1', () => {
     ok(r.driveConta && r.driveConta.logado, 'o Drive já está com a conta');
     ok(r.sessaoDepoisDeSair === false && r.telaEntrarDepois, 'sair da conta tira a sessão dos apps');
     ok(!r.erro && !r.ultimoErro, 'sem erros' + (r.ultimoErro ? ': ' + r.ultimoErro : ''));
+    } catch (e) { ok(false, 'a conferência parou no meio: ' + e.message); }
     if (falhas) {
       // o que os apps abertos pelo open (Mac) escreveram
       const dir = P('relatos-apps');
       try { for (const f of fs.readdirSync(dir).filter(n => /-saida\.log$|-log\.txt$|^inicio-/.test(n))) console.log('--- ' + f + '\n' + fs.readFileSync(path.join(dir, f), 'utf8').split('\n').filter(l => !/ERROR:bus|WARNING:/.test(l)).slice(-60).join('\n')); } catch (e) { /* sem relatos */ }
+      try { console.log('--- relatos-apps: ' + JSON.stringify(fs.readdirSync(dir))); } catch (e) { console.log('--- relatos-apps não existe'); }
+      if (MAC) {
+        const sh = (c) => { try { return require('child_process').execSync(c, { encoding: 'utf8', timeout: 60000 }); } catch (e) { return String(e.stdout || '') + String(e.message); } };
+        console.log('--- processos\n' + sh('ps -axo pid,ppid,command | grep -i "teste\\|Integris" | grep -v grep | cut -c1-300'));
+        console.log('--- log do sistema\n' + sh('log show --last 8m --style compact --predicate \'eventMessage CONTAINS[c] "Teste.app" OR eventMessage CONTAINS[c] "app.teste" OR process == "Integris Launcher"\' 2>&1 | grep -v "ERROR:bus" | tail -80'));
+      }
     }
     console.log(falhas ? '\n' + falhas + ' falha(s)' : '\nFumaça do Launcher OK');
     if (!falhas) fs.rmSync(T, { recursive: true, force: true });
