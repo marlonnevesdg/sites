@@ -1,0 +1,96 @@
+/* Visual do Integris no Admin (Painéis, 12/12/2026). O /inicio/js/visual.js põe no <html> o tema (claro ou escuro), a
+   paleta e a intensidade escolhidas no Integris (data-tema e as variáveis --fundo, --fundo-2, --fundo-3, --texto…,
+   --destaque, --sobre-destaque). Aqui as cores do Admin passam a vir dele; sem o visual.js (Admin aberto no PC, pela
+   pasta), as variáveis de admin.css continuam valendo e o Admin fica como era. Embaixo, o Admin num celular (até 760 px). */
+
+:root {
+  --painel: var(--fundo-2, #151924);
+  --painel-2: var(--fundo-3, #1b2030);
+  --superficie: color-mix(in srgb, var(--texto) 6%, transparent);
+  --superficie-2: color-mix(in srgb, var(--texto) 11%, transparent);
+}
+/* botões cheios na cor de destaque: o texto na cor que o visual manda para cima do destaque */
+.btn-primario, .btn-salvar.publicar:not(.em-dia), .btn-salvar:hover, .btn-copiar:hover { color: var(--sobre-destaque, #fff); }
+.btn-salvar.publicar:hover { background: color-mix(in srgb, var(--destaque) 86%, var(--texto)); }
+/* botão do visual (entra no topo, depois do Novo) */
+#topo [data-visual-botao] { display: flex; align-items: center; justify-content: flex-end; }
+#topo [data-visual-botao]:empty { display: none; }
+#topo:has([data-visual-botao]:not(:empty)) { grid-template-columns: 1fr auto 112px 34px; }
+#topo.com-copiar:has([data-visual-botao]:not(:empty)) { grid-template-columns: 1fr auto 40px 112px 34px; }
+#topo [data-visual-botao] .vis-botao { width: 34px; height: 40px; }
+/* o boot.js avisa DOMContentLoaded de novo depois de carregar os scripts: o visual.js põe o botão duas vezes */
+#topo [data-visual-botao] .vis-botao ~ .vis-botao { display: none; }
+
+/* tema claro: o que estava escrito em branco ou em preto fixo */
+html[data-tema="claro"] .entrada input, html[data-tema="claro"] textarea { color-scheme: light; }
+html[data-tema="claro"] ::-webkit-scrollbar-thumb:hover { background-color: color-mix(in srgb, var(--texto) 22%, transparent); }
+html[data-tema="claro"] .btn-emoji:hover, html[data-tema="claro"] .btn-cor:hover, html[data-tema="claro"] .cn-btn:hover,
+html[data-tema="claro"] .l-estrela.fav:hover .icm { background: color-mix(in srgb, var(--texto) 16%, transparent); }
+html[data-tema="claro"] .l-estrela.fav .icm { background: color-mix(in srgb, var(--texto) 8%, transparent); filter: none; }
+html[data-tema="claro"] .btn-cor i { box-shadow: 0 0 0 2px color-mix(in srgb, var(--texto) 15%, transparent); }
+html[data-tema="claro"] .linha.cartao.desativada .c-olho, html[data-tema="claro"] .tl-pag.on { color: var(--fundo-2, #fff); }
+html[data-tema="claro"] .popup-icones, html[data-tema="claro"] .cn-caixa { box-shadow: var(--sombra, 0 18px 50px rgba(0, 0, 0, .14)); }
+html[data-tema="claro"] .linha { border-color: var(--linha); }
+html[data-tema="claro"] .linha.on { border-color: var(--destaque); }
+html[data-tema="claro"] .pb-qr-img { box-shadow: inset 0 0 0 1px var(--linha); }
+
+/* ---------- celular (até 760 px): menu em cima, lista e editor um embaixo do outro, a página rola inteira ---------- */
+@media (max-width: 760px) {
+  html, body { height: auto; }
+  body { display: flex; flex-direction: column; min-height: 100vh; overflow-x: hidden; }
+  #menu { border-right: 0; border-bottom: 1px solid var(--linha); }
+  #marca { height: 56px; padding: 0 16px; }
+  #marca-icone { width: 34px; height: 34px; }
+  #painel-atual { margin: 8px 12px 0; height: 36px; }
+  #secoes { flex: none; flex-direction: row; overflow-x: auto; overflow-y: hidden; padding: 8px 12px; gap: 4px; scrollbar-width: none; }
+  #secoes::-webkit-scrollbar { display: none; }
+  #secoes .secao { height: 36px; padding: 0 12px; gap: 8px; }
+  #secoes .secao em { width: auto; }
+  #secoes .secao em:empty { display: none; }
+  .secao.pedidos { margin-top: 0; }
+  #salvar { flex-direction: row; flex-wrap: wrap; align-items: center; gap: 4px 12px; padding: 8px 14px 10px; }
+  #salvar .btn-controle { display: none; }   /* controle remoto e conectar celular: coisas do PC ao lado da TV */
+  #salvar .situacao { flex: 1 1 40%; min-width: 0; }
+  #publicar { flex: 1 1 100%; height: 38px; margin-top: 2px; }
+  #principal { flex: none; }
+  #topo { padding: 12px 14px; column-gap: 8px; }
+  #topo, #topo.com-copiar { grid-template-columns: minmax(0, 1fr) auto auto; }
+  #topo:has([data-visual-botao]:not(:empty)) { grid-template-columns: minmax(0, 1fr) auto 96px 34px; }
+  #topo .btn-primario { width: 96px; }
+  #copiar-ia { display: none !important; }
+  #titulo b { font-size: 18px; overflow: hidden; text-overflow: ellipsis; }
+  #rolagem { flex: none; overflow: visible; }
+  #sub { padding: 12px 12px 2px; }
+  #sub-linha { flex-direction: column; align-items: stretch; }
+  #filtro { height: auto; flex-wrap: nowrap; overflow-x: auto; scrollbar-width: none; }
+  #ordem { align-self: flex-start; max-width: 100%; overflow-x: auto; }
+  #lista { padding: 10px 12px 18px; }
+  .linha .tags, .linha .l-marcas:empty { display: none; }
+  .linha:not(.cartao):not(.compacta) { grid-template-columns: minmax(0, 1fr) auto; }
+  .linha.com-check:not(.cartao):not(.compacta) { grid-template-columns: 26px minmax(0, 1fr) auto; }
+  .linha.com-check.com-estrela:not(.cartao):not(.compacta) { grid-template-columns: 26px minmax(0, 1fr) auto 30px; }
+  .linha.com-estrela:not(.com-check):not(.cartao):not(.compacta) { grid-template-columns: minmax(0, 1fr) auto 30px; }
+  .linha.com-mini:not(.cartao) { grid-template-columns: 44px minmax(0, 1fr) auto; }
+  .linha.com-mini.mini-largo:not(.cartao) { grid-template-columns: 70px minmax(0, 1fr) auto; }
+  .linha.com-mini.mini-largo.com-estrela:not(.cartao) { grid-template-columns: 70px minmax(0, 1fr) auto 30px; }
+  .linha.compacta { grid-template-columns: 22px minmax(0, 1fr) auto; height: auto; min-height: 46px; padding: 8px 12px; }
+  .linha.compacta .l-meta { max-width: 120px; overflow: hidden; text-overflow: ellipsis; }
+  .l-mini { width: 44px; height: 44px; }
+  #lista.galeria { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  #lista.galeria-larga { grid-template-columns: minmax(0, 1fr); }
+  #editor { flex: none; border-left: 0; border-top: 1px solid var(--linha); scroll-margin-top: 150px; }
+  .ed-cab { height: 60px; padding: 0 16px; }
+  .ed-corpo { overflow: visible; padding: 16px; }
+  .ed-pe { padding: 0 16px; }
+  .ed-vazio { display: none; }
+  .entrada.curta { width: min(220px, 100%); }
+  .popup-icones { width: calc(100vw - 24px) !important; left: 12px !important; }
+  .icones, .emojis { grid-template-columns: repeat(auto-fill, 44px); }
+  /* Publicar */
+  .pb-cartao { grid-template-columns: 44px minmax(0, 1fr); }
+  .pb-cartao .situacao { grid-column: 1 / -1; max-width: none; }
+  .pb-cartao .btn-primario { grid-column: 1 / -1; width: 100%; }
+  .pb-qr-img { width: 88px; height: 88px; }
+  /* Telas: a grade da TV não cabe no celular; fica para o PC */
+  #telas .tl-corpo { grid-template-columns: minmax(0, 1fr); }
+}

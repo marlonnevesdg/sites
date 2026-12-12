@@ -410,6 +410,7 @@ document.addEventListener('click', async ev => {
     if (secao === 'paineis'){ const p = listaDe('paineis').find(x => x.id === selId); if (p && !p.arquivado){ MULTI.escolher(selId); LISTA.render(); renderPublicar(); } }
     $$('.linha').forEach(x => x.classList.toggle('on', x.dataset.id === selId));
     EDITOR.abrir(secao, listaDe(secao).find(x => x.id === selId));
+    if (matchMedia('(max-width: 760px)').matches) $('#editor').scrollIntoView({ behavior: 'smooth' });   // no celular o editor fica embaixo da lista
     return;
   }
   if (ev.target.closest('#painel-atual')){ irPara('paineis'); return; }

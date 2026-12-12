@@ -100,7 +100,7 @@ const PUBLICAR = (() => {
       </div>
       ${msg ? `<div class="pb-msg">${esc(msg)}</div>` : ''}
       <h4 class="lista-sub">${ICONES.transmitir}<span>Aparelhos deste painel</span></h4>
-      ${!carregou ? '<div class="pb-vazio">Lendo os aparelhos…</div>' : erro ? `<div class="pb-vazio">${esc(erro)}</div>` : meus.length ? meus.map(linhaAparelho).join('') : '<div class="pb-vazio">Nenhum aparelho ainda. Conecte um ao lado.</div>'}
+      ${!carregou ? '<div class="pb-vazio">Lendo os aparelhos…</div>' : erro ? `<div class="pb-vazio">${esc(erro)}</div>` : meus.length ? meus.map(linhaAparelho).join('') : '<div class="pb-vazio">Nenhum aparelho ainda. Use Conectar um aparelho.</div>'}
       ${codigos.length ? `<h4 class="lista-sub">${ICONES.relogio}<span>Códigos esperando o aparelho</span></h4>${codigos.map(c => `<div class="linha-feriado pb-codigo"><i>${ICONES.relogio}</i><span><b>${esc(c.codigo.replace(/(\d{3})(\d{3})/, '$1 $2'))}</b><small>${esc((APARELHOS[c.tipo] || APARELHOS.navegador)[0])} · vale até ${hora(c.vence)}</small></span><button type="button" class="btn" data-pb-cancelar="${esc(c.codigo)}">Cancelar</button></div>`).join('')}` : ''}
       ${fora.length ? `<h4 class="lista-sub">${ICONES.desconectar}<span>Desconectados</span></h4>${fora.map(linhaAparelho).join('')}` : ''}`;
   }

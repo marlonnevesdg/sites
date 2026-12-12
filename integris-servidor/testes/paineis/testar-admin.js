@@ -186,6 +186,41 @@ const SUPA = 'window.supabase={createClient:()=>({auth:{getSession:async()=>({da
   await p2.waitForTimeout(300);
   await p2.screenshot({ path: path.join(FOTOS, 'admin-6-um-painel.png') });
 
+  console.log('Visual do Integris (visual.js): tema claro e escuro, no PC e num celular de 390 px');
+  // o visual.js e o visual.css são os do site (life-dev.online); sem internet, esta parte fica de fora
+  const vis = {};
+  for (const [k, u] of [['js', 'https://life-dev.online/inicio/js/visual.js'], ['css', 'https://life-dev.online/inicio/css/visual.css']]){
+    try { const r = await fetch(u); if (r.ok) vis[k] = await r.text(); } catch {}
+  }
+  if (vis.js && vis.css){
+    for (const [tema, vp, nome] of [['claro', { width: 1440, height: 900 }, 'pc-claro'], ['escuro', { width: 1440, height: 900 }, 'pc-escuro'], ['claro', { width: 390, height: 844 }, 'celular-claro'], ['escuro', { width: 390, height: 844 }, 'celular-escuro']]){
+      const c = await b.newContext({ viewport: vp, deviceScaleFactor: 1 });
+      const q = await c.newPage();
+      q.on('pageerror', e => erros.push(nome + ': ' + e.message));
+      await c.addInitScript(t => { window.VISUAL_FORCAR = { tema: t, paleta: 'integris', intensidade: 100 }; }, tema);
+      await q.route('https://cdn.jsdelivr.net/**', r => r.fulfill({ contentType: 'text/javascript', body: SUPA }));
+      await q.route('**/inicio/js/visual.js', r => r.fulfill({ contentType: 'text/javascript', body: vis.js }));
+      await q.route('**/inicio/css/visual.css', r => r.fulfill({ contentType: 'text/css', body: vis.css }));
+      await q.route('**/inicio/api.php**', r => r.fulfill({ contentType: 'application/json', body: '{}' }));
+      await q.goto(SITE + 'admin/#tarefas');
+      await q.waitForSelector('#lista .linha', { timeout: 20000 });
+      ok(await q.evaluate(t => document.documentElement.dataset.tema === t, tema), `${nome}: o Admin segue o tema do Integris (${tema})`);
+      ok(await q.$('#topo .vis-botao') !== null, `${nome}: botão do visual no topo, depois do Novo`);
+      const larg = await q.evaluate(() => document.documentElement.scrollWidth);
+      ok(larg <= vp.width, `${nome}: nada passa da largura da tela (${larg}px)`);
+      await q.click('#lista .linha');
+      await q.waitForTimeout(500);
+      await q.screenshot({ path: path.join(FOTOS, `admin-7-${nome}-tarefas.png`), fullPage: vp.width < 500 });
+      await q.click('[data-secao="publicar"]');
+      await q.waitForSelector('.pb-cartao');
+      await q.waitForTimeout(600);
+      const larg2 = await q.evaluate(() => document.documentElement.scrollWidth);
+      ok(larg2 <= vp.width, `${nome}: Publicar cabe na largura (${larg2}px)`);
+      await q.screenshot({ path: path.join(FOTOS, `admin-8-${nome}-publicar.png`), fullPage: vp.width < 500 });
+      await c.close();
+    }
+  } else console.log('  (sem o visual.js do site: parte do visual não testada)');
+
   ok(erros.length === 0, 'sem erros de JavaScript' + (erros.length ? ':\n    ' + erros.slice(0, 8).join('\n    ') : ''));
   await b.close();
   try { execFileSync('pkill', ['-f', 'php -S 0.0.0.0:8790']); execFileSync('pkill', ['-f', 'php -S 127.0.0.1:8791']); } catch {}
