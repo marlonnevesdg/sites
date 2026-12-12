@@ -311,6 +311,11 @@ servidor.listen(0, '127.0.0.1', () => {
         const sh = (c) => { try { return require('child_process').execSync(c, { encoding: 'utf8', timeout: 60000 }); } catch (e) { return String(e.stdout || '') + String(e.message); } };
         console.log('--- processos\n' + sh('ps -axo pid,ppid,command | grep -i "teste\\|Integris" | grep -v grep | cut -c1-300'));
         console.log('--- log do sistema\n' + sh('log show --last 8m --style compact --predicate \'eventMessage CONTAINS[c] "Teste.app" OR eventMessage CONTAINS[c] "app.teste" OR process == "Integris Launcher"\' 2>&1 | grep -v "ERROR:bus" | tail -80'));
+        // o app padrão: o que o LaunchServices e o aviso do macOS disseram, e um print da tela (fica no artefato diag-mac)
+        console.log('--- log do padrão\n' + sh('log show --last 8m --style compact --predicate \'process == "lsd" OR process == "launchservicesd" OR process == "CoreServicesUIAgent" OR process == "integris-padrao" OR eventMessage CONTAINS[c] "setDefaultApplication"\' 2>&1 | grep -iv "ERROR:bus" | grep -i "default\\|handler\\|integris\\|consent\\|prompt\\|alert\\|public.plain-text" | tail -60'));
+        const diag = path.join(__dirname, '..', 'diag');
+        fs.mkdirSync(diag, { recursive: true });
+        console.log('--- print da tela: ' + sh('screencapture -x "' + path.join(diag, 'tela.png') + '" && echo diag/tela.png'));
       }
     }
     console.log(falhas ? '\n' + falhas + ' falha(s)' : '\nFumaça do Launcher OK');

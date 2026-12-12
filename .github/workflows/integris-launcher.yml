@@ -92,6 +92,13 @@ jobs:
       - name: Teste de fumaça no app empacotado do Mac
         timeout-minutes: 12
         run: node build/fumaca-ci.js "dist/mac-universal/Integris Launcher.app/Contents/MacOS/Integris Launcher"
+      - name: Guardar o diagnóstico do Mac (print da tela e logs) quando a fumaça falha
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: diag-mac
+          path: integris-launcher/diag/
+          if-no-files-found: ignore
       - uses: actions/upload-artifact@v4
         with:
           name: Integris-Launcher-mac
