@@ -49,6 +49,7 @@ const SUPA = 'window.supabase={createClient:()=>({auth:{getSession:async()=>({da
   await p.click('[data-secao="paineis"]');
   await p.waitForSelector('#lista .linha[data-id="pn-celular"]');
   ok((await p.$$('#lista .linha')).length === 3, 'lista com os 3 painéis (principal, celular e PC)');
+  ok(!/Fora deste painel/.test(await p.textContent('#lista')), 'linhas dos painéis sem etiqueta de "Onde aparece"');
   await p.click('#lista .linha[data-id="pn-celular"]');
   ok(/Celular da Débora/.test(await p.textContent('#painel-atual')), 'clicar no painel abre ele no Admin');
   ok(await p.$('#editor [data-painel-acao="publicar"]') !== null, 'editor do painel com Canais, Telas e Publicar');

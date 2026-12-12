@@ -79,7 +79,7 @@ function renderMenu(){
 /* ---------- lista ---------- */
 const LISTA = (() => {
   const tagsCanais = x => {
-    if (!('canais' in x)) return '';
+    if (!('canais' in x) || secao === 'paineis') return '';   // painel novo tem canais, mas são os dele (não "onde aparece")
     // os canais do item no painel aberto no Admin (wallpapers: os canais do principal); fora dele, diz que está fora
     const o = secao === 'fundos' ? { canais: x.canais || [] } : MULTI.onde(x);
     if (!o) return `<span class="tags"><i class="so-inicio">Fora deste painel</i></span>`;

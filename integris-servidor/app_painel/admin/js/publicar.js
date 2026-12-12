@@ -9,8 +9,8 @@
 
 const PUBLICAR = (() => {
   const APARELHOS = {
-    tv: ['TV Android', 'tv', 'TV com Android, TV box ou projetor'],
-    samsung: ['TV Samsung', 'tv', 'Pelo navegador da TV'],
+    tv: ['TV Android', 'painelTv', 'TV com Android, TV box ou projetor'],
+    samsung: ['TV Samsung', 'painelTv', 'Pelo navegador da TV'],
     celular: ['Celular Android', 'celular', 'App Painéis para Android'],
     iphone: ['iPhone', 'iphone', 'Na Tela de Início, pelo Safari'],
     pc: ['PC', 'pc', 'No Integris Launcher'],
