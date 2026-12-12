@@ -303,30 +303,16 @@ function criarPonte(opts) {
     }
   };
 
+  /* caminho de verdade de um arquivo do perfil, já com as regras (só entre o Launcher e o processo de um app; a página nunca vê) */
+  async function caminhoDoArquivo(perfil, c, l) {
+    const r = await resolver(perfil, c || '', null, l);
+    const st = r.existe && fs.statSync(r.abs);
+    if (!st || !st.isFile()) throw erro('Não encontrado');
+    return r.abs;
+  }
   /* integris://apps/_integris/arquivo?perfil=...&c=...[&l=local] (imagem, vídeo, PDF direto do disco, com Range) */
-  async function servirArquivo(req, u) {
-    try {
-      const r = await resolver(u.searchParams.get('perfil'), u.searchParams.get('c') || '', null, u.searchParams.get('l'));
-      const st = r.existe && fs.statSync(r.abs);
-      if (!st || !st.isFile()) return new Response('Não encontrado', { status: 404 });
-      const arquivo = pathToFileURL(r.abs).toString();
-      // um pedaço só ("bytes=ini-fim", "bytes=ini-" ou "bytes=-n"): 206 com Content-Range; fora do arquivo: 416.
-      // Sem Range (ou com um pedido que não seja assim), o arquivo inteiro.
-      const m = /^bytes=(\d*)-(\d*)$/.exec(String(req.headers.get('range') || '').trim());
-      if (!m || (m[1] === '' && m[2] === '')) return net.fetch(arquivo);
-      const total = st.size;
-      const ini = m[1] === '' ? Math.max(0, total - Number(m[2])) : Number(m[1]);
-      const fim = m[1] === '' || m[2] === '' ? total - 1 : Math.min(Number(m[2]), total - 1);
-      if (ini >= total || fim < ini) return new Response('', { status: 416, headers: { 'Content-Range': 'bytes */' + total } });
-      const resp = await net.fetch(arquivo, { headers: { Range: 'bytes=' + ini + '-' + fim } });
-      const h = new Headers(resp.headers);
-      h.set('Content-Range', 'bytes ' + ini + '-' + fim + '/' + total);
-      h.set('Content-Length', String(fim - ini + 1));
-      h.set('Accept-Ranges', 'bytes');
-      return new Response(resp.body, { status: 206, headers: h });
-    } catch (e) {
-      return new Response(e.integris ? e.message : 'Erro', { status: e.integris ? 403 : 500 });
-    }
+  function servirArquivo(req, u) {
+    return servirArquivoDoDisco(req, () => caminhoDoArquivo(u.searchParams.get('perfil'), u.searchParams.get('c') || '', u.searchParams.get('l')), net);
   }
 
   /* chamada vinda do preload-app: devolve { valor } ou { erro } (o preload transforma em exceção) */
@@ -336,7 +322,34 @@ function criarPonte(opts) {
     catch (e) { return { erro: e.integris ? e.message : (e.code === 'EACCES' || e.code === 'EPERM' ? 'Sem permissão no computador' : (e.code === 'ENOSPC' ? 'Disco cheio' : 'Erro: ' + (e.code || e.message))) }; }
   }
 
-  return { chamar, servirArquivo, acoes, perfis };
+  return { chamar, servirArquivo, caminhoDoArquivo, acoes, perfis };
 }
 
-module.exports = { criarPonte, EXECUTAVEIS };
+/* Serve um arquivo do disco para a página do app, com Range (vídeo). acharCaminho() -> caminho (pode ser pedido ao Launcher).
+   Um pedaço só ("bytes=ini-fim", "bytes=ini-" ou "bytes=-n"): 206 com Content-Range; fora do arquivo: 416. Sem Range, o arquivo inteiro. */
+async function servirArquivoDoDisco(req, acharCaminho, net) {
+  try {
+    const abs = await acharCaminho();
+    const st = fs.statSync(abs);
+    if (!st.isFile()) return new Response('Não encontrado', { status: 404 });
+    const arquivo = pathToFileURL(abs).toString();
+    const m = /^bytes=(\d*)-(\d*)$/.exec(String(req.headers.get('range') || '').trim());
+    if (!m || (m[1] === '' && m[2] === '')) return net.fetch(arquivo);
+    const total = st.size;
+    const ini = m[1] === '' ? Math.max(0, total - Number(m[2])) : Number(m[1]);
+    const fim = m[1] === '' || m[2] === '' ? total - 1 : Math.min(Number(m[2]), total - 1);
+    if (ini >= total || fim < ini) return new Response('', { status: 416, headers: { 'Content-Range': 'bytes */' + total } });
+    const resp = await net.fetch(arquivo, { headers: { Range: 'bytes=' + ini + '-' + fim } });
+    const h = new Headers(resp.headers);
+    h.set('Content-Range', 'bytes ' + ini + '-' + fim + '/' + total);
+    h.set('Content-Length', String(fim - ini + 1));
+    h.set('Accept-Ranges', 'bytes');
+    return new Response(resp.body, { status: 206, headers: h });
+  } catch (e) {
+    const integris = e && (e.integris || /Não encontrado|Fora|Esse caminho|Caminho|Local|Perfil|Entre/.test(e.message || ''));
+    if (e && /Não encontrado/.test(e.message || '')) return new Response('Não encontrado', { status: 404 });
+    return new Response(integris ? e.message : 'Erro', { status: integris ? 403 : 500 });
+  }
+}
+
+module.exports = { servirArquivoDoDisco, criarPonte, EXECUTAVEIS };

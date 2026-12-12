@@ -54,7 +54,8 @@ let ceuAntesDeEstragar = null;
 let cdnEstraga = false; // /_teste/estragar: um js chega diferente da lista (esse tem que ser recusado)
 const arquivos = () => Object.assign({
   'app_teste/index.html': '<!doctype html><meta charset="utf-8"><title>App de teste</title><link rel="stylesheet" href="antigo.css"><script src="/inicio/js/comum.js"></script><script src="/app_painel/js/comum-painel.js"></script><script src="app.js"></script>',
-  'app_teste/app.js': TESTE_JS + (versao === 2 ? '\n// versao 2\n' : ''),
+  'app_teste/app.js': TESTE_JS.replace('__SUPABASE__', 'http://127.0.0.1:' + servidor.address().port) + (versao === 2 ? '\n// versao 2\n' : ''),
+  'app_teste/editor/index.html': '<!doctype html><meta charset="utf-8"><title>Editor</title><p id="v">editor</p>', // outro app dentro da pasta (como o PhotoEdit no Player)
   'app_outro/index.html': '<!doctype html><title>Outro</title><script src="/app_painel/js/comum-painel.js"></script>',
   'fora/index.html': '<!doctype html><meta charset="utf-8"><title>Fora</title><p id="v">fora</p>',  // espelho em outro endereço (como o Leitor)
   'app_espelho/index.html': '<!doctype html><meta charset="utf-8"><title>Espelho</title><p id="v">site ' + versao + '</p>',  // app espelho: sempre do site
@@ -78,6 +79,7 @@ const info = (p) => ({ versao: '1.' + (p === 'app_teste' ? versao - 1 : 0), hash
 const pedidos = {};      // quantas vezes cada arquivo foi baixado
 const sessoesApi = [];   // X-Sessao que chegou na API do Launcher
 let emitidos = 0;
+const renovacoes = {}; // refresh_token -> quantas vezes foi renovado
 
 const servidor = http.createServer((req, res) => {
   const u = new URL(req.url, 'http://x');
@@ -89,6 +91,7 @@ const servidor = http.createServer((req, res) => {
     if (u.pathname === '/auth/v1/token') {
       const b = JSON.parse(corpo || '{}');
       if (u.searchParams.get('grant_type') === 'password' && (b.email !== EMAIL || b.password !== SENHA)) return json(400, { error: 'invalid_grant', error_description: 'Invalid login credentials' });
+      if (u.searchParams.get('grant_type') === 'refresh_token') renovacoes[b.refresh_token] = (renovacoes[b.refresh_token] || 0) + 1;
       emitidos++;
       return json(200, { access_token: 'acesso-' + emitidos, refresh_token: 'renova-' + emitidos, expires_in: 3600, token_type: 'bearer', user: { id: 'u-1', email: EMAIL } });
     }
@@ -104,6 +107,7 @@ const servidor = http.createServer((req, res) => {
       if (a === 'apps') return json(200, {
         apps: [
           { id: 'teste', entrada: '/app_teste/', pacotes: ['app_teste', 'inicio'], versao: info('app_teste').versao, tamanho: 999, nome: 'Teste', grupo: 'vida', icone: 'inicio/icones/teste.png', desc: 'App de teste' },
+          { id: 'editor', entrada: '/app_teste/editor/', pacotes: ['app_teste', 'inicio'], versao: '1.0', tamanho: 9, nome: 'Editor', grupo: 'vida', icone: '', desc: 'Editor (dentro da pasta do teste)' },
           { id: 'outro', entrada: '/app_outro/', pacotes: ['app_outro', 'inicio'], versao: '1.0', tamanho: 99, nome: 'Outro', grupo: 'sistema', icone: '', desc: 'Outro app' },
           { id: 'espelho', tipo: 'espelho', entrada: '/app_espelho/', pacotes: [], versao: '1.3', tamanho: 0, nome: 'Espelho', grupo: 'vida', icone: '', desc: 'Só uma janela para o site' },
           { id: 'fora', tipo: 'espelho', entrada: 'http://fora.localhost:' + servidor.address().port + '/fora/', pacotes: [], versao: null, tamanho: 0, nome: 'Fora', grupo: 'vida', icone: '', desc: 'Espelho em outro endereço do site' },
@@ -145,7 +149,7 @@ servidor.listen(0, '127.0.0.1', () => {
   const saida = P('resultado.json');
   const filho = spawn(exe, args, {
     stdio: 'inherit',
-    env: Object.assign({}, process.env, { INTEGRIS_DADOS: P('dados'), INTEGRIS_FUMACA: saida, INTEGRIS_SITE: site, INTEGRIS_SUPABASE: site, INTEGRIS_FUMACA_EMAIL: EMAIL, INTEGRIS_FUMACA_SENHA: SENHA, ELECTRON_ENABLE_LOGGING: '1' })
+    env: Object.assign({}, process.env, { INTEGRIS_DADOS: P('dados'), INTEGRIS_FUMACA: saida, INTEGRIS_SITE: site, INTEGRIS_SUPABASE: site, INTEGRIS_FUMACA_EMAIL: EMAIL, INTEGRIS_FUMACA_SENHA: SENHA, INTEGRIS_FUMACA_APP: P('relatos-apps'), ELECTRON_ENABLE_LOGGING: '1' })
   });
   // se o app parar de vez (no Mac, esperando a permissão do Keychain), o SIGTERM não chega: depois de 10 s vai o SIGKILL
   const limite = setTimeout(() => { console.error('O app não terminou a tempo'); filho.kill(); setTimeout(() => { try { filho.kill('SIGKILL'); } catch (e) { /* já saiu */ } }, 10000); }, 200000);
@@ -165,7 +169,7 @@ servidor.listen(0, '127.0.0.1', () => {
     ok(r.sessaoApps, 'a sessão dos apps foi gravada (login único)');
     ok(Array.isArray(r.perfisNoDrive) && r.perfisNoDrive.some(p => p.id === 'p-pessoal'), 'os perfis vêm da conta');
     ok(r.especiais && r.especiais.length === 2 && r.especiais.every(x => x.triagem && x.lixeira), 'as duas pastas do perfil têm » Triagem e « Lixeira');
-    ok(JSON.stringify(r.catalogo) === JSON.stringify(['teste', 'outro', 'espelho', 'fora', 'estranho']), 'catálogo lido: ' + JSON.stringify(r.catalogo));
+    ok(JSON.stringify(r.catalogo) === JSON.stringify(['teste', 'editor', 'outro', 'espelho', 'fora', 'estranho']), 'catálogo lido: ' + JSON.stringify(r.catalogo));
     ok(r.espelho && r.espelho.sit && r.espelho.sit.tipo === 'espelho' && !r.espelho.sit.instalado, 'app espelho aparece como espelho, sem instalar: ' + JSON.stringify(r.espelho && r.espelho.sit));
     ok(r.espelho && r.espelho.botoes === 'abrir', 'o cartão do espelho só tem Abrir (sem Instalar): ' + (r.espelho && r.espelho.botoes));
     ok(r.espelho && r.espelho.instalar && r.espelho.instalar.erro, 'espelho não se instala: ' + JSON.stringify(r.espelho && r.espelho.instalar));
@@ -246,7 +250,12 @@ servidor.listen(0, '127.0.0.1', () => {
     ok(ap.fichaL2 && ap.fichaL2.ok && fs.existsSync(path.join(perfil2, 'Imagens', 'foto2.player')), 'grava o .player no segundo local');
     ok(ap.listaDepoisDaFicha && ap.listaDepoisDaFicha.ok && !ap.listaDepoisDaFicha.ok.includes('foto.player'), 'o .player gravado também não aparece na lista');
     ok(r.driveSemInternos === true, 'o Drive também não mostra .player, a prévia antiga nem o temporário: ' + r.driveSemInternos);
-    ok(r.reabriuMesmaJanela, 'abrir de novo traz a mesma janela');
+    ok(r.appOutroProcesso, 'o app roda no próprio processo (aplicativo próprio, fora do Launcher)');
+    ok(r.reabriuMesmaJanela, 'abrir de novo traz o mesmo app (não abre outro processo)');
+    ok(ap.renovou && ap.renovou.a && ap.renovou.a === ap.renovou.b && ap.renovou.a !== ap.sessao && renovacoes[ap.rtAntes] === 1, 'o app renova o login pelo Launcher: dois pedidos juntos, uma renovação só: ' + JSON.stringify({ renovou: ap.renovou, vezes: renovacoes[ap.rtAntes] }));
+    ok(r.link && /\/app_teste\/editor\/\?f=1$/.test(r.link.url || '') && r.link.v === 'editor' && r.link.pid !== r.link.pidTeste && /\/app_teste\/(index\.html)?$/.test(String(r.link.testeContinua || '').split('?')[0]), 'link para a página de outro app instalado abre o outro app: ' + JSON.stringify(r.link));
+    ok(r.fechouAoDesinstalar, 'desinstalar com o app aberto fecha o app');
+    ok(r.abertoAntesDeSair && r.fechouAoSair, 'sair da conta fecha os apps abertos');
     ok(fs.existsSync(path.join(P('dados'), 'apps', 'site', 'inicio', 'fundos', 'ceu.jpg')) || pedidos['inicio/fundos/ceu.jpg'] >= 1, 'foto recomprimida pela CDN (JPG/PNG) não impede de instalar: ' + JSON.stringify(r.instalou || null).slice(0, 200));
     ok(ceuAntesDeEstragar === 1, 'a foto recomprimida não é baixada de novo a cada atualização: ' + ceuAntesDeEstragar);
     ok(r.estragado && r.estragado.erro && /cdn\.js/.test(r.estragado.erro) && r.estragadoInstalado === false && !r.estragadoArquivo, 'arquivo que não é imagem e chega diferente é recusado: ' + JSON.stringify(r.estragado));

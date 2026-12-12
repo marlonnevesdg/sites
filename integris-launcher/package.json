@@ -8,7 +8,7 @@
   "scripts": {
     "preparar": "node build/preparar.js",
     "start": "npm run preparar && electron .",
-    "test": "npm run preparar && node build/testar-pacotes.js && node build/testar-canal.js",
+    "test": "npm run preparar && node build/testar-pacotes.js && node build/testar-canal.js && node build/testar-sessao.js",
     "fumaca": "npm run preparar && node build/fumaca-ci.js electron .",
     "dist:win": "npm run preparar && electron-builder --win nsis zip --x64 --publish never",
     "dist:mac": "npm run preparar && electron-builder --mac dmg zip --universal --publish never"

@@ -9,6 +9,11 @@
   r.semDrive = typeof window.Nativo === 'undefined' && typeof window.Launcher === 'undefined';
   const sb = localStorage.getItem('sb-liwbuoosxtzjuogphkwn-auth-token');
   r.sessao = sb ? JSON.parse(sb).access_token : null;
+  // a renovação do login vai para o Launcher: dois pedidos juntos viram uma renovação só
+  r.rtAntes = sb ? JSON.parse(sb).refresh_token : null;
+  const renova = () => fetch('__SUPABASE__/auth/v1/token?grant_type=refresh_token', { method: 'POST', headers: { 'Content-Type': 'application/json', apikey: 'x' }, body: JSON.stringify({ refresh_token: r.rtAntes }) }).then(x => x.json()).catch(e => ({ erro: e.message }));
+  const [ra, rb] = await Promise.all([renova(), renova()]);
+  r.renovou = { a: ra.access_token, b: rb.access_token, erro: ra.erro || ra.error_description || null };
   r.comum = typeof COMUM_OK !== 'undefined' && typeof PAINEL_OK !== 'undefined';
   r.estaticoLocal = (await fetch('/inicio/js/comum.js')).headers.get('x-integris');
   const api = await fetch('/app_teste/api.php?a=eco', { method: 'POST', headers: { 'X-Sessao': r.sessao || '', 'Content-Type': 'application/json' }, body: JSON.stringify({ ola: 'mundo' }) });
@@ -79,4 +84,6 @@
   r.fichaL2 = await tenta(() => N.gravarFicha(p, 'Imagens/foto2.png', ficha1, l2));
   r.listaDepoisDaFicha = await tenta(async () => (await N.listar(p, 'Imagens', l1)).map(i => i.nome));
   window.RESULTADO = r;
+  // link para a página de outro app instalado (o editor): tem que abrir o app editor, e esta janela fica aqui
+  setTimeout(() => { location.href = '/app_teste/editor/?f=1'; }, 2500);
 })().catch(e => { window.RESULTADO = { erroPagina: e.message + ' ' + e.stack }; });

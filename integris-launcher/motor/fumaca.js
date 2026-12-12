@@ -11,7 +11,7 @@ async function ate(fn, ms, passo) { const fim = Date.now() + ms; let v; while (D
 const carregou = (w) => new Promise(res => { if (!w.webContents.isLoading()) return res(); w.webContents.once('did-finish-load', res); });
 
 function rodar(ctx) {
-  const { app, drive, pacotes, janela, janelasApps, sessaoApps } = ctx;
+  const { app, drive, pacotes, janela, sessaoApps } = ctx;
   const r = {};
   const site = process.env.INTEGRIS_SITE;
   let terminou = false;
@@ -51,53 +51,59 @@ function rodar(ctx) {
     r.arquivosLocais = ['app_teste/index.html', 'app_teste/app.js', 'inicio/js/comum.js', 'app_painel/js/comum-painel.js', 'app_outro/index.html'].map(f => [f, fs.existsSync(path.join(pacotes.siteDir, ...f.split('/')))]);
     r.foraDaCopia = fs.existsSync(path.join(pacotes.raiz, 'evil.txt')) || fs.existsSync(path.join(pacotes.siteDir, 'evil.txt')) || fs.existsSync(path.join(pacotes.siteDir, 'app_teste', '.oculto.js'));
 
-    // abre o app: a página de teste usa a ponte e grava o resultado em window.RESULTADO
+    // abre o app: roda no próprio processo (aplicativo próprio). A página de teste usa a ponte e grava o resultado em
+    // window.RESULTADO; o processo do app passa isso para um arquivo em INTEGRIS_FUMACA_APP
+    const DIR_APPS = process.env.INTEGRIS_FUMACA_APP;
+    const relato = (id) => { try { return JSON.parse(fs.readFileSync(path.join(DIR_APPS, id + '.json'), 'utf8')); } catch (e) { return null; } };
     passo('abrir o app');
+    r.instalouEditor = await js('Launcher.instalar("editor")');
     r.abriu = await js('Launcher.abrir("teste")');
-    const wa = await ate(() => janelasApps.get('teste'), 5000);
-    await carregou(wa);
-    r.app = await ate(() => wa.webContents.executeJavaScript('window.RESULTADO || null'), 25000, 300);
-    r.appUrl = wa.webContents.getURL();
-    r.appTitulo = wa.getTitle();
-    r.reabriuMesmaJanela = (await js('Launcher.abrir("teste")'), janelasApps.get('teste') === wa);
+    const ra = await ate(() => { const x = relato('teste'); return x && x.resultado ? x : null; }, 40000, 300);
+    r.app = ra && ra.resultado;
+    r.appUrl = ra && ra.url;
+    r.appTitulo = ra && ra.tituloJanela;
+    r.appOutroProcesso = !!(ra && ra.pid && ra.pid !== process.pid);
+    r.reabriuMesmaJanela = (await js('Launcher.abrir("teste")'), await espera(1500), ctx.clientesDoApp('teste').length === 1);
+    // link da página do teste para a página do editor (outro app instalado): abre o app editor, no processo dele
+    const re = await ate(() => relato('editor'), 20000, 300);
+    r.link = re && { url: re.url, v: re.v, pid: re.pid, pidTeste: ra && ra.pid, testeContinua: (relato('teste') || {}).url };
 
-    // app espelho: não instala, abre o site direto numa janela do Launcher (sempre a versão do site)
+    // app espelho: não instala, abre o site direto (sempre a versão do site)
     passo('espelho');
     r.espelho = {};
     r.espelho.sit = ((await js('Launcher.catalogo()')) || { apps: [] }).apps.find(a => a.id === 'espelho') || null;
     r.espelho.botoes = await js('[...document.querySelectorAll(".cartao[data-id=\\"espelho\\"] button[data-acao]")].map(b => b.dataset.acao).join(",")');
     r.espelho.instalar = await js('Launcher.instalar("espelho")');
     r.espelho.abriu = await js('Launcher.abrir("espelho")');
-    const we = await ate(() => janelasApps.get('espelho'), 5000);
-    if (we) {
-      await carregou(we);
-      r.espelho.texto = await ate(() => we.webContents.executeJavaScript('(document.querySelector("#v") || {}).textContent || null'), 8000);
-    }
+    const rs = await ate(() => { const x = relato('espelho'); return x && x.v ? x : null; }, 20000, 300);
+    r.espelho.texto = rs && rs.v;
     // espelho em outro endereço do Integris (como o Leitor, em lifebooks.life-dev.online)
     r.fora = {};
     r.fora.abriu = await js('Launcher.abrir("fora")');
-    const wf = await ate(() => janelasApps.get('fora'), 5000);
-    if (wf) {
-      await carregou(wf);
-      r.fora.texto = await ate(() => wf.webContents.executeJavaScript('(document.querySelector("#v") || {}).textContent || null'), 8000);
-      r.fora.ponte = await wf.webContents.executeJavaScript('typeof IntegrisNativo');
-    }
+    const rf = await ate(() => { const x = relato('fora'); return x && x.v ? x : null; }, 20000, 300);
+    r.fora.texto = rf && rf.v;
+    r.fora.ponte = rf && rf.ponte;
     r.fora.estranho = await js('Launcher.abrir("estranho")');
-    r.fora.janelaEstranho = !!janelasApps.get('estranho');
+    await espera(1500);
+    r.fora.janelaEstranho = !!relato('estranho') || ctx.clientesDoApp('estranho').length > 0;
     // versão nova no site: só o arquivo que mudou é baixado de novo
     passo('atualizar');
     await net.fetch(site + '/_teste/mudar', { method: 'POST' });
     const at = await js('Launcher.atualizar()');
     r.espelho.depoisDeAtualizar = at && at.apps ? (at.apps.find(a => a.id === 'espelho') || {}).instalado : null;
-    if (we && !we.isDestroyed()) { we.webContents.reload(); await carregou(we); r.espelho.textoDepois = await ate(() => we.webContents.executeJavaScript('(document.querySelector("#v") || {}).textContent || null'), 8000); }
+    const antesDeRecarregar = rs ? rs.em : 0;
+    ctx.canal().enviarA(c => c.id === 'espelho', 'recarregar', {});
+    const rs2 = await ate(() => { const x = relato('espelho'); return x && x.em > antesDeRecarregar && x.v ? x : null; }, 15000, 300);
+    r.espelho.textoDepois = rs2 && rs2.v;
     r.atualizou = at && at.apps ? at.apps.find(a => a.id === 'teste') : at;
     r.conteudoNovo = fs.readFileSync(path.join(pacotes.siteDir, 'app_teste', 'app.js'), 'utf8').includes('versao 2');
     r.saiuDoSite = !fs.existsSync(path.join(pacotes.siteDir, 'app_teste', 'antigo.css'));
 
-    // desinstalar o teste: o que o outro app também usa fica
-    wa.close();
+    // desinstalar o teste com ele aberto: o app fecha; o que o outro app também usa fica
+    await js('Launcher.desinstalar("editor")');
     const des = await js('Launcher.desinstalar("teste")');
     r.desinstalou = des && des.apps ? !des.apps.find(a => a.id === 'teste').instalado : des;
+    r.fechouAoDesinstalar = !!(await ate(() => ctx.clientesDoApp('teste').length === 0, 8000));
     r.depoisDeDesinstalar = ['app_teste/index.html', 'inicio/js/comum.js', 'app_painel/js/comum-painel.js', 'app_outro/index.html'].map(f => [f, fs.existsSync(path.join(pacotes.siteDir, ...f.split('/')))]);
     // um arquivo que não é imagem chegou diferente da lista: esse é recusado, nada fica pela metade
     await js('Launcher.desinstalar("outro")');
@@ -117,7 +123,9 @@ function rodar(ctx) {
     r.driveSemInternos = retrato.includes('"clipe.mp4"') && !/\.player"|_thumb\.jpg"|\.crswap"/i.test(retrato) ? true : retrato.slice(0, 300);
 
     // sair da conta: a sessão dos apps sai junto
+    r.abertoAntesDeSair = ctx.clientesDoApp('espelho').length === 1;
     await js('Launcher.sair()');
+    r.fechouAoSair = !!(await ate(() => ctx.clientesDoApp('espelho').length === 0 && ctx.clientesDoApp('fora').length === 0, 8000));
     r.sessaoDepoisDeSair = await sessaoApps.temSessao();
     r.telaEntrarDepois = await js('!document.querySelector("#tela-entrar").hidden');
     r.ultimoErro = app.ultimoErro || null;
