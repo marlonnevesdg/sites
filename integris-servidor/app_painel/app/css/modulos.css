@@ -1,0 +1,791 @@
+/* Módulos (widgets) no painel. Tamanho fixo pela grade; o conteúdo corta, nunca empurra. */
+.modulo { position: relative; border-radius: var(--raio); padding: 26px 28px; overflow: hidden; display: flex; flex-direction: column; gap: 14px; cursor: pointer; min-width: 0; }
+.selo-destaque { position: absolute; top: 18px; right: 18px; width: 34px; height: 34px; border-radius: 50%; display: none; place-items: center; background: rgba(0, 0, 0, .35); color: var(--alerta); z-index: 3; }
+.selo-destaque svg { width: 18px; height: 18px; }
+.modulo.destacado .selo-destaque { display: grid; }
+
+.mod-cab { display: flex; align-items: center; gap: 12px; font-size: 22px; padding-right: 34px; }
+.mod-cab svg { width: 26px; height: 26px; color: var(--texto-2); }
+.mod-cab b { font-weight: 600; white-space: nowrap; }
+.mod-cab small { margin-left: auto; font-size: 17px; color: var(--texto-3); white-space: nowrap; }
+
+/* relógio: hora e data */
+.relogio { display: flex; flex-direction: column; justify-content: center; gap: 8px; height: 100%; }
+.relogio .hora { font-size: 104px; font-weight: 600; letter-spacing: -.04em; line-height: .95; font-variant-numeric: tabular-nums; }
+.relogio .data { font-size: 21px; color: var(--texto-2); }
+.modulo.w1 .relogio .hora { font-size: 62px; }
+.modulo.w1 .relogio .data { font-size: 17px; line-height: 1.3; }
+
+/* tempo de hoje (até as 6h) */
+.tempo { display: flex; flex-direction: column; justify-content: space-between; height: 100%; }
+.t-agora { display: flex; align-items: center; gap: 14px; }
+.t-agora > svg { width: 56px; height: 56px; color: var(--sol); }
+.t-agora > b { font-size: 54px; font-weight: 500; line-height: 1; }
+.t-agora div { display: flex; flex-direction: column; gap: 2px; margin-left: 6px; min-width: 0; }
+.t-agora span { font-size: 20px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.t-agora small { font-size: 16px; color: var(--texto-3); white-space: nowrap; }
+.t-faixa { display: flex; justify-content: space-between; }
+.t-faixa div { display: flex; flex-direction: column; align-items: center; gap: 4px; width: 52px; }
+.t-faixa div.passou { opacity: .45; }
+.t-faixa div.passou + div:not(.passou) { border-left: 2px solid var(--superficie-2); }
+.t-faixa small { font-size: 15px; color: var(--texto-3); font-variant-numeric: tabular-nums; }
+.t-faixa svg { width: 26px; height: 26px; color: var(--sol); }
+.t-faixa b { font-size: 18px; font-weight: 600; }
+
+/* previsão dos próximos dias */
+.p-dias { display: flex; justify-content: space-between; flex: 1; }
+.p-dias div { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 4px; width: 66px; }
+.p-dias small { font-size: 16px; color: var(--texto-2); }
+.p-dias svg { width: 32px; height: 32px; color: var(--sol); margin: 4px 0; }
+.p-dias b { font-size: 20px; font-weight: 600; }
+.p-dias em { font-style: normal; font-size: 16px; color: var(--texto-3); }
+
+/* fotos (lembranças) */
+.modulo.tipo-fotos, .modulo.tipo-conteudos, .modulo.tipo-carrossel { padding: 0; }
+.fotos { position: absolute; inset: 0; }
+.fotos .slide { position: absolute; inset: 0; opacity: 0; transition: opacity 1.4s ease; }
+.fotos .slide.on { opacity: 1; }
+.fotos .slide.on .img { animation: kenburns 14s ease-out both; }
+.img { width: 100%; height: 100%; display: block; }
+.legenda { position: absolute; left: 0; right: 0; bottom: 0; padding: 60px 30px 26px; background: linear-gradient(transparent, rgba(0, 0, 0, .62)); display: flex; flex-direction: column; gap: 4px; }
+.legenda b { font-size: 26px; font-weight: 600; }
+.legenda small { font-size: 18px; color: var(--texto-2); }
+
+/* agenda */
+.eventos { display: flex; flex-direction: column; gap: 4px; }
+.evento { display: flex; align-items: center; gap: 14px; height: 40px; font-size: 20px; min-width: 0; }
+.evento b { font-weight: 600; min-width: 64px; font-variant-numeric: tabular-nums; }
+.evento span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; color: var(--texto-2); }
+
+/* listas com caixinha */
+.checks { display: flex; flex-direction: column; gap: 4px; overflow: hidden; }
+.checks.colunas { display: grid; grid-template-columns: 1fr 1fr; column-gap: 24px; }
+.item { display: flex; align-items: center; gap: 12px; height: 38px; font-size: 20px; min-width: 0; text-align: left; }
+.item span { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; flex: 1; }
+.caixa { width: 26px; height: 26px; border-radius: 8px; border: 2px solid var(--caixa-borda); display: grid; place-items: center; flex: none; }
+.caixa svg { width: 16px; height: 16px; }
+.item.feito .caixa { background: var(--ok); border-color: var(--ok); color: #fff; }
+.item.feito span { color: var(--texto-3); text-decoration: line-through; }
+
+/* datas */
+.data-prox { display: flex; flex-direction: column; gap: 2px; margin-top: auto; }
+.data-prox b { font-size: 34px; font-weight: 600; line-height: 1.1; }
+.data-prox span { font-size: 18px; color: var(--texto-2); }
+.data-prox em { font-style: normal; font-size: 22px; font-weight: 600; color: var(--alerta); margin-top: 6px; }
+
+/* cardápio */
+.refeicoes { display: flex; flex-direction: column; gap: 10px; }
+.refeicoes small { display: block; font-size: 14px; letter-spacing: .08em; text-transform: uppercase; color: var(--texto-3); }
+.refeicoes b { display: block; font-size: 19px; font-weight: 500; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* recado */
+.modulo.tipo-recado { background: linear-gradient(160deg, color-mix(in srgb, var(--alerta) 30%, transparent), transparent 70%), rgb(var(--vidro-tom) / var(--vidro-opac)); }
+.recado { display: flex; flex-direction: column; height: 100%; gap: 10px; }
+.recado p { margin: 0; font-size: 21px; line-height: 1.32; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.recado small { margin-top: auto; display: flex; align-items: center; gap: 8px; font-size: 17px; color: var(--texto-2); }
+
+/* hábitos */
+.habito { display: grid; justify-items: center; align-content: center; gap: 10px; height: 100%; }
+.habito .anel, .habito .num { grid-area: 1 / 1; }
+.habito .num { display: flex; flex-direction: column; align-items: center; align-self: center; gap: 2px; }
+.habito .num svg { width: 22px; height: 22px; color: var(--destaque); }
+.habito .num b { font-size: 24px; font-weight: 600; }
+.habito .num em { font-style: normal; font-size: 16px; color: var(--texto-3); font-weight: 400; }
+.habito > span { font-size: 20px; color: var(--texto-2); }
+.anel circle:last-child { transition: stroke-dashoffset .6s ease; }
+
+/* notícias */
+.giro { position: relative; flex: 1; }
+.giro-item { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 6px; opacity: 0; transform: translateY(12px); transition: opacity .7s, transform .7s; }
+.giro-item.on { opacity: 1; transform: none; }
+.giro-item small { font-size: 16px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--destaque); }
+.giro-item b { font-size: 25px; font-weight: 500; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+
+/* vídeo */
+.conteudo { position: absolute; inset: 0; }
+.conteudo .slide { position: absolute; inset: 0; opacity: 0; transition: opacity 1.2s ease; }
+.conteudo .slide.on { opacity: 1; }
+.conteudo .sombra, .tela-video .sombra { position: absolute; inset: 0; background: linear-gradient(transparent 30%, rgba(0, 0, 0, .7)); }
+.conteudo .play { position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%); width: 76px; height: 76px; border-radius: 50%; display: grid; place-items: center; background: rgba(255, 255, 255, .22); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border: 1.5px solid rgba(255, 255, 255, .35); }
+.conteudo .play svg { width: 30px; height: 30px; margin-left: 4px; }
+.conteudo .legenda { background: none; padding: 0 30px 24px; }
+.conteudo .legenda b { font-size: 24px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+/* armazém */
+.vencendo { display: flex; flex-direction: column; gap: 8px; margin-top: auto; }
+.vencendo div { display: flex; justify-content: space-between; gap: 8px; font-size: 19px; }
+.vencendo em { font-style: normal; font-weight: 600; color: var(--alerta); white-space: nowrap; }
+.vencendo em.urgente { color: var(--perigo); }
+.selo-tipo { position: absolute; top: 20px; left: 22px; display: flex; align-items: center; gap: 8px; height: 36px; padding: 0 14px; border-radius: 99px; background: rgba(0, 0, 0, .38); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); font-size: 16px; font-weight: 500; }
+.selo-tipo svg { width: 18px; height: 18px; }
+.modulo.h1.w1 .conteudo .play { display: none; }
+
+/* tarefas: estrela das que estão em destaque */
+.estrelinha { flex: none; width: 18px; height: 18px; color: var(--alerta); display: grid; place-items: center; }
+.estrelinha svg { width: 16px; height: 16px; }
+
+/* próximos eventos: dia antes da hora */
+.evento em { font-style: normal; font-size: 16px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--texto-3); min-width: 92px; white-space: nowrap; }
+
+/* carrossel das tarefas em destaque */
+.carrossel { position: absolute; inset: 0; overflow: hidden; }
+.carrossel.vazio { display: grid; place-items: center; color: var(--ok); }
+.carrossel.vazio svg { width: 64px; height: 64px; }
+.carta { position: absolute; inset: 0; padding: 26px 28px 46px; display: flex; flex-direction: column; gap: 10px; text-align: left;
+  background: linear-gradient(150deg, color-mix(in srgb, var(--cor) 34%, transparent), transparent 72%);
+  opacity: 0; transform: translateX(60px); transition: opacity .35s ease, transform .6s cubic-bezier(.2, .8, .2, 1); }
+.carta.on { opacity: 1; transform: none; transition: opacity .6s ease .35s, transform .8s cubic-bezier(.2, .8, .2, 1) .35s; }
+.carta.saiu { transform: translateX(-60px); }
+.carta-cab { display: flex; align-items: center; gap: 10px; font-size: 18px; font-weight: 600; color: var(--alerta); }
+.carta-cab svg { width: 22px; height: 22px; }
+.carta > b { font-size: 30px; font-weight: 600; line-height: 1.18; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.modulo.h2 .carta > b { font-size: 46px; -webkit-line-clamp: 4; margin-top: auto; }
+.carta-pe { display: flex; align-items: center; gap: 10px; font-size: 19px; color: var(--texto-2); margin-top: auto; }
+.modulo.h2 .carta-pe { margin-top: 18px; }
+.carta-pe .caixa { background: var(--ok); border-color: var(--ok); color: #fff; }
+.carta.feita > b { color: var(--texto-3); text-decoration: line-through; }
+.pontinhos { position: absolute; left: 28px; bottom: 20px; display: flex; gap: 6px; }
+.pontinhos i { width: 8px; height: 8px; border-radius: 99px; background: var(--ponto-off); transition: width .4s, background .4s; }
+.pontinhos i.on { width: 26px; background: var(--texto); }
+
+/* produtos e contas: valor e vencimento das contas */
+.item em.conta { font-style: normal; font-size: 16px; color: var(--texto-3); white-space: nowrap; flex: none; }
+.item em.conta.urgente { color: var(--perigo); font-weight: 600; }
+.item.grande em.conta { font-size: 20px; }
+
+/* tarefas: "Em breve" (hoje, atrasadas, futuras) e "Sem data" em blocos; à direita, a hora de hoje ou o dia */
+.tarefas-t { gap: 10px; }
+.grupo-t { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.grupo-t h4, .cheio-tarefas h4 { margin: 0; height: 26px; display: flex; align-items: center; font-size: 15px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--texto-3); flex: none; }
+.item em.quando { font-style: normal; font-size: 16px; color: var(--texto-3); white-space: nowrap; flex: none; font-variant-numeric: tabular-nums; }
+.item em.quando.hoje { color: var(--texto); font-weight: 600; }
+.item em.quando.atrasada { color: var(--perigo); font-weight: 600; }
+.carta-cab.atrasada { color: var(--perigo); }
+
+/* calendário: tarefa com dia leva uma caixinha na cor da pessoa */
+.caixa.caixa-ev { width: 18px; height: 18px; border-radius: 6px; border-color: var(--cor); }
+
+/* lembranças: foto ou vídeo cobrindo o módulo */
+img.img, video.img { object-fit: cover; }
+.mini-foto { position: relative; }
+.mini-foto .play { position: absolute; inset: 0; display: grid; place-items: center; color: #fff; }
+.mini-foto .play svg { width: 30px; height: 30px; filter: drop-shadow(0 2px 6px rgba(0, 0, 0, .5)); }
+
+/* hábitos: emoji no lugar do ícone; periódico mostra quanto falta (hoje = em destaque) */
+.habito .num .emoji { font-style: normal; font-size: 24px; line-height: 1; }
+.habito.periodico .num b { font-size: 20px; }
+.habito.hoje .anel circle:last-child { stroke: var(--alerta); }
+
+/* armazém: faltando 2 dias ou menos fica em destaque */
+.vencendo div.destaque { margin: 0 -10px; padding: 4px 10px; border-radius: 10px; background: color-mix(in srgb, var(--perigo) 22%, transparent); }
+
+/* receitas: carrossel de fotos com o nome (no lugar do cardápio) */
+.modulo.tipo-receitas { padding: 0; }
+.receitas { position: absolute; inset: 0; }
+.receitas .slide { position: absolute; inset: 0; opacity: 0; transition: opacity 1.2s ease; }
+.receitas .slide.on { opacity: 1; }
+.receitas .slide.on .img { animation: kenburns 14s ease-out both; }
+.receitas .sombra { position: absolute; inset: 0; background: linear-gradient(transparent 35%, rgba(0, 0, 0, .72)); }
+.receitas .legenda { background: none; padding: 0 24px 22px; }
+.receitas .legenda b { font-size: 22px; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.receitas .legenda small { font-size: 15px; }
+.receitas .pontinhos { left: auto; right: 22px; bottom: auto; top: 30px; }
+.modulo.w1 .receitas .selo-tipo { display: none; }
+.modulo.w1 .receitas .pontinhos { top: 22px; }
+
+/* hábito de todo dia: feito ou não (sem meta) */
+.habito.feito .anel circle:last-child { stroke: var(--ok); }
+.habito .num b.ok { color: var(--ok); display: grid; place-items: center; }
+.habito .num b.ok svg { width: 22px; height: 22px; }
+
+/* conteúdos, módulo grande (3 × 3) com subdivisões: em pé = capa à esquerda e textos ao lado; deitado = capa em cima e textos embaixo */
+.modulo.tipo-conteudos:has(.conteudo.grande) { padding: 0; }
+.conteudo.grande .slide { display: grid; gap: 22px; padding: 22px; }
+.cg-vertical { grid-template-columns: auto minmax(0, 1fr); }
+.cg-horizontal { grid-template-rows: auto minmax(0, 1fr); }
+.cg-capa { position: relative; border-radius: 24px; overflow: hidden; background: rgba(0, 0, 0, .25); }
+.cg-vertical .cg-capa { height: 100%; aspect-ratio: 9 / 16; }
+.cg-horizontal .cg-capa { width: 100%; aspect-ratio: 16 / 9; }
+.cg-capa .play { top: 50%; }
+.cg-capa .selo-tipo { top: 16px; left: 16px; }
+.cg-info { display: flex; flex-direction: column; gap: 8px; min-height: 0; overflow: hidden; }
+.cg-info small { font-size: 16px; color: var(--texto-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; flex: none; }
+.cg-info b { font-size: 26px; font-weight: 600; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; flex: none; }
+.cg-info > p { margin: 0; font-size: 18px; line-height: 1.4; color: var(--texto-2); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; flex: none; }
+.cg-vertical .cg-info > p { -webkit-line-clamp: 6; }
+.cg-coment { position: relative; flex: 1; min-height: 70px; margin-top: auto; }
+.cg-coment .giro-item { position: absolute; inset: 0; display: flex; align-items: flex-end; opacity: 0; transform: translateY(10px); transition: opacity .6s, transform .6s; }
+.cg-coment .giro-item.on { opacity: 1; transform: none; }
+.cg-coment p { margin: 0; padding: 12px 16px; border-radius: 18px 18px 18px 6px; background: var(--superficie-2); font-size: 17px; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+
+/* ícones do tempo realistas (clima.js): um pouco maiores que os de linha, com sombra suave */
+.clima-ic { filter: drop-shadow(0 4px 8px rgba(0, 0, 0, .22)); overflow: visible; }
+.t-faixa .clima-ic { width: 36px; height: 36px; }
+.p-dias .clima-ic { width: 46px; height: 46px; margin: 0; }
+.t-agora .clima-ic { width: 84px; height: 84px; }
+
+/* prioridade da tarefa: bandeira (1 vermelha, 2 amarela, 3 azul; 4 não aparece) */
+.bandeira { flex: none; width: 18px; height: 18px; display: grid; place-items: center; }
+.bandeira svg { width: 16px; height: 16px; }
+.bandeira.p1 { color: #ff5c5c; } .bandeira.p2 { color: #ffb020; } .bandeira.p3 { color: #5b8cff; }
+.item.grande .bandeira svg { width: 22px; height: 22px; }
+
+/* item sem foto de verdade: fundo neutro com o ícone do programa (nada de imagem desenhada) */
+.sem-foto { display: grid; place-items: center; background: linear-gradient(150deg, rgba(255, 255, 255, .10), rgba(255, 255, 255, .02)); color: rgba(255, 255, 255, .35); }
+.sem-foto svg { width: 22%; max-width: 96px; min-width: 28px; height: auto; }
+
+/* calendário: os próximos eventos; o de hoje em destaque */
+.evento.hoje em { color: var(--texto); }
+
+/* tarefa: bandeira colada no fim do nome */
+.item .t-nome { display: flex; align-items: center; gap: 8px; min-width: 0; }
+.item .t-nome > span { flex: 0 1 auto; }
+
+/* lembrança inteira, sem corte: foto em pé num espaço deitado (e o contrário) fica com a própria foto borrada atrás */
+.encaixe { position: relative; overflow: hidden; background: #0b0d12; }
+.encaixe .borrado { position: absolute; inset: -8%; width: 116%; height: 116%; object-fit: cover; filter: blur(36px) brightness(.55) saturate(1.2); }
+.encaixe .encaixada { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: contain; }
+.encaixe.escuro { background: radial-gradient(circle at 50% 40%, #1d2230, #07080b); }
+.fotos .slide.on .encaixe, .palco-foto .encaixe, .cena-foto.on .encaixe { animation: none; }
+.fotos .slide.on .encaixe .borrado, .palco-foto .encaixe .borrado { animation: kenburns 14s ease-out both; }
+
+/* cartão de calendário (módulo que era "Datas"): folhinha com mês, dia grande e título */
+.cal-mini { display: flex; flex-direction: column; height: 100%; min-height: 0; }
+.cm-topo { display: flex; align-items: baseline; gap: 10px; }
+.cm-mes { font-size: 19px; font-weight: 700; letter-spacing: .1em; text-transform: uppercase; color: var(--perigo); }
+.cm-sem { font-size: 17px; color: var(--texto-3); }
+.cm-dia { font-size: 92px; font-weight: 600; line-height: .95; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+.cm-tit { margin-top: auto; font-size: 21px; font-weight: 600; line-height: 1.2; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.cm-quando { font-style: normal; font-size: 16px; font-weight: 600; color: var(--alerta); margin-top: 4px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.modulo.w2 .cm-dia, .modulo.h2 .cm-dia { font-size: 140px; }
+
+/* hábitos: um por vez, com ícone, como está, nome e de quem · de quanto em quanto tempo */
+.habitos-mini { position: relative; height: 100%; }
+.hab-slide { position: absolute; inset: 0; display: flex; flex-direction: column; gap: 6px; opacity: 0; transition: opacity .8s ease; }
+.hab-slide.on { opacity: 1; }
+.hab-topo { display: flex; align-items: flex-start; justify-content: space-between; gap: 8px; }
+.hab-ic { font-size: 52px; line-height: 1; }
+.hab-ic svg { width: 44px; height: 44px; }
+.hab-status { font-size: 15px; font-weight: 600; padding: 5px 10px; border-radius: 99px; background: var(--superficie-2); color: var(--texto-2); white-space: nowrap; }
+.hab-status.falta { background: color-mix(in srgb, var(--alerta) 24%, transparent); color: var(--alerta); }
+.hab-status.ok { background: color-mix(in srgb, var(--ok) 24%, transparent); color: var(--ok); }
+.hab-nome { margin-top: auto; font-size: 24px; font-weight: 600; line-height: 1.15; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.hab-info { display: flex; align-items: center; gap: 7px; font-size: 16px; color: var(--texto-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.habito.grande .hab-rec { font-style: normal; font-size: 18px; color: var(--texto-3); }
+.modulo.w1.h1 .cm-dia { font-size: 74px; }
+.modulo.w1.h1 .cm-tit { font-size: 19px; }
+
+/* módulo encolhido para uma linha (pouco conteúdo): linhas um pouco mais baixas para caber 4 */
+.modulo.h1.tipo-lista, .modulo.h1.tipo-tarefas { gap: 8px; }
+.modulo.h1 .checks { gap: 2px; }
+.modulo.h1 .checks .item { height: 34px; }
+.modulo.h1 .grupo-t h4 { height: 22px; }
+.modulo.h1 .tarefas-t { gap: 4px; }
+
+/* conteúdos: na troca, o texto que sai some rápido e o que entra aparece depois (nada de dois títulos sobrepostos) */
+.conteudo.grande .slide .cg-info { transition: opacity .25s ease; }
+.conteudo.grande .slide:not(.on) .cg-info { opacity: 0; }
+.conteudo.grande .slide.on .cg-info { transition: opacity .6s ease .5s; }
+/* comentários: rótulo claro, letra maior, um por vez */
+.coment-rotulo { display: flex; align-items: center; gap: 8px; font-size: 15px; font-weight: 600; letter-spacing: .06em; text-transform: uppercase; color: var(--texto-3); flex: none; }
+.coment-rotulo svg { width: 16px; height: 16px; }
+.cg-coment { display: flex; flex-direction: column; gap: 8px; }
+.coment-giro { position: relative; flex: 1; min-height: 0; }
+.coment-giro .giro-item { position: absolute; inset: 0; display: flex; align-items: flex-start; opacity: 0; transform: translateY(10px); transition: opacity .6s, transform .6s; }
+.coment-giro .giro-item.on { opacity: 1; transform: none; }
+.cg-coment .coment-giro p { margin: 0; padding: 14px 18px; border-radius: 20px 20px 20px 6px; background: var(--superficie-2); font-size: 21px; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+
+/* calendário: marcadores de compra/conta (ícone) e de lembrança (miniatura) */
+.ev-ic { flex: none; width: 20px; height: 20px; display: grid; place-items: center; color: var(--alerta); }
+.ev-ic svg { width: 18px; height: 18px; }
+.ev-foto { flex: none; width: 26px; height: 26px; border-radius: 8px; overflow: hidden; display: grid; place-items: center; background: var(--superficie-2); color: var(--texto-2); }
+.ev-foto img { width: 100%; height: 100%; object-fit: cover; }
+.ev-foto svg { width: 15px; height: 15px; }
+
+/* conteúdo grande: o vídeo vai até as bordas do módulo; os textos ganham o próprio respiro */
+.conteudo.grande .slide { padding: 0; gap: 0; }
+.conteudo.grande .cg-capa { border-radius: 0; }
+.cg-horizontal .cg-capa { width: 100%; }
+.cg-vertical .cg-capa { height: 100%; }
+.conteudo.grande .cg-info { padding: 20px 26px 22px; gap: 6px; }
+.cg-vertical .cg-info { padding: 26px 26px 24px; }
+.conteudo.grande .cg-info b { font-size: 25px; }
+.conteudo.grande .cg-info > p { font-size: 17px; -webkit-line-clamp: 2; }
+.cg-vertical .cg-info > p { -webkit-line-clamp: 5; }
+.conteudo.grande .cg-capa .selo-tipo { top: 18px; left: 18px; }
+/* comentário: balão com ícone, para ficar claro que é comentário */
+.coment-rotulo svg { width: 17px; height: 17px; color: var(--destaque); }
+.coment { display: flex; align-items: flex-start; gap: 12px; max-width: 100%; }
+.coment-ic { flex: none; width: 36px; height: 36px; border-radius: 50%; display: grid; place-items: center; background: color-mix(in srgb, var(--destaque) 30%, transparent); color: #fff; margin-top: 2px; }
+.coment-ic svg { width: 18px; height: 18px; }
+.coment p { position: relative; }
+.cg-coment { margin-top: 6px; }
+.cg-coment .coment-giro { min-height: 96px; }
+.cg-coment .coment-giro p { margin: 0; padding: 12px 18px; border-radius: 6px 20px 20px 20px; background: var(--superficie-2); font-size: 20px; line-height: 1.35; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+
+/* conteúdo 4 × 3 alinhado à grade: em pé, o vídeo ocupa 2 colunas na altura toda e o texto as outras 2;
+   deitado, o vídeo ocupa as 4 colunas nas 2 linhas de cima e o texto a linha de baixo. O vídeo preenche o espaço todo. */
+.modulo.w4 .cg-vertical { grid-template-columns: calc(var(--celula) * 2 + var(--vao) / 2) minmax(0, 1fr); grid-template-rows: none; }
+.modulo.w4 .cg-horizontal { grid-template-rows: calc(var(--celula) * 2 + var(--vao) / 2) minmax(0, 1fr); grid-template-columns: none; }
+.modulo.w4 .cg-capa { width: 100%; height: 100%; aspect-ratio: auto; }
+.modulo.w4 .cg-capa .img, .modulo.w4 .cg-capa video { object-fit: cover; }
+.modulo.w4 .cg-horizontal .cg-info { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); grid-template-rows: auto auto 1fr; column-gap: 26px; padding: 18px 26px; }
+.modulo.w4 .cg-horizontal .cg-info > small, .modulo.w4 .cg-horizontal .cg-info > b, .modulo.w4 .cg-horizontal .cg-info > p { grid-column: 1; }
+.modulo.w4 .cg-horizontal .cg-coment { grid-column: 2; grid-row: 1 / 4; margin-top: 0; }
+.modulo.w4 .cg-horizontal .cg-info > p { -webkit-line-clamp: 2; }
+.modulo.w4 .cg-vertical .cg-info { padding: 30px 30px 26px; gap: 10px; }
+.modulo.w4 .cg-vertical .cg-info b { font-size: 30px; }
+.modulo.w4 .cg-vertical .cg-info > p { font-size: 19px; -webkit-line-clamp: 6; }
+.modulo.w4 .cg-vertical .cg-coment .coment-giro { min-height: 150px; }
+/* lembranças em pé lado a lado num módulo largo ou quadrado (aproveita o espaço todo) */
+.fotos .slide.mosaico-l { display: flex; gap: 6px; background: #07080b; }
+.mosaico-l .mos-cel { position: relative; flex: 1; min-width: 0; overflow: hidden; }
+.mosaico-l .mos-cel .img { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+/* lembretes: um por vez; estrela nos em destaque */
+.lembretes { position: absolute; inset: 0; }
+.lembretes .slide { position: absolute; inset: 0; padding: 26px 28px; opacity: 0; transition: opacity .8s ease; }
+.lembretes .slide.on { opacity: 1; }
+.lem-estrela { position: absolute; top: 18px; right: 18px; width: 26px; height: 26px; display: grid; place-items: center; color: var(--alerta); }
+.lem-estrela svg { width: 22px; height: 22px; }
+.recado.grande { position: relative; }
+.modulo.tipo-recado { padding: 0; }
+.lembretes .slide p, .recado.grande.destaque p { padding-right: 28px; }
+
+/* comentário: o balão não corta (o corte de linhas fica no texto, dentro do espaço do balão) */
+.cg-coment .coment-giro p, .ct-coment .coment-giro p { display: block; overflow: visible; -webkit-line-clamp: unset; }
+.coment p > span { display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.cg-coment .coment-giro { min-height: 150px; }
+.modulo.w4 .cg-horizontal .cg-coment { align-self: stretch; }
+
+/* descrição no módulo: mais linhas antes das reticências */
+.modulo.w4 .cg-vertical .cg-info > p { -webkit-line-clamp: 8; }
+.modulo.w4 .cg-horizontal .cg-info > p { -webkit-line-clamp: 3; }
+
+/* balão do comentário cabe na coluna: o texto ocupa o que sobra ao lado do ícone (antes passava 100% + o ícone) */
+.coment { width: 100%; }
+.coment p, .cg-coment .coment-giro p, .ct-coment .coment-giro p { flex: 0 1 auto; min-width: 0; max-width: none; }
+.ct-coment, .cg-coment { min-width: 0; overflow: hidden; }
+
+.cm-nada { color: var(--texto-3); font-weight: 500; font-size: 18px; }
+
+/* armazém: cada item do tamanho de uma linha (não estica), lista a partir do topo */
+.vencendo { margin-top: 4px; }
+.vencendo > div { flex: none; align-items: center; min-height: 34px; }
+
+/* mesmo formato do módulo: a lembrança preenche tudo (corte pequeno), sem o fundo borrado */
+.slide.cobre .encaixe .encaixada { object-fit: cover; }
+.slide.cobre .encaixe .borrado { display: none; }
+
+/* conteúdo 4 × 3: o vídeo aparece inteiro (cabe), sem cortar; descrição usa o espaço de baixo, corte só no fim */
+.modulo.w4 .cg-capa { background: #000; }
+.modulo.w4 .cg-capa .img, .modulo.w4 .cg-capa video { object-fit: contain; }
+.modulo.w4 .cg-horizontal .cg-info > p { -webkit-line-clamp: 5; align-self: start; }
+.modulo.w4 .cg-vertical .cg-info > p { align-self: start; }
+.modulo.w4 .cg-info > b, .modulo.w4 .cg-info > small { align-self: start; }
+
+/* conteúdo deitado: o vídeo fica com todo o espaço que sobra (inteiro); descrição e comentários só com a altura que precisam, embaixo */
+.modulo.w4 .cg-horizontal { grid-template-rows: minmax(0, 1fr) auto; }
+.modulo.w4 .cg-horizontal .cg-info { grid-template-rows: auto auto auto; padding: 16px 26px 20px; }
+.modulo.w4 .cg-horizontal .cg-coment .coment-giro { min-height: 112px; }
+.modulo.w4 .cg-capa video, .modulo.w4 .cg-capa .img { object-fit: contain; }
+
+/* hábito em 2 × 1: ícone ao lado do título, situação no canto */
+.modulo.w2.h1 .hab-slide { display: grid; grid-template-columns: auto minmax(0, 1fr) auto; grid-template-rows: 1fr auto; column-gap: 18px; row-gap: 4px; align-items: center; }
+.modulo.w2.h1 .hab-topo { display: contents; }
+.modulo.w2.h1 .hab-ic { grid-column: 1; grid-row: 1 / 3; font-size: 64px; }
+.modulo.w2.h1 .hab-status { grid-column: 3; grid-row: 1; align-self: start; }
+.modulo.w2.h1 .hab-nome { grid-column: 2; grid-row: 1; margin-top: 0; align-self: end; font-size: 26px; }
+.modulo.w2.h1 .hab-info { grid-column: 2 / 4; grid-row: 2; align-self: start; }
+
+/* módulo "agora": folhinha e hora juntas, separadas por um picote (como canhoto de calendário de destacar) */
+.agora-mod { display: grid; grid-template-columns: minmax(0, 1fr) 28px minmax(0, 1fr); height: 100%; min-height: 0; }
+.ag-folha { display: flex; flex-direction: column; min-width: 0; min-height: 0; }
+.ag-folha .cm-dia { font-size: 76px; }
+.ag-folha .cm-tit { font-size: 18px; }
+.ag-picote { position: relative; justify-self: center; width: 0; height: calc(100% + 52px); margin-top: -26px; border-left: 3px dashed rgba(255, 255, 255, .22); }
+.ag-picote::before, .ag-picote::after { content: ''; position: absolute; left: -15px; width: 28px; height: 28px; border-radius: 50%; background: rgba(0, 0, 0, .35); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08); }
+.ag-picote::before { top: -14px; } .ag-picote::after { bottom: -14px; }
+.ag-hora { display: flex; flex-direction: column; justify-content: center; gap: 8px; padding-left: 6px; min-width: 0; }
+.ag-hora b { font-size: 66px; font-weight: 600; letter-spacing: -.04em; line-height: 1; font-variant-numeric: tabular-nums; }
+.ag-hora span { display: flex; align-items: center; gap: 8px; font-size: 18px; color: var(--texto-2); }
+.ag-hora span .clima-ic { width: 32px; height: 32px; }
+
+/* folhinha dentro do módulo agora: número do dia menor (a regra de folhinha 2 × 1 deixava enorme e empurrava o evento) */
+.modulo .agora-mod .cm-dia { font-size: 72px; }
+.modulo .agora-mod .cm-tit { font-size: 18px; -webkit-line-clamp: 2; }
+
+/* hábito 2 × 1 (caprichado): ícone num círculo à esquerda, nome e "de quem · quando" no centro, selo da situação à direita;
+   tudo centralizado na altura */
+.modulo.w2.h1 .hab-slide { display: grid; grid-template-columns: 84px minmax(0, 1fr) auto; grid-template-rows: 1fr 1fr; column-gap: 20px; row-gap: 6px; align-items: center; }
+.modulo.w2.h1 .hab-topo { display: contents; }
+.modulo.w2.h1 .hab-ic { grid-column: 1; grid-row: 1 / 3; align-self: center; width: 84px; height: 84px; border-radius: 50%; display: grid; place-items: center; font-size: 46px; line-height: 1;
+  background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, .18), rgba(255, 255, 255, .05)); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .12); }
+.modulo.w2.h1 .hab-nome { grid-column: 2; grid-row: 1; align-self: end; margin: 0; font-size: 25px; line-height: 1.15; -webkit-line-clamp: 1; }
+.modulo.w2.h1 .hab-info { grid-column: 2; grid-row: 2; align-self: start; font-size: 16px; }
+.modulo.w2.h1 .hab-status { grid-column: 3; grid-row: 1 / 3; align-self: center; font-size: 15px; padding: 7px 14px; }
+
+/* relógio largo com o tempo de hoje: hora | agora | próximas horas, separados por linhas finas */
+.relogio-tempo { display: grid; grid-template-columns: auto auto minmax(0, 1fr); align-items: center; column-gap: 34px; height: 100%; }
+.relogio-tempo .relogio { padding-right: 34px; border-right: 1px solid rgba(255, 255, 255, .12); }
+.relogio-tempo .relogio .hora { font-size: 92px; }
+.rt-agora { display: flex; align-items: center; gap: 16px; padding-right: 34px; border-right: 1px solid rgba(255, 255, 255, .12); }
+.rt-agora .clima-ic { width: 82px; height: 82px; }
+.rt-agora div { display: flex; flex-direction: column; gap: 2px; }
+.rt-agora b { font-size: 52px; font-weight: 600; line-height: 1; }
+.rt-agora span { font-size: 18px; color: var(--texto); white-space: nowrap; }
+.rt-agora small { font-size: 15px; color: var(--texto-3); white-space: nowrap; }
+.rt-horas { display: flex; justify-content: space-between; gap: 8px; min-width: 0; }
+.rt-horas div { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.rt-horas small { font-size: 15px; color: var(--texto-3); }
+.rt-horas .clima-ic { width: 38px; height: 38px; }
+.rt-horas b { font-size: 19px; font-weight: 600; }
+
+/* hábito 2 × 1: nome em até 2 linhas (não corta quando cabe) */
+.modulo.w2.h1 .hab-nome { -webkit-line-clamp: 2; font-size: 24px; line-height: 1.12; }
+
+/* hábitos 2 × 1: "Hábitos" no cabeçalho; embaixo o nome; embaixo o ícone com de quem · quando; situação no canto */
+.habitos-mini.largo { position: relative; flex: 1; min-height: 0; height: auto; }
+.habitos-mini.largo .hab-slide { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: flex-end; gap: 6px; padding: 0; }
+.modulo.w2.h1 .habitos-mini.largo .hab-slide { display: flex; grid-template-columns: none; grid-template-rows: none; }
+.habitos-mini.largo .hab-status { position: absolute; top: -46px; right: 0; }
+.habitos-mini.largo .hab-nome { margin: 0; font-size: 26px; line-height: 1.15; -webkit-line-clamp: 1; }
+.habitos-mini.largo .hab-info { display: flex; align-items: center; gap: 8px; font-size: 17px; }
+.habitos-mini.largo .hab-info .hab-ic { width: auto; height: auto; background: none; box-shadow: none; font-size: 26px; line-height: 1; margin-right: 2px; }
+.modulo.w2.h1.tipo-habitos .mod-cab { padding-right: 120px; }
+
+.modulo.w2.h1 .habitos-mini.largo .hab-nome, .modulo.w2.h1 .habitos-mini.largo .hab-info { align-self: stretch; text-align: left; }
+.modulo.w2.h1 .habitos-mini.largo .hab-slide { justify-content: center; gap: 8px; }
+
+/* partes do dia do hábito: três bolinhas ligadas; acesa = parte marcada (manhã amarela, tarde laranja, noite roxa) */
+.partes-hab { display: flex; align-items: center; flex: none; }
+.partes-hab .ph { width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--superficie-2); color: var(--texto-3); transition: background .3s, color .3s; }
+.partes-hab .ph svg { width: 20px; height: 20px; opacity: .55; }
+.partes-hab b { width: 12px; height: 4px; background: var(--superficie-2); }
+.partes-hab .ph.on { color: #fff; box-shadow: 0 4px 14px rgba(0, 0, 0, .25); }
+.partes-hab .ph.on svg { opacity: 1; }
+.partes-hab .ph-manha.on { background: #f5b82e; }
+.partes-hab .ph-tarde.on { background: #f07b2f; }
+.partes-hab .ph-noite.on { background: #8b6cf0; }
+/* 2 × 1: texto à esquerda, partes do dia à direita */
+.modulo.w2.h1 .habitos-mini.largo .hab-slide { flex-direction: row; align-items: center; justify-content: space-between; gap: 16px; }
+.hab-texto { display: flex; flex-direction: column; gap: 8px; min-width: 0; }
+/* 1 × 1: partes do dia pequenas no alto, ao lado do ícone */
+.modulo.w1 .partes-hab .ph { width: 28px; height: 28px; }
+.modulo.w1 .partes-hab .ph svg { width: 15px; height: 15px; }
+.modulo.w1 .partes-hab b { width: 6px; height: 3px; }
+
+/* ícone do hábito (Streamline Flex, no lugar do emoji) */
+.habitos-mini.largo .hab-info .hab-ic svg { width: 24px; height: 24px; }
+.modulo.w2.h1 .hab-ic svg { width: 40px; height: 40px; }
+
+/* tarefa favorita: marcador com check (cor de destaque) */
+.estrelinha .icm { width: 17px; height: 17px; }
+.item.grande .estrelinha .icm { width: 22px; height: 22px; }
+.carta-cab .icm { width: 22px; height: 22px; }
+
+/* calendário: ícone do evento (bolo, calendário com coração…) na cor da pessoa */
+.ev-ic.ev-cor { color: var(--cor); }
+.ev-ic .icm, .ev-ic svg { width: 20px; height: 20px; }
+
+/* hábitos: giro com os pontinhos no rodapé (um por hábito; o aceso é o da vez) e o selo "Faltam X dias" em destaque */
+.hab-giro { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; }
+.hab-giro > .habitos-mini { flex: 1; min-height: 0; height: auto; }
+.pontinhos.hab-pontos { position: static; flex: none; }
+.hab-falta { align-self: flex-start; display: inline-flex; align-items: center; height: 30px; padding: 0 12px; border-radius: 99px; font-style: normal; font-size: 16px; font-weight: 600; white-space: nowrap; background: color-mix(in srgb, var(--alerta) 24%, transparent); color: var(--alerta); }
+.hab-falta.hoje { background: var(--alerta); color: #111; }
+.habitos-mini:not(.largo) .hab-falta + .hab-nome { margin-top: 6px; }
+/* hábitos em pílulas: o ícone num círculo da cor do hábito, "de quem" em cima e "quando" embaixo, selo "Faltam X dias" à direita.
+   Passam em páginas (data-slides); os pontinhos no rodapé contam as páginas. */
+.hab-pags { position: relative; flex: 1; min-height: 0; }
+.hab-pag { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; gap: 12px; opacity: 0; transition: opacity .8s ease; }
+.hab-pag.on { opacity: 1; }
+.hab-pil { display: flex; align-items: center; gap: 16px; min-height: 84px; padding: 12px 18px 12px 12px; border-radius: 999px; background: var(--superficie-2); flex: none; min-width: 0; }
+.hab-circ { width: 60px; height: 60px; border-radius: 50%; display: grid; place-items: center; flex: none; background: color-mix(in srgb, var(--cor) 28%, transparent); color: var(--cor); }
+.hab-circ svg { width: 30px; height: 30px; }
+.hp-txt { display: flex; flex-direction: column; gap: 3px; min-width: 0; flex: 1; }
+.hp-txt small { display: flex; align-items: center; gap: 7px; font-size: 16px; color: var(--texto-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hp-txt b { font-size: 21px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.hab-pil .hab-falta { align-self: center; flex: none; }
+/* 1 coluna: sem o cabeçalho, pílula em pé (círculo em cima) */
+.modulo.w1.tipo-habitos .mod-cab { display: none; }
+.modulo.w1 .hab-pil { flex-direction: column; justify-content: center; gap: 8px; min-height: 0; height: 100%; padding: 14px 10px; border-radius: 30px; text-align: center; }
+.modulo.w1 .hab-pag { justify-content: stretch; }
+.modulo.w1 .hab-circ { width: 52px; height: 52px; }
+.modulo.w1 .hab-circ svg { width: 26px; height: 26px; }
+.modulo.w1 .hp-txt { align-items: center; flex: none; width: 100%; }
+.modulo.w1 .hp-txt small { font-size: 14px; max-width: 100%; justify-content: center; }
+.modulo.w1 .hp-txt b { font-size: 17px; max-width: 100%; }
+.modulo.w1 .hab-pil .hab-falta { height: 24px; font-size: 13px; padding: 0 10px; }
+/* pílula do hábito em 3 linhas: nome grande, de quem (menor), calendário pequeno com o tempo */
+.hp-txt { gap: 2px; }
+.hp-txt .hp-nome { font-size: 21px; font-weight: 600; line-height: 1.15; }
+.hp-txt .hp-quem { font-size: 14px; color: var(--texto-2); }
+.hp-txt .hp-quem .ponto { width: 8px; height: 8px; }
+.hp-txt .hp-quando { display: flex; align-items: center; gap: 6px; font-size: 14px; color: var(--texto-3); }
+.hp-txt .hp-quando svg { width: 13px; height: 13px; flex: none; }
+.hab-pil { min-height: 88px; padding-top: 10px; padding-bottom: 10px; }
+.modulo.w1 .hp-txt .hp-nome { font-size: 16px; max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.modulo.w1 .hp-txt .hp-quem { display: none; }
+.modulo.w1 .hp-txt .hp-quando { font-size: 12px; justify-content: center; max-width: 100%; }
+/* calendário com até 2 colunas: cada evento em duas partes (dia e hora em cima, título embaixo em até 2 linhas).
+   Coluna que quebra para o lado: o evento que não cabe inteiro vai para uma coluna escondida (nada cortado ao meio). */
+.eventos.duas { flex: 1; min-height: 0; display: flex; flex-direction: column; flex-wrap: wrap; align-content: flex-start; column-gap: 80px; row-gap: 14px; overflow: hidden; }
+.evento2 { width: 100%; display: flex; flex-direction: column; gap: 3px; min-width: 0; }
+.ev-quando { display: flex; align-items: center; gap: 9px; height: 24px; min-width: 0; }
+.ev-quando em { font-style: normal; font-size: 15px; font-weight: 600; letter-spacing: .04em; text-transform: uppercase; color: var(--texto-3); white-space: nowrap; }
+.ev-quando b { font-size: 15px; font-weight: 600; color: var(--texto-2); font-variant-numeric: tabular-nums; }
+.evento2.hoje .ev-quando em { color: var(--texto); }
+.ev-tit { font-size: 19px; line-height: 1.25; color: var(--texto); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; word-break: break-word; }
+.modulo.w1 .ev-tit { font-size: 17px; }
+.modulo.w1 .ev-quando { gap: 7px; }
+/* módulo Mês: o mês em quadradinhos. Dia que passou = rabisco desenhado um a um ao aparecer (--i = ordem);
+   dia com acontecimento = ícone na cor da pessoa (no futuro com contorno); hoje aceso. */
+.mes-mod { height: 100%; display: flex; flex-direction: column; gap: 10px; min-height: 0; }
+.ms-cab { display: flex; align-items: baseline; justify-content: center; gap: 10px; flex: none; }
+.ms-cab b { font-size: 24px; font-weight: 700; }
+.ms-cab small { font-size: 16px; color: var(--texto-3); }
+.ms-corpo { flex: 1; min-height: 0; max-width: 100%; align-self: center; display: flex; flex-direction: column; gap: 6px; }
+.ms-sem { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; flex: none; }
+.ms-sem span { text-align: center; font-size: 12px; font-weight: 600; color: var(--texto-3); }
+.ms-grade { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; }
+.ms-d { position: relative; border-radius: 22%; background: var(--superficie-2); display: grid; place-items: center; min-width: 0; min-height: 0; overflow: hidden; }
+.ms-d.fora { background: var(--superficie); opacity: .5; }
+.ms-d b { font-size: 17px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.ms-d.passou b { color: var(--texto-3); }
+.ms-d.hoje { background: var(--destaque); color: #fff; box-shadow: 0 6px 18px color-mix(in srgb, var(--destaque) 45%, transparent); }
+.ms-d.hoje b, .ms-d.hoje .ms-num { color: #fff; }
+.ms-ic { display: grid; place-items: center; color: var(--cor); width: 55%; height: 55%; }
+.ms-ic svg, .ms-ic .icm { width: 100%; height: 100%; }
+.ms-num { position: absolute; left: 12%; top: 6%; font-size: 10px; font-weight: 600; color: var(--texto-3); line-height: 1; }
+.ms-mais { position: absolute; right: 8%; bottom: 6%; font-style: normal; font-size: 9px; font-weight: 700; color: var(--texto-2); }
+.ms-d.vem { box-shadow: inset 0 0 0 2.5px var(--cor); background: color-mix(in srgb, var(--cor) 14%, var(--superficie-2)); }
+.ms-d.tem.passou .ms-ic { opacity: .55; }
+.ms-risco { position: absolute; inset: 8%; width: 84%; height: 84%; fill: none; stroke: #6aa8ff; stroke-width: 3.2; stroke-linecap: round; stroke-linejoin: round; pointer-events: none; }
+.ms-risco path { stroke-dasharray: 1; stroke-dashoffset: 1; animation: ms-risca .5s ease-out forwards; animation-delay: calc(.35s + var(--i, 0) * .07s); }
+@keyframes ms-risca { to { stroke-dashoffset: 0; } }
+.modulo.w2.h2 .ms-d b { font-size: 16px; }/* quadradinhos sempre quadrados: a folhinha usa o maior tamanho que cabe na largura e na altura do módulo */
+.mes-mod { container-type: size; }
+.ms-corpo { flex: none; width: min(100cqw, calc((100cqh - 44px) * var(--r))); aspect-ratio: var(--r); }
+/* rabisco leve: o número continua aparecendo por baixo */
+.ms-risco { inset: 14%; width: 72%; height: 72%; stroke-width: 2.4; opacity: .85; }
+.ms-d.passou b { color: var(--texto-2); }.mes-mod { justify-content: center; }
+
+/* hábito com emoji (em vez do ícone): o emoji no círculo colorido */
+.hab-circ .emoji { font-style: normal; font-size: 30px; line-height: 1; }
+.modulo.w1 .hab-circ .emoji { font-size: 26px; }
+/* módulo em destaque: a estrela fica no canto e os pontinhos do canto (receitas) vão para o lado dela */
+.modulo.destacado .receitas .pontinhos { right: 64px; }
+
+/* calendário: fim de semana um pouco mais apagado e feriado com um leve tom coral (número e bandeirinha) — pedido do Marlon em 21/11/2026 */
+.ms-sem span.fds { opacity: .55; }
+.ms-d.fds:not(.hoje):not(.feriado):not(.vem) { background: color-mix(in srgb, var(--superficie-2) 55%, transparent); }
+.ms-d.fds:not(.hoje) b { color: var(--texto-2); }
+.ms-d.feriado:not(.hoje):not(.vem) { background: color-mix(in srgb, var(--feriado) 15%, var(--superficie-2)); }
+.ms-d.feriado:not(.hoje) b, .ms-d.feriado:not(.hoje) .ms-num { color: var(--feriado); }
+
+/* ---------- tarefas em destaque (Marlon, 21/11/2026), a partir do cartão de saldo que ele mandou ----------
+   três camadas (modulos.js, carrossel): painel em cima (cor ou imagem, escurecido no alto; a pessoa e a etiqueta de quando),
+   bolinhas paradas sobre a borda do painel (cor da tarefa e bandeira da prioridade; a da vez cresce) e cartão de vidro embaixo com
+   o título. Na troca, o painel sai e entra por cima e o cartão de baixo por baixo. Em 1 de altura ou de largura, só o painel. */
+.td-carrossel { display: flex; flex-direction: column; padding: 14px; }
+.td-topos { position: relative; flex: 1 1 auto; min-height: 0; }
+.td-carrossel .carta { padding: 0; display: block; background: none; transform: translateY(-36px); }
+.td-carrossel .carta.on { transform: none; }
+.td-carrossel .carta.saiu { transform: translateY(-36px); }
+.td-painel { position: relative; height: 100%; border-radius: 30px; overflow: hidden; color: #fff; text-align: center;
+  display: flex; flex-direction: column; align-items: center; justify-content: center; padding: 60px 24px 44px;
+  background: radial-gradient(80% 70% at 40% 4%, color-mix(in srgb, var(--c2) 55%, #fff) 0%, transparent 64%), linear-gradient(170deg, var(--c2) 0%, var(--c1) 88%);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, .45), 0 12px 28px -14px color-mix(in srgb, var(--c1) 85%, transparent); }
+.td-painel > * { position: relative; z-index: 1; }
+.td-painel > .td-img { position: absolute; inset: 0; z-index: 0; width: 100%; height: 100%; object-fit: cover; }
+.td-painel > .td-brilho { position: absolute; inset: 0; z-index: 0; pointer-events: none; background: linear-gradient(180deg, rgba(255, 255, 255, .14), transparent 40%); }
+.td-painel.com-img > .td-brilho { background: linear-gradient(180deg, transparent 50%, rgba(0, 0, 0, .25)); }
+/* escurecido no alto, indo para o transparente: a pessoa e a etiqueta ficam legíveis em qualquer cor ou foto */
+.td-painel > .td-sombra { position: absolute; inset: 0; z-index: 0; pointer-events: none; background: linear-gradient(180deg, rgba(0, 0, 0, .45) 0%, rgba(0, 0, 0, .16) 34%, transparent 62%); }
+.td-quem { position: absolute; top: 16px; left: 16px; display: inline-flex; align-items: center; gap: 8px; height: 34px; padding: 0 14px 0 12px; border-radius: 99px;
+  font-size: 16px; font-weight: 600; white-space: nowrap; background: rgba(0, 0, 0, .34); }
+.td-quem i { width: 10px; height: 10px; border-radius: 50%; background: var(--cor); box-shadow: 0 0 0 2px rgba(255, 255, 255, .7); }
+.td-centro { display: flex; flex-direction: column; align-items: center; gap: 12px; max-width: 100%; min-height: 0; }
+.td-pill { display: inline-flex; align-items: center; gap: 8px; height: 40px; padding: 0 20px; border-radius: 99px; font-size: 19px; font-weight: 600; white-space: nowrap;
+  background: rgba(0, 0, 0, .22); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .72); }
+.td-pill.perto { background: rgba(240, 150, 0, .92); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .4); }
+.td-pill.atrasada { background: rgba(232, 52, 64, .92); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .35); }
+.td-pill .caixa { width: 20px; height: 20px; border-radius: 6px; border: 2px solid #fff; background: #fff; color: var(--c1); display: grid; place-items: center; }
+.td-pill .caixa svg { width: 12px; height: 12px; }
+.td-tit-topo { display: none; font-size: 30px; font-weight: 700; line-height: 1.12; letter-spacing: -.01em; color: #fff; text-shadow: 0 2px 12px rgba(0, 0, 0, .3);
+  -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+/* bolinhas paradas sobre a borda do painel: a cor da tarefa e a bandeira; a da vez cresce, as outras ficam menores */
+.td-bolhas { position: relative; z-index: 3; display: flex; justify-content: center; gap: 10px; margin-top: -27px; flex: none; padding: 0 10px; }
+.td-bolhas > i { width: min(54px, calc((100% - 10px * (var(--n) - 1)) / var(--n))); aspect-ratio: 1; border-radius: 50%; display: grid; place-items: center; flex: none;
+  background: radial-gradient(80% 70% at 40% 10%, color-mix(in srgb, var(--c2) 55%, #fff), transparent 70%), linear-gradient(170deg, var(--c2), var(--c1));
+  box-shadow: 0 0 0 3px rgba(255, 255, 255, .7), 0 8px 18px -6px rgba(0, 0, 0, .45); transform: scale(.78); opacity: .8; transition: transform .6s cubic-bezier(.2, .8, .2, 1), opacity .6s, box-shadow .6s; }
+.td-bolhas > i.on { transform: none; opacity: 1; box-shadow: 0 0 0 3.5px #fff, 0 10px 22px -6px rgba(0, 0, 0, .5); }
+.td-band { display: grid; place-items: center; filter: drop-shadow(0 0 1.5px rgba(255, 255, 255, .95)) drop-shadow(0 1px 2px rgba(0, 0, 0, .35)); }
+.td-band svg { width: 22px; height: 22px; }
+.td-band.p1 svg, .td-prio.p1 svg { color: #ff4d57; }
+.td-band.p2 svg, .td-prio.p2 svg { color: #ffb020; }
+.td-band.p3 svg, .td-prio.p3 svg { color: #4f8cff; }
+/* cartão de baixo: o título (e a prioridade); sai e entra por baixo */
+.td-baixos { position: relative; flex: none; height: 106px; margin-top: 12px; }
+.td-baixo { position: absolute; inset: 0; display: flex; flex-direction: column; justify-content: center; gap: 6px; padding: 14px 20px; border-radius: 24px; text-align: left;
+  background: var(--superficie); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .16), inset 0 0 0 1px rgba(255, 255, 255, .07);
+  opacity: 0; transform: translateY(36px); transition: opacity .35s ease, transform .6s cubic-bezier(.2, .8, .2, 1); }
+.td-baixo.on { opacity: 1; transform: none; transition: opacity .6s ease .35s, transform .8s cubic-bezier(.2, .8, .2, 1) .35s; }
+.td-baixo.saiu { transform: translateY(36px); }
+.td-tit { font-size: 25px; font-weight: 700; line-height: 1.16; color: var(--texto); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.td-prio { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; color: var(--texto-3); }
+.td-prio svg { width: 14px; height: 14px; }
+/* na 2 × 2 as bolinhas fazem as vezes dos pontinhos; o selo de destaque do módulo vira o círculo do canto */
+.modulo.h2 .td-carrossel .pontinhos { display: none; }
+.modulo.tipo-carrossel .selo-destaque { top: 30px; right: 30px; width: 38px; height: 38px; background: rgba(0, 0, 0, .3); box-shadow: inset 0 0 0 1.5px rgba(255, 255, 255, .7); color: #fff; z-index: 4; }
+/* 1 de altura ou de largura: só o painel, com o título dentro e os pontinhos brancos embaixo */
+.modulo.h1 .td-carrossel, .modulo.w1 .td-carrossel { padding: 12px; }
+.modulo.h1 .td-bolhas, .modulo.h1 .td-baixos, .modulo.w1 .td-bolhas, .modulo.w1 .td-baixos { display: none; }
+.modulo.h1 .td-tit-topo, .modulo.w1 .td-tit-topo { display: -webkit-box; }
+.modulo.h1 .td-painel { padding: 54px 22px 40px; border-radius: 28px; }
+.modulo.h1 .td-centro { gap: 10px; }
+.modulo.h1 .td-pill { height: 32px; font-size: 16px; padding: 0 15px; }
+.modulo.w1 .td-quem { display: none; }
+.modulo.w1 .td-painel { padding: 18px 16px 36px; }
+.modulo.w1 .td-tit-topo { font-size: 23px; -webkit-line-clamp: 3; }
+.modulo.w1 .td-pill { font-size: 14px; height: 28px; padding: 0 12px; }
+.td-carrossel .pontinhos { left: 50%; transform: translateX(-50%); bottom: 26px; z-index: 2; }
+.td-carrossel .pontinhos i { background: rgba(255, 255, 255, .45); }
+.td-carrossel .pontinhos i.on { background: #fff; }
+/* feita: painel apagado e título riscado */
+.td-carrossel .carta.feita .td-painel { filter: saturate(.25) brightness(.85); }
+.td-baixo.feita .td-tit, .carta.feita .td-tit-topo { text-decoration: line-through; opacity: .7; }
+/* subtítulo = o que estava entre parênteses no nome; o cartão de baixo cresce um pouco quando tem */
+.td-tit-sub { font-size: 16px; font-weight: 500; color: var(--texto-2); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; margin-top: -2px; }
+.td-baixos:has(.td-tit-sub) { height: 124px; }
+.td-baixo { gap: 4px; }
+.td-tit-topo-sub { display: none; font-size: 17px; font-weight: 500; color: rgba(255, 255, 255, .85); max-width: 100%; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 8px rgba(0, 0, 0, .35); margin-top: -4px; }
+.modulo.h1 .td-tit-topo-sub { display: block; }
+.modulo.w1 .td-tit-topo-sub { display: block; font-size: 14px; }
+/* com foto nos tamanhos pequenos o título fica sobre a imagem: escurece mais */
+.modulo.h1 .td-painel.com-img > .td-brilho, .modulo.w1 .td-painel.com-img > .td-brilho { background: rgba(0, 0, 0, .42); }
+/* ajustes dele (21/11/2026): etiqueta embaixo do painel, perto das bolinhas; título maior; borda interna na cor da bandeira */
+.modulo.h2 .td-painel { justify-content: flex-end; padding-bottom: 46px; }
+.td-tit { font-size: 30px; }
+.td-tit-sub { font-size: 17px; }
+.td-painel.prio1::after, .td-painel.prio2::after, .td-painel.prio3::after { content: ''; position: absolute; inset: 0; z-index: 2; border-radius: inherit; pointer-events: none; box-shadow: inset 0 0 0 5px var(--borda-prio); }
+.td-painel.prio1 { --borda-prio: rgba(255, 77, 87, .6); }
+.td-painel.prio2 { --borda-prio: rgba(255, 176, 32, .6); }
+.td-painel.prio3 { --borda-prio: rgba(79, 140, 255, .6); }
+/* pontinhos dos hábitos no centro (pedido do Marlon em 21/11/2026) */
+.pontinhos.hab-pontos { align-self: center; justify-content: center; }
+/* letras D e S do cabeçalho do mês em vermelho sutil (fim de semana), no lugar do apagado */
+.ms-sem span.fds { opacity: 1; color: color-mix(in srgb, var(--feriado) 75%, var(--texto-3)); }
+/* ajustes dele (21/11/2026, 2ª rodada): mais espaço para o título e menos para o painel; título cresce com o módulo */
+.td-baixos, .td-baixos:has(.td-tit-sub) { height: auto; flex: 0 0 32%; min-height: 118px; }
+.td-tit { font-size: 32px; }
+.modulo.h3 .td-baixos { flex-basis: 36%; }
+.modulo.h3 .td-tit { font-size: 46px; }
+.modulo.h3 .td-tit-sub { font-size: 22px; }
+.modulo.h3 .td-baixo { padding: 22px 28px; border-radius: 28px; }
+/* nos módulos com bolinhas (2 de altura ou mais) os pontinhos não aparecem */
+.modulo:not(.h1):not(.w1) .td-carrossel .pontinhos { display: none; }
+/* sem imagem: a cor mais forte em cima e mais transparente embaixo (deixa ver o vidro do módulo) */
+.td-painel:not(.com-img) { background: radial-gradient(80% 70% at 40% 4%, color-mix(in srgb, var(--c2) 50%, #fff) 0%, transparent 62%),
+  linear-gradient(180deg, color-mix(in srgb, var(--c2) 94%, transparent) 0%, color-mix(in srgb, var(--c1) 78%, transparent) 55%, color-mix(in srgb, var(--c1) 28%, transparent) 100%); }
+/* borda da prioridade mais grossa; a das urgentes (prioridade 1) tem um brilho da cor dela girando em volta */
+.td-painel.prio1::after, .td-painel.prio2::after, .td-painel.prio3::after { box-shadow: inset 0 0 0 8px var(--borda-prio); }
+@property --td-ang { syntax: '<angle>'; inherits: false; initial-value: 0deg; }
+.td-painel.prio1::before { content: ''; position: absolute; inset: 0; z-index: 3; border-radius: inherit; padding: 8px; pointer-events: none;
+  background: conic-gradient(from var(--td-ang), transparent 0deg, transparent 210deg, rgba(255, 160, 165, .25) 260deg, rgba(255, 215, 218, .9) 320deg, transparent 360deg);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
+  animation: td-giro 3.2s linear infinite; }
+@keyframes td-giro { to { --td-ang: 360deg; } }
+
+/* Próximos eventos (Marlon, 21/11/2026): quando | data com calendário | hora com relógio (ou uma linha até o texto) | texto.
+   Largo (3+ colunas): tudo numa linha, em colunas alinhadas; estreito: quando, data e hora em cima e o texto embaixo. */
+.prox { display: flex; flex-direction: column; gap: 4px; min-height: 0; }
+.px { display: grid; grid-template-columns: 26px 116px 160px 104px minmax(0, 1fr); align-items: center; column-gap: 14px; height: 40px; font-size: 20px; min-width: 0; }
+.px-quando { font-style: normal; font-size: 15px; font-weight: 700; letter-spacing: .05em; text-transform: uppercase; color: var(--texto-3); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.px.atrasada .px-quando, .px.atrasada .px-data { color: var(--perigo); }
+.px-data, .px-hora { display: inline-flex; align-items: center; gap: 8px; font-weight: 600; font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--texto-2); }
+.px-hora { color: var(--texto); }
+.px-data svg, .px-hora svg { width: 18px; height: 18px; flex: none; opacity: .7; }
+.px-linha { height: 2px; border-radius: 2px; align-self: center; background: linear-gradient(90deg, color-mix(in srgb, var(--texto) 12%, transparent), color-mix(in srgb, var(--texto) 34%, transparent)); }
+.px-tit { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; color: var(--texto); }
+.prox:not(.larga) .px { grid-template-columns: 26px auto auto minmax(0, 1fr); grid-template-rows: auto auto; height: auto; row-gap: 2px; column-gap: 12px; font-size: 18px; }
+.prox:not(.larga) .px-tit { grid-column: 2 / -1; }
+.prox:not(.larga) .px-data, .prox:not(.larga) .px-hora { font-size: 16px; }
+/* ajustes dele (21/11/2026, 3ª rodada) ----------
+   borda da prioridade em degradê até o transparente (forte em cima, some embaixo); o brilho das urgentes gira na mesma cor, com a cauda sumindo */
+.td-painel.prio1::after, .td-painel.prio2::after, .td-painel.prio3::after { box-shadow: none; padding: 7px;
+  background: linear-gradient(180deg, var(--borda-prio) 0%, color-mix(in srgb, var(--borda-prio) 45%, transparent) 55%, transparent 100%);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
+.td-painel.prio1 { --borda-prio: rgba(255, 77, 87, .85); }
+.td-painel.prio2 { --borda-prio: rgba(255, 176, 32, .85); }
+.td-painel.prio3 { --borda-prio: rgba(79, 140, 255, .85); }
+.td-painel.prio1::before { padding: 7px; background: conic-gradient(from var(--td-ang), transparent 0deg, transparent 200deg, rgba(255, 77, 87, .15) 250deg, rgba(255, 110, 118, .95) 330deg, transparent 360deg); }
+/* fundo sem imagem: degradê contínuo, sem faixa no meio, e sem ficar transparente demais embaixo (a borda de baixo continua visível) */
+.td-painel:not(.com-img) { background: radial-gradient(80% 70% at 40% 4%, color-mix(in srgb, var(--c2) 45%, #fff) 0%, transparent 60%),
+  linear-gradient(180deg, color-mix(in srgb, var(--c2) 92%, transparent) 0%, color-mix(in srgb, var(--c1) 62%, transparent) 100%); }
+.td-painel > .td-sombra { background: linear-gradient(180deg, rgba(0, 0, 0, .34) 0%, rgba(0, 0, 0, .1) 28%, transparent 48%); }
+/* bolinhas na borda de baixo do painel: só um quarto delas fica sobre o painel, o resto para fora */
+.td-bolhas { margin-top: -14px; }
+.td-baixos, .td-baixos:has(.td-tit-sub) { margin-top: 10px; }
+.modulo.h2 .td-painel { padding-bottom: 30px; }
+/* sem imagem (Marlon, 21/11/2026, pediu várias vezes): a cor é só um véu translúcido — ~50% em cima indo a ~8% embaixo —
+   para aparecer o fundo (wallpaper borrado pelo vidro do módulo); brilho do topo mais leve. Nada de cor chapada. */
+.td-painel:not(.com-img) { background: radial-gradient(70% 60% at 40% 0%, rgba(255, 255, 255, .16) 0%, transparent 70%),
+  linear-gradient(180deg, color-mix(in srgb, var(--c2) 50%, transparent) 0%, color-mix(in srgb, var(--c1) 26%, transparent) 50%, color-mix(in srgb, var(--c1) 8%, transparent) 100%);
+  box-shadow: inset 0 1px 1px rgba(255, 255, 255, .3), inset 0 0 0 1px rgba(255, 255, 255, .08); }
+.td-painel:not(.com-img) > .td-brilho { background: none; }
+.td-painel:not(.com-img) > .td-sombra { background: linear-gradient(180deg, rgba(0, 0, 0, .22) 0%, transparent 34%); }
+/* vermelho da borda das urgentes mais fechado (pedido do Marlon em 21/11/2026) */
+.td-painel.prio1 { --borda-prio: rgba(196, 22, 40, .9); }
+.td-painel.prio1::before { background: conic-gradient(from var(--td-ang), transparent 0deg, transparent 200deg, rgba(196, 22, 40, .2) 250deg, rgba(222, 38, 56, .95) 330deg, transparent 360deg); }
+/* o brilho girando vale para todas as bandeiras (vermelha, amarela e azul), cada uma na sua cor (pedido do Marlon em 21/11/2026) */
+.td-painel.prio2::before, .td-painel.prio3::before { content: ''; position: absolute; inset: 0; z-index: 3; border-radius: inherit; padding: 7px; pointer-events: none;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude;
+  animation: td-giro 3.2s linear infinite; }
+.td-painel.prio2::before { background: conic-gradient(from var(--td-ang), transparent 0deg, transparent 200deg, rgba(230, 150, 10, .2) 250deg, rgba(255, 190, 60, .95) 330deg, transparent 360deg); }
+.td-painel.prio3::before { background: conic-gradient(from var(--td-ang), transparent 0deg, transparent 200deg, rgba(40, 100, 230, .2) 250deg, rgba(90, 150, 255, .95) 330deg, transparent 360deg); }
+
+/* vídeo do módulo de conteúdos preenche o espaço, sem barras pretas (pedido do Marlon em 21/11/2026; antes era contain) */
+.cg-capa .img, .cg-capa video, .modulo.w4 .cg-capa .img, .modulo.w4 .cg-capa video { object-fit: cover; }
+.cg-capa { background: none; }
+/* letra branca legível em qualquer fundo (o vidro ficou mais transparente nos Ajustes): sombra suave no texto dos módulos
+   (tema escuro) e um véu escuro atrás do título e da descrição do conteúdo */
+:root:not([data-tema="claro"]) .vidro, :root:not([data-tema="claro"]) .modulo { text-shadow: 0 1px 2px rgba(0, 0, 0, .45), 0 0 16px rgba(0, 0, 0, .3); }
+:root:not([data-tema="claro"]) .conteudo.grande .cg-info { background: linear-gradient(180deg, rgba(0, 0, 0, .18), rgba(0, 0, 0, .34)); }
+
+/* contraste (pedido do Marlon em 21/11/2026, "na versão clara está tendo problemas") ----------
+   texto sobre foto ou vídeo é SEMPRE branco, em qualquer tema: as cores do tema são trocadas só dentro dessas áreas */
+.legenda, .selo-tipo, .td-painel, .cg-capa, .rec-capa, .conteudo:not(.grande) .slide, .receitas .slide, .lembranca, .cena {
+  --texto: #fff; --texto-2: rgba(255, 255, 255, .84); --texto-3: rgba(255, 255, 255, .66); }
+.legenda, .selo-tipo { color: #fff; text-shadow: 0 1px 3px rgba(0, 0, 0, .55), 0 0 18px rgba(0, 0, 0, .35); }
+/* tema claro: sem efeito na letra (o halo deixava o texto cinza e borrado); o contraste vem do vidro, que se ajusta ao brilho do fundo */
+:root[data-tema="claro"] .legenda, :root[data-tema="claro"] .selo-tipo, :root[data-tema="claro"] .td-painel { text-shadow: 0 1px 3px rgba(0, 0, 0, .55), 0 0 18px rgba(0, 0, 0, .35); }
+/* conteúdos em pé (Marlon, 23/11/2026): o 2 × 3 é o "grande em pé" — vídeo em pé tocando na altura toda (cover) e, por cima, embaixo,
+   de onde é, o título em até 3 linhas e o começo da descrição. O 1 × 2 fica só com a capa e o título (o caminho dos pequenos). */
+.conteudo.em-pe .cg-pe .img { position: absolute; inset: 0; object-fit: cover; }
+.conteudo.em-pe .sombra { background: linear-gradient(transparent 45%, rgba(0, 0, 0, .78)); }
+.conteudo.em-pe .legenda { gap: 8px; padding: 0 28px 28px; }
+.conteudo.em-pe .legenda small { font-size: 17px; color: rgba(255, 255, 255, .78); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.conteudo.em-pe .legenda b { font-size: 30px; font-weight: 600; line-height: 1.2; white-space: normal; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.conteudo.em-pe .legenda p { margin: 0; font-size: 18px; line-height: 1.4; color: rgba(255, 255, 255, .82); display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.conteudo.em-pe .play { top: 45%; }
+.modulo.w1 .conteudo .legenda { padding: 0 18px 18px; }
+.modulo.w1 .conteudo .legenda b { white-space: normal; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; font-size: 21px; line-height: 1.2; }
+.modulo.w1 .conteudo .selo-tipo { top: 14px; left: 14px; }
+/* ---------- otimização (23/11/2026): o brilho girando na borda das bandeiras era um degradê redesenhado a cada quadro (@property);
+   agora é o mesmo degradê parado girando com rotate (só a placa de vídeo trabalha). Mesmo desenho, mesma velocidade, mesmas cores. */
+.td-painel.prio1::before, .td-painel.prio2::before, .td-painel.prio3::before { content: none; animation: none; }
+.td-painel > .td-anel { position: absolute; inset: 0; z-index: 3; border-radius: inherit; padding: 7px; pointer-events: none; overflow: hidden; container-type: size;
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0); -webkit-mask-composite: xor; mask-composite: exclude; }
+.td-anel::before { content: ''; position: absolute; left: 50%; top: 50%; width: calc(100cqw + 100cqh + 28px); aspect-ratio: 1; translate: -50% -50%;
+  background: conic-gradient(from 0deg, transparent 0deg, transparent 200deg, var(--anel-a) 250deg, var(--anel-b) 330deg, transparent 360deg);
+  animation: td-anel 3.2s linear infinite; will-change: transform; }
+@keyframes td-anel { to { rotate: 360deg; } }
+.td-painel.prio1 > .td-anel { --anel-a: rgba(196, 22, 40, .2); --anel-b: rgba(222, 38, 56, .95); }
+.td-painel.prio2 > .td-anel { --anel-a: rgba(230, 150, 10, .2); --anel-b: rgba(255, 190, 60, .95); }
+.td-painel.prio3 > .td-anel { --anel-a: rgba(40, 100, 230, .2); --anel-b: rgba(90, 150, 255, .95); }
+/* tarefa que não está à vista no carrossel: o brilho dela para (voltava a girar invisível o tempo todo) */
+.carta:not(.on) .td-anel::before { animation-play-state: paused; }
+/* manchas do fundo escondidas pelo wallpaper: param de animar (ficavam se mexendo invisíveis, borradas em 110 px) */
+#fundo.com-papel .mancha { animation-play-state: paused; }

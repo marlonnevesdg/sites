@@ -1,0 +1,72 @@
+<!doctype html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Controle remoto · Painel Info</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@400;500;600;700&display=swap">
+<link rel="stylesheet" href="css/controle.css?v=7">
+</head>
+<body>
+<div id="celular">
+  <div id="tela">
+    <div id="status">
+      <b id="hora">--:--</b>
+      <span id="ilha"></span>
+      <span id="sinais">
+        <svg viewBox="0 0 18 12" width="18" height="12" fill="currentColor"><rect x="0" y="8" width="3" height="4" rx="1"/><rect x="5" y="5.5" width="3" height="6.5" rx="1"/><rect x="10" y="3" width="3" height="9" rx="1"/><rect x="15" y="0" width="3" height="12" rx="1"/></svg>
+        <svg viewBox="0 0 16 12" width="16" height="12" fill="currentColor"><path d="M8 2.2c2.3 0 4.4.9 6 2.4l1.2-1.3A10.4 10.4 0 0 0 8 .4 10.4 10.4 0 0 0 .8 3.3L2 4.6a8.6 8.6 0 0 1 6-2.4Zm0 3.6c1.3 0 2.5.5 3.4 1.3l1.2-1.3A6.8 6.8 0 0 0 8 4a6.8 6.8 0 0 0-4.6 1.8l1.2 1.3c.9-.8 2.1-1.3 3.4-1.3Zm0 3.6c.4 0 .7.1 1 .3L8 11.6 7 9.7c.3-.2.6-.3 1-.3Z"/></svg>
+        <svg viewBox="0 0 27 13" width="27" height="13"><rect x=".5" y=".5" width="23" height="12" rx="3.8" fill="none" stroke="currentColor" opacity=".4"/><rect x="2.5" y="2.5" width="16" height="8" rx="2" fill="currentColor"/><path d="M25 4.5v4c.8-.3 1.4-1.1 1.4-2s-.6-1.7-1.4-2Z" fill="currentColor" opacity=".45"/></svg>
+      </span>
+    </div>
+
+    <header id="cabeca">
+      <div id="tv"><span id="tv-icone"></span><div><b id="tv-nome">Procurando a TV…</b><small id="tv-estado"></small></div></div>
+      <button type="button" id="abrir-tv">Abrir a TV</button>
+    </header>
+
+    <nav id="canais" aria-label="Canais"></nav>
+
+    <div id="modo"><button type="button" data-modo="video">Vídeo</button><button type="button" data-modo="botoes">Botões</button><button type="button" data-modo="touch">Touchpad</button></div>
+
+    <div id="area">
+      <div id="dpad">
+        <button type="button" class="seta cima" data-tecla="ArrowUp" aria-label="Para cima"></button>
+        <button type="button" class="seta baixo" data-tecla="ArrowDown" aria-label="Para baixo"></button>
+        <button type="button" class="seta esq" data-tecla="ArrowLeft" aria-label="Para a esquerda"></button>
+        <button type="button" class="seta dir" data-tecla="ArrowRight" aria-label="Para a direita"></button>
+        <button type="button" id="ok" data-tecla="Enter">OK</button>
+      </div>
+      <div id="touch"><i id="dedo"></i><small>Deslize para mover · toque para OK</small></div>
+      <div id="video">
+        <b id="vd-titulo"></b>
+        <div id="vd-linha" aria-label="Linha do tempo do vídeo"><div id="vd-trilho"><i id="vd-andou"></i></div><i id="vd-pino"><b id="vd-bolha">0:00</b></i></div>
+        <div id="vd-tempos"><span id="vd-agora">0:00</span><span id="vd-total">0:00</span></div>
+        <div id="vd-console">
+          <button type="button" class="vd-pulo esq" data-video="pular" data-s="-10" aria-label="Voltar 10 segundos"></button>
+          <button type="button" class="vd-pulo dir" data-video="pular" data-s="10" aria-label="Adiantar 10 segundos"></button>
+          <button type="button" id="vd-play" data-video="alternar" aria-label="Tocar ou pausar"></button>
+        </div>
+      </div>
+    </div>
+
+    <div id="baixo">
+      <div id="medidor" aria-label="Nível do volume"></div>
+      <div id="vol-cima"><span>VOL</span><button type="button" class="redondo" data-tecla="AudioVolumeUp" aria-label="Aumentar o volume"><i id="ic-mais"></i></button></div>
+      <button type="button" class="redondo" data-tecla="Escape"><i id="ic-voltar"></i><span>Voltar</span></button>
+      <button type="button" class="redondo" id="mudo" data-tecla="AudioVolumeMute"><i id="ic-mudo"></i><span id="mudo-txt">Mudo</span></button>
+      <button type="button" class="redondo" data-tecla="AudioVolumeDown" aria-label="Diminuir o volume"><i id="ic-menos"></i></button>
+    </div>
+
+    <i id="barra-home"></i>
+  </div>
+</div>
+
+<script src="../app/js/icones.js?v=11"></script>
+<script src="../app/js/icones-flex.js"></script>
+<script src="js/util.js?v=13"></script>
+<script src="js/controle.js?v=8"></script>
+</body>
+</html>

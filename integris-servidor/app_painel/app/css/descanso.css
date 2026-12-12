@@ -1,0 +1,144 @@
+/* Descanso de tela e pareamento */
+#descanso { position: fixed; inset: 0; z-index: 100; background: #000; opacity: 0; transition: opacity .6s; overflow: hidden; }
+#descanso.on { opacity: 1; }
+.d-palco { position: absolute; left: 50%; top: 50%; width: 1920px; height: 1080px; transform: translate(-50%, -50%) scale(var(--escala)); overflow: hidden; }
+.cena { position: absolute; inset: 0; opacity: 0; transition: opacity 1.4s ease; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px;
+  background: radial-gradient(circle at 20% 20%, var(--mancha-a), transparent 55%), radial-gradient(circle at 80% 30%, var(--mancha-b), transparent 55%), radial-gradient(circle at 50% 100%, var(--mancha-c), transparent 60%), var(--fundo); }
+.cena.on { opacity: 1; }
+.cena-foto { background: #000; }
+.cena-foto .kb { position: absolute; inset: 0; }
+.cena-foto.on .img { animation: kenburns 11s linear both; }
+.legenda-grande { position: absolute; left: 90px; bottom: 80px; display: flex; flex-direction: column; gap: 6px; text-shadow: 0 4px 30px rgba(0, 0, 0, .6); }
+.legenda-grande b { font-size: 64px; font-weight: 600; }
+.legenda-grande small { font-size: 30px; color: var(--texto-2); }
+.cena-relogio .hora { font-size: 280px; font-weight: 600; letter-spacing: -.05em; line-height: 1; font-variant-numeric: tabular-nums; }
+.cena-relogio .data { font-size: 46px; color: var(--texto-2); }
+.cena-relogio .clima { display: flex; align-items: center; gap: 16px; font-size: 32px; color: var(--texto-2); margin-top: 20px; }
+.cena-relogio .clima svg { width: 60px; height: 60px; color: #ffd36e; }
+.cena-relogio .clima b { color: #fff; font-size: 48px; font-weight: 500; }
+.cena-data > svg { width: 150px; height: 150px; color: var(--alerta); }
+.cena-data b { font-size: 120px; font-weight: 600; }
+.cena-data span { font-size: 42px; color: var(--texto-2); }
+.destaque-selo { display: flex; align-items: center; gap: 14px; font-size: 30px; font-weight: 600; color: var(--alerta); margin-bottom: 70px; }
+.destaque-selo svg { width: 34px; height: 34px; }
+.destaque-mod { transform: scale(1.9); transform-origin: center; cursor: default; }
+.destaque-mod.w1 { width: var(--celula); } .destaque-mod.w2 { width: calc(var(--celula) * 2 + var(--vao)); } .destaque-mod.w3 { width: calc(var(--celula) * 3 + var(--vao) * 2); }
+.destaque-mod.h1 { height: var(--celula); } .destaque-mod.h2 { height: calc(var(--celula) * 2 + var(--vao)); }
+.cena.on .destaque-mod { animation: destaque-entra 1.2s cubic-bezier(.2, .9, .3, 1) both; }
+.relogio-canto { position: absolute; top: 50px; right: 70px; z-index: 5; font-size: 40px; font-weight: 600; text-shadow: 0 2px 20px rgba(0, 0, 0, .5); font-variant-numeric: tabular-nums; }
+
+/* pareamento */
+#pareamento { position: absolute; inset: 0; display: grid; place-items: center; z-index: 50; }
+.par-caixa { display: flex; align-items: center; gap: 80px; padding: 70px 80px; border-radius: 56px; }
+.par-lado { display: flex; flex-direction: column; gap: 34px; width: 640px; }
+.par-marca { display: flex; align-items: center; gap: 16px; font-size: 30px; }
+.par-marca svg { width: 44px; height: 44px; }
+.par-marca b { font-weight: 700; }
+.par-marca span { color: var(--texto-3); font-weight: 400; }
+.par-codigo { font-size: 128px; font-weight: 600; letter-spacing: .06em; font-variant-numeric: tabular-nums; line-height: 1; }
+.par-passos { display: flex; gap: 14px; }
+.par-passos span { display: flex; align-items: center; gap: 10px; height: 54px; padding: 0 22px; border-radius: 999px; background: var(--superficie); font-size: 21px; color: var(--texto-2); }
+.par-passos svg { width: 22px; height: 22px; }
+.par-aprovar { align-self: flex-start; display: flex; align-items: center; gap: 12px; height: 70px; padding: 0 36px; border-radius: 999px; background: #fff; color: #111; font-size: 24px; font-weight: 600; }
+.par-aprovar svg { width: 24px; height: 24px; }
+.par-qr { width: 400px; height: 400px; padding: 26px; border-radius: 36px; background: #fff; }
+.par-qr svg { width: 100%; height: 100%; }
+
+/* lembranças em mosaico: várias juntas, inteiras, entrando uma depois da outra */
+.cena-mosaico { background: #05060a; }
+.mosaico { position: absolute; inset: 70px 80px; display: flex; gap: 28px; }
+.mos-item { position: relative; flex-basis: 0; min-width: 0; border-radius: 34px; overflow: hidden; opacity: 0; transform: translateY(40px) scale(.96); box-shadow: 0 30px 80px rgba(0, 0, 0, .5); }
+.cena-mosaico.on .mos-item { animation: mos-entra 1.1s cubic-bezier(.2, .8, .2, 1) both; animation-delay: calc(var(--i) * .7s); }
+@keyframes mos-entra { to { opacity: 1; transform: none; } }
+.mos-item .img { position: absolute; inset: 0; width: 100%; height: 100%; }
+.mos-legenda { position: absolute; left: 30px; right: 30px; bottom: 26px; font-size: 34px; font-weight: 600; text-shadow: 0 3px 20px rgba(0, 0, 0, .7); }
+
+/* ← → no controle: a cena nova entra pelo lado (--de) e a velha sai pelo outro (--para), como passar páginas */
+.cena.lado { transform: translateX(var(--de)); transition: transform .7s cubic-bezier(.2, .8, .2, 1), opacity .45s ease; }
+.cena.lado.on { transform: translateX(0); }
+.cena.saindo-lado { transform: translateX(var(--para)); opacity: 0; transition: transform .7s cubic-bezier(.2, .8, .2, 1), opacity .7s ease; }
+/* conteúdo favorito no descanso: o vídeo inteiro (sem som) sobre a capa borrada, título embaixo à esquerda */
+.cena-conteudo { background: #000; }
+.cena-conteudo .cf-fundo { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; filter: blur(50px) brightness(.55); transform: scale(1.2); }
+.cena-conteudo .cf-video { position: absolute; inset: 70px 120px 170px; width: calc(100% - 240px); height: calc(100% - 240px); object-fit: contain; border-radius: 30px; }
+.cena-conteudo .cf-tit { position: absolute; left: 120px; right: 120px; bottom: 60px; display: flex; flex-direction: column; gap: 8px; align-items: flex-start; text-align: left; }
+.cena-conteudo .cf-tit small { display: flex; align-items: center; gap: 10px; font-size: 24px; font-weight: 600; color: #ffd36e; }
+.cena-conteudo .cf-tit small svg, .cena-conteudo .cf-tit small .icm { width: 26px; height: 26px; }
+.cena-conteudo .cf-tit b { font-size: 46px; font-weight: 700; color: #fff; text-shadow: 0 4px 20px rgba(0, 0, 0, .5); }
+/* setas no descanso: troca suave (esmaece e desliza só um pouco), não um slide de página */
+.cena.lado { transition: transform 1.1s cubic-bezier(.22, .8, .25, 1), opacity .9s ease; }
+.cena.saindo-lado { transition: transform 1.1s cubic-bezier(.22, .8, .25, 1), opacity .9s ease; }
+/* relógio do canto some quando a cena já é o relógio */
+.relogio-canto { transition: opacity .6s; }
+.relogio-canto.some { opacity: 0; }
+/* clicar na cena abre o item */
+#descanso { cursor: pointer; }
+/* wallpapers rodando atrás das cenas: duas camadas que se revezam a cada 20 s (com um zoom bem lento) e um véu escuro por cima */
+#descanso { background: #000; }
+.d-fundo { position: absolute; inset: 0; overflow: hidden; }
+.d-papel { position: absolute; inset: 0; background-size: cover; background-position: center; opacity: 0; transition: opacity 2.4s ease; }
+.d-papel.on { opacity: 1; animation: d-papel-zoom 24s linear both; }
+@keyframes d-papel-zoom { from { transform: scale(1.02); } to { transform: scale(1.1); } }
+.d-veu { position: absolute; inset: 0; background: radial-gradient(ellipse at 50% 45%, rgba(0, 0, 0, .35), rgba(0, 0, 0, .62)), linear-gradient(rgba(0, 0, 0, .15), rgba(0, 0, 0, .45)); }
+/* as cenas não têm fundo próprio: o wallpaper aparece atrás */
+.cena, .cena-foto, .cena-mosaico, .cena-conteudo { background: transparent; }
+.cena-conteudo .cf-fundo { display: none; }
+/* passar pelas setas: a cena não se move (nada de borda aparecendo); só o conteúdo dela desliza um pouco e esmaece */
+.cena.lado, .cena.lado.on, .cena.saindo-lado { transform: none; transition: opacity .9s ease; }
+.cena.lado > *:not(.kb) { translate: var(--de) 0; transition: translate 1.1s cubic-bezier(.22, .8, .25, 1); }
+.cena.lado.on > *:not(.kb) { translate: 0 0; }
+.cena.saindo-lado > *:not(.kb) { translate: var(--para) 0; transition: translate 1.1s cubic-bezier(.22, .8, .25, 1); }
+/* selo do destaque: pequeno, no canto de cima (espelha o relógio do canto), sem ficar em cima do módulo */
+.destaque-selo { position: absolute; top: 56px; left: 70px; margin: 0; font-size: 24px; gap: 10px; text-shadow: 0 2px 14px rgba(0, 0, 0, .5); }
+.destaque-selo svg { width: 26px; height: 26px; }
+/* cantos bem arredondados (squircle) em tudo do mosaico, inclusive vídeo: o Chrome não recorta vídeo animado só com border-radius,
+   então o recorte é feito com clip-path na mídia de dentro (a sombra continua na caixa) */
+.mos-item { border-radius: 48px; }
+.mos-item > .img, .mos-item > .img video, .mos-item > .img img { clip-path: inset(0 round 48px); }
+.cena-conteudo .cf-video { clip-path: inset(0 round 36px); border-radius: 36px; }
+/* destaque no descanso: bem menor e mais sutil (antes ampliava 1,9×) */
+.destaque-mod { --esc: 1.3; transform: scale(var(--esc)); }
+.destaque-mod.h2 { --esc: 1; }
+.cena.on .destaque-mod { animation: destaque-entra2 1.1s cubic-bezier(.2, .9, .3, 1) both; }
+@keyframes destaque-entra2 { from { opacity: 0; transform: scale(calc(var(--esc) * .92)); } to { opacity: 1; transform: scale(var(--esc)); } }
+.cena-destaque .destaque-mod.vidro { background: rgba(16, 18, 26, .32); border-color: rgba(255, 255, 255, .1); box-shadow: 0 20px 60px rgba(0, 0, 0, .25); }/* o recorte arredondado só na caixa de mídia (ela recorta o vídeo e a foto de dentro); o mosaico desce para não ficar sob o relógio do canto */
+.mos-item > .img video, .mos-item > .img img { clip-path: none; }
+.mosaico { inset: 130px 80px 70px; }
+/* tarefa em destaque no descanso (Marlon, 21/11/2026): sem o layout do módulo; a imagem bem grande em cima (se tiver) e o título
+   grande; em cima a etiqueta de quando, embaixo o subtítulo (parênteses), a pessoa e a prioridade. Sem imagem, um brilho da cor dela. */
+.cena-tarefa { padding: 110px 160px 120px; gap: 0; }
+.cena-tarefa > .dt-brilho { position: absolute; inset: 0; pointer-events: none; background: radial-gradient(42% 46% at 50% 50%, color-mix(in srgb, var(--c2) 40%, transparent), transparent 72%); opacity: .9; }
+.cena-tarefa.com-img > .dt-brilho { background: radial-gradient(60% 50% at 50% 35%, color-mix(in srgb, var(--c2) 26%, transparent), transparent 75%); }
+.dt-img { position: relative; width: min(1460px, 100%); flex: 1 1 auto; min-height: 0; max-height: 600px; border-radius: 48px; overflow: hidden; margin-bottom: 46px;
+  box-shadow: 0 40px 90px -30px rgba(0, 0, 0, .75), 0 0 0 1px rgba(255, 255, 255, .14); }
+.dt-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.cena-tarefa.on .dt-img img { animation: dt-zoom 14s linear both; }
+@keyframes dt-zoom { from { transform: scale(1.02); } to { transform: scale(1.1); } }
+.dt-texto { position: relative; display: flex; flex-direction: column; align-items: center; gap: 20px; max-width: 1500px; text-align: center; flex: none; }
+.dt-pill { display: inline-flex; align-items: center; height: 56px; padding: 0 30px; border-radius: 99px; font-size: 28px; font-weight: 600; color: #fff;
+  background: rgba(255, 255, 255, .12); box-shadow: inset 0 0 0 2px rgba(255, 255, 255, .6); }
+.dt-pill.perto { background: rgba(240, 150, 0, .92); box-shadow: none; }
+.dt-pill.atrasada { background: rgba(232, 52, 64, .92); box-shadow: none; }
+.dt-tit { font-size: 124px; font-weight: 700; line-height: 1.02; letter-spacing: -.03em; color: #fff; text-shadow: 0 6px 40px rgba(0, 0, 0, .45);
+  display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.cena-tarefa.com-img .dt-tit { font-size: 92px; -webkit-line-clamp: 1; }
+.dt-sub { font-size: 44px; font-weight: 500; color: rgba(255, 255, 255, .8); margin-top: -6px; }
+.cena-tarefa.com-img .dt-sub { font-size: 36px; }
+.dt-meta { display: flex; align-items: center; gap: 34px; margin-top: 8px; font-size: 30px; color: rgba(255, 255, 255, .78); }
+.dt-quem { display: inline-flex; align-items: center; gap: 12px; }
+.dt-quem i { width: 18px; height: 18px; border-radius: 50%; background: var(--cor); box-shadow: 0 0 0 3px rgba(255, 255, 255, .6); }
+.dt-prio { display: inline-flex; align-items: center; gap: 10px; }
+.dt-prio svg { width: 30px; height: 30px; }
+.dt-prio.p1 svg { color: #ff4d57; } .dt-prio.p2 svg { color: #ffb020; } .dt-prio.p3 svg { color: #4f8cff; }
+/* entrada: a imagem e o texto sobem um depois do outro */
+.cena-tarefa.on .dt-img, .cena-tarefa.on .dt-texto > * { animation: dt-entra 1s cubic-bezier(.2, .8, .2, 1) both; }
+.cena-tarefa.on .dt-texto > :nth-child(1) { animation-delay: .15s; }
+.cena-tarefa.on .dt-texto > :nth-child(2) { animation-delay: .25s; }
+.cena-tarefa.on .dt-texto > :nth-child(3) { animation-delay: .35s; }
+.cena-tarefa.on .dt-texto > :nth-child(4) { animation-delay: .45s; }
+@keyframes dt-entra { from { opacity: 0; transform: translateY(30px); } to { opacity: 1; transform: none; } }
+/* imagem com borda interna na cor da bandeira (prioridade 1 a 3) */
+.dt-img.prio1::after, .dt-img.prio2::after, .dt-img.prio3::after { content: ''; position: absolute; inset: 0; border-radius: inherit; pointer-events: none; box-shadow: inset 0 0 0 8px var(--borda-prio); }
+.dt-img.prio1 { --borda-prio: rgba(255, 77, 87, .6); } .dt-img.prio2 { --borda-prio: rgba(255, 176, 32, .6); } .dt-img.prio3 { --borda-prio: rgba(79, 140, 255, .6); }
+/* com foto: o título vai em até 2 linhas (a foto encolhe para caber) */
+.cena-tarefa.com-img .dt-tit { font-size: 84px; -webkit-line-clamp: 2; }

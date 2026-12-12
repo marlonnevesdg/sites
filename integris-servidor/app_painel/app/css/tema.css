@@ -1,0 +1,73 @@
+/* Painel Info — o visual inteiro sai daqui. Medidas em px do palco de 1920 × 1080 (a escala ajusta para a tela). */
+:root {
+  --fonte: 'Onest', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+
+  /* fundo (o ambiente do painel pinta as manchas; ver ajustes.js) */
+  --fundo: #0c1424;
+  --mancha-a: #1d6f8f;
+  --mancha-b: #5b3f9c;
+  --mancha-c: #1f8a70;
+
+  /* vidro dos módulos: tom escuro por cima do desfoque. data-vidro troca a opacidade (ajustes) */
+  --vidro-tom: 22 26 38;
+  --vidro-opac: .52;
+  --vidro-brilho: rgba(255, 255, 255, .10);
+  --vidro-borda: rgba(255, 255, 255, .16);
+  --vidro-desfoque: 44px;
+  --vidro-leve-opac: .38;
+
+  --texto: #ffffff;
+  --texto-2: rgba(255, 255, 255, .74);
+  --texto-3: rgba(255, 255, 255, .5);
+  --superficie: rgba(255, 255, 255, .08);     /* caixinhas dentro do módulo */
+  --superficie-2: rgba(255, 255, 255, .14);
+
+  --destaque: #4f8cff;
+  --ok: #3ccf7a;
+  --alerta: #ffb020;
+  --perigo: #ff6464;
+  --feriado: #ff8f80;                          /* feriado no calendário (bandeirinha, número, tom do dia) */
+
+  --raio: 40px;          /* módulos */
+  --raio-m: 22px;        /* caixinhas */
+  --raio-p: 14px;
+  --celula: 230px;       /* lado de uma célula da grade */
+  --vao: 24px;           /* espaço entre módulos */
+  --escala: 1;
+
+  --sol: #ffd36e;                              /* ícones de tempo */
+  --caixa-borda: rgba(255, 255, 255, .5);     /* caixinha das listas */
+  --ponto-off: rgba(255, 255, 255, .38);      /* bolinhas apagadas */
+  --foco-cor: rgba(255, 255, 255, .95);       /* anel do controle */
+  --inverso: #ffffff;                         /* aba e chip escolhidos */
+  --inverso-texto: #14161d;
+}
+
+/* módulos claros (Ajustes): vidro branco e texto escuro. Sobre fotos e vídeos o texto continua branco. */
+:root[data-tema="claro"] {
+  --vidro-tom: 244 245 248;
+  --vidro-opac: .62;
+  --vidro-leve-opac: .55;
+  --vidro-brilho: rgba(255, 255, 255, .55);
+  --vidro-borda: rgba(255, 255, 255, .7);
+  --texto: #14161d;
+  --texto-2: rgba(20, 22, 29, .72);
+  --texto-3: rgba(20, 22, 29, .5);
+  --superficie: rgba(255, 255, 255, .58);       /* caixas brancas, um pouco mais opacas que o vidro da janela (pedido do Marlon) */
+  --superficie-2: rgba(255, 255, 255, .78);
+  --sol: #f2a20c;
+  --caixa-borda: rgba(20, 22, 29, .38);
+  --ponto-off: rgba(20, 22, 29, .25);
+  --foco-cor: #1f6bff;                        /* anel do controle no tema claro: azul vivo (o preto sumia em fundo escuro; Marlon, 21/11/2026) */
+  --inverso: #ffffff;                         /* escolhido: branco sólido como no tema escuro (preto chapado não combinava; Marlon, 21/11/2026) */
+  --inverso-texto: #14161d;
+  --destaque: #2f6fe8;
+  --alerta: #c27400;
+  --feriado: #d6453a;
+}
+.fotos, .conteudo, .palco-foto, .tela-video, .artigo-capa, .mini-foto, .cont-thumb, #descanso {
+  --texto: #fff; --texto-2: rgba(255, 255, 255, .8); --texto-3: rgba(255, 255, 255, .62); --sol: #ffd36e; color: #fff;
+}
+/* módulo de conteúdos grande: a parte de baixo (título, descrição, comentários) fica sobre o vidro, não sobre o vídeo,
+   então segue o tema — no claro, letra escura (a regra acima, de quando o módulo era só foto, deixava branco no branco) */
+:root[data-tema="claro"] .conteudo.grande .cg-info { --texto: #14161d; --texto-2: rgba(20, 22, 29, .72); --texto-3: rgba(20, 22, 29, .5); color: var(--texto); }

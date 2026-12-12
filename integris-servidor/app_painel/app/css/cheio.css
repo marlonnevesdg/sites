@@ -1,0 +1,630 @@
+/* Tela cheia de um módulo e ajustes */
+.camada.cheio { position: absolute; inset: 0; display: grid; place-items: center; background: rgba(0, 0, 0, .3); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); z-index: 20; }
+.cheio-caixa { width: 1560px; height: 900px; border-radius: 52px; padding: 36px 40px; display: flex; flex-direction: column; gap: 28px; }
+.cheio-cab { display: flex; align-items: center; gap: 18px; }
+.cheio-icone { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; background: var(--superficie-2); }
+.cheio-icone svg { width: 30px; height: 30px; }
+.cheio-titulo { flex: 1; display: flex; flex-direction: column; }
+.cheio-titulo b { font-size: 36px; font-weight: 600; }
+.cheio-titulo small { font-size: 19px; color: var(--texto-3); }
+.cheio-corpo { flex: 1; min-height: 0; overflow: auto; padding: 28px; margin: -28px; }
+
+/* relógio */
+.cheio-relogio { height: 100%; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 18px; }
+.cheio-relogio .hora { font-size: 260px; font-weight: 600; letter-spacing: -.05em; line-height: .9; font-variant-numeric: tabular-nums; }
+.cheio-relogio .data { font-size: 40px; color: var(--texto-2); }
+
+/* tempo de hoje e próximos dias */
+.cheio-tempo { display: flex; flex-direction: column; gap: 30px; }
+.cheio-tempo .agora { display: flex; align-items: center; gap: 26px; }
+.cheio-tempo .agora > svg { width: 130px; height: 130px; color: var(--sol); }
+.cheio-tempo .agora div { display: flex; flex-direction: column; gap: 6px; font-size: 22px; color: var(--texto-2); }
+.cheio-tempo .agora b { font-size: 92px; font-weight: 500; color: var(--texto); line-height: 1; }
+.cheio-tempo .agora span { display: flex; align-items: center; gap: 8px; }
+.cheio-tempo .agora span svg { width: 22px; height: 22px; }
+.horas-grade { display: grid; grid-template-columns: repeat(9, 1fr); gap: 12px; }
+.hora-c { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 16px 8px; border-radius: var(--raio-m); background: var(--superficie); font-size: 20px; }
+.hora-c svg { width: 34px; height: 34px; color: var(--sol); }
+.hora-c small { color: var(--texto-2); font-size: 18px; font-variant-numeric: tabular-nums; }
+.hora-c.passou { opacity: .45; }
+.hora-c b { font-size: 26px; font-weight: 600; }
+.hora-c em { font-style: normal; display: flex; align-items: center; gap: 4px; font-size: 16px; color: var(--texto-3); }
+.hora-c em svg { width: 14px; height: 14px; color: var(--destaque); }
+.cheio-previsao { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
+.p-card { display: grid; grid-template-columns: auto 1fr; grid-template-rows: auto auto auto; column-gap: 24px; row-gap: 6px; align-items: center; padding: 28px 30px; border-radius: 32px; background: var(--superficie); }
+.p-card small { grid-column: 1 / -1; font-size: 22px; color: var(--texto-2); }
+.p-card > svg { grid-row: 2 / 4; width: 92px; height: 92px; color: var(--sol); }
+.p-card span { font-size: 22px; }
+.p-card div b { font-size: 46px; font-weight: 600; }
+.p-card div em { font-style: normal; font-size: 30px; color: var(--texto-3); margin-left: 12px; }
+.p-card i { grid-column: 1 / -1; display: flex; align-items: center; gap: 6px; font-style: normal; font-size: 18px; color: var(--texto-3); margin-top: 8px; }
+.p-card i svg { width: 16px; height: 16px; color: var(--destaque); }
+
+/* fotos */
+.cheio-fotos { display: flex; flex-direction: column; gap: 22px; height: 100%; }
+.palco-foto { position: relative; flex: 1; border-radius: 32px; overflow: hidden; }
+.palco-foto .img { animation: kenburns 16s ease-out both; }
+.miniaturas { display: flex; gap: 16px; }
+.mini-foto { width: 170px; height: 112px; border-radius: 20px; overflow: hidden; opacity: .6; }
+.mini-foto.on, .mini-foto.foco { opacity: 1; }
+
+/* agenda */
+.cheio-agenda { display: grid; grid-template-columns: repeat(3, 1fr); gap: 24px; }
+.dia-ag h3 { margin: 0 0 12px; font-size: 24px; font-weight: 600; color: var(--texto-2); }
+.dia-ag { display: flex; flex-direction: column; gap: 10px; }
+.evento.grande { height: auto; padding: 18px 20px; border-radius: var(--raio-m); background: var(--superficie); font-size: 22px; }
+.evento.grande small { margin-left: auto; color: var(--texto-3); font-size: 17px; white-space: nowrap; }
+
+/* listas */
+.cheio-checks { display: grid; grid-template-columns: repeat(2, 1fr); gap: 16px; }
+.item.grande { height: 84px; padding: 0 26px; border-radius: var(--raio-m); background: var(--superficie); font-size: 26px; gap: 18px; }
+.item.grande .caixa { width: 36px; height: 36px; border-radius: 11px; }
+.item.grande .caixa svg { width: 22px; height: 22px; }
+.item.grande small { color: var(--texto-3); font-size: 19px; }
+.cheio-lista { display: flex; flex-direction: column; gap: 14px; }
+.linha-c { display: flex; align-items: center; gap: 22px; padding: 22px 26px; border-radius: var(--raio-m); background: var(--superficie); }
+.linha-c > svg { width: 36px; height: 36px; color: var(--texto-2); }
+.linha-c > div:not(.validade) { flex: 1; min-width: 0; display: flex; flex-direction: column; gap: 4px; }
+.linha-c b { font-size: 27px; font-weight: 500; }
+.linha-c span { font-size: 19px; color: var(--texto-3); }
+.linha-c em { font-style: normal; font-size: 24px; font-weight: 600; color: var(--alerta); min-width: 150px; text-align: right; }
+.linha-c small { font-size: 19px; color: var(--texto-3); min-width: 170px; text-align: right; }
+.validade { width: 260px; height: 12px; border-radius: 99px; background: var(--superficie-2); overflow: hidden; }
+.validade i { display: block; height: 100%; border-radius: 99px; background: var(--ok); }
+.validade i.atencao { background: var(--alerta); }
+.validade i.urgente { background: var(--perigo); }
+
+/* cardápio */
+.cheio-semana { display: grid; grid-template-columns: repeat(7, 1fr); gap: 14px; }
+.col-dia { display: flex; flex-direction: column; gap: 8px; padding: 24px 20px; border-radius: var(--raio-m); background: var(--superficie); min-height: 360px; }
+.col-dia.on { background: color-mix(in srgb, var(--destaque) 30%, transparent); }
+.col-dia h3 { margin: 0 0 14px; font-size: 26px; font-weight: 600; }
+.col-dia small { font-size: 14px; letter-spacing: .08em; text-transform: uppercase; color: var(--texto-3); margin-top: 10px; }
+.col-dia b { font-size: 22px; font-weight: 500; }
+
+/* recados */
+.cheio-recados { display: grid; grid-template-columns: repeat(2, 1fr); gap: 20px; }
+.recado.grande { padding: 30px; border-radius: 30px; background: linear-gradient(160deg, color-mix(in srgb, var(--cor) 26%, transparent), transparent 80%), var(--superficie); min-height: 240px; }
+.recado.grande p { font-size: 30px; -webkit-line-clamp: 6; }
+.recado.grande small { font-size: 20px; }
+
+/* hábitos */
+.cheio-habitos { display: flex; justify-content: center; gap: 40px; padding-top: 60px; }
+.habito.grande { width: 320px; height: auto; padding: 40px 20px; border-radius: 36px; background: var(--superficie); }
+.habito.grande .num svg { width: 34px; height: 34px; }
+.habito.grande .num b { font-size: 44px; }
+.habito.grande .num em { font-size: 24px; }
+.habito.grande > span { font-size: 26px; }
+
+/* vídeo */
+/* conteúdos: tela grande à esquerda, fila à direita */
+.cheio-conteudos { display: grid; grid-template-columns: 1fr 440px; gap: 28px; height: 100%; }
+.cont-tela { display: flex; flex-direction: column; gap: 22px; min-height: 0; }
+.cont-lista { display: flex; flex-direction: column; gap: 12px; overflow: hidden; }
+.cont-item { display: flex; align-items: center; gap: 16px; padding: 12px; border-radius: var(--raio-m); background: var(--superficie); text-align: left; flex: none; }
+.cont-item.on { background: var(--superficie-2); }
+.cont-thumb { width: 132px; height: 78px; border-radius: 14px; overflow: hidden; flex: none; }
+.cont-txt { display: flex; flex-direction: column; gap: 4px; min-width: 0; }
+.cont-txt small { font-size: 16px; color: var(--texto-3); }
+.cont-txt b { font-size: 20px; font-weight: 500; line-height: 1.25; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.tela-artigo { display: flex; flex-direction: column; gap: 14px; height: 100%; }
+.artigo-capa { height: 330px; border-radius: 32px; overflow: hidden; flex: none; }
+.tela-artigo small { font-size: 19px; color: var(--texto-3); }
+.tela-artigo b { font-size: 40px; font-weight: 600; line-height: 1.15; }
+.tela-artigo p { margin: 0; font-size: 26px; line-height: 1.5; color: var(--texto-2); }
+.tela-video { position: relative; flex: 1; border-radius: 32px; overflow: hidden; }
+.controles { display: flex; align-items: center; gap: 22px; font-size: 22px; font-variant-numeric: tabular-nums; }
+.controles .btn-redondo { width: 76px; height: 76px; background: #fff; color: #111; }
+.controles .barra { flex: 1; height: 10px; border-radius: 99px; background: var(--superficie-2); overflow: hidden; }
+.controles .barra i { display: block; height: 100%; width: 0; background: var(--destaque); transition: width 1s linear; }
+.controles span { min-width: 150px; text-align: right; color: var(--texto-2); }
+.titulo-video { display: flex; flex-direction: column; gap: 4px; }
+.titulo-video b { font-size: 32px; font-weight: 600; }
+.titulo-video small { font-size: 20px; color: var(--texto-3); }
+
+/* ajustes */
+.cheio-caixa.ajustes { height: auto; width: 1300px; }
+.ajustes-corpo { display: flex; flex-direction: column; gap: 10px; }
+.aj-linha { display: grid; grid-template-columns: 280px 1fr; align-items: center; gap: 20px; padding: 14px 0; }
+.aj-linha > span { font-size: 24px; color: var(--texto-2); }
+
+/* tarefas em destaque: cartas grandes */
+.cheio-cartas { display: grid; grid-template-columns: repeat(3, 1fr); gap: 22px; }
+.carta.grande { position: relative; inset: auto; opacity: 1; transform: none; height: 330px; border-radius: 36px; padding: 30px 32px; background: linear-gradient(150deg, color-mix(in srgb, var(--cor) 34%, transparent), transparent 72%), var(--superficie); }
+.carta.grande b { font-size: 36px; -webkit-line-clamp: 3; }
+.carta.grande .carta-pe .caixa { width: 34px; height: 34px; border-radius: 11px; background: transparent; border-color: var(--caixa-borda); }
+.carta.grande.feita .carta-pe .caixa { background: var(--ok); border-color: var(--ok); }
+
+/* passos do desfoque: menos, barra, mais */
+.passos { display: flex; align-items: center; gap: 18px; }
+.passos-barra { display: flex; align-items: center; gap: 8px; width: 520px; height: 22px; }
+.passos-barra i { flex: 1; height: 12px; border-radius: 99px; background: var(--superficie-2); transition: background .3s, height .3s; }
+.passos-barra i.on { background: var(--destaque); height: 22px; }
+.passos-valor { width: 50px; text-align: center; font-size: 26px; font-weight: 600; font-variant-numeric: tabular-nums; }
+
+/* produtos e contas em tela cheia: dois grupos */
+.cheio-produtos h3 { margin: 6px 0 16px; font-size: 22px; font-weight: 600; color: var(--texto-2); }
+.cheio-produtos .cheio-checks + h3 { margin-top: 30px; }
+
+/* sem itens neste canal */
+.mod-vazio { height: 100%; display: grid; place-items: center; color: var(--texto-3); }
+.mod-vazio svg { width: 56px; height: 56px; }
+
+/* tarefas em tela cheia: duas colunas, Em breve (Hoje, Atrasadas, Futuras) e Sem data */
+.cheio-tarefas { display: grid; grid-template-columns: 1fr 1fr; gap: 40px; align-items: start; }
+.cheio-tarefas section { display: flex; flex-direction: column; gap: 12px; }
+.cheio-tarefas h3 { margin: 0 0 4px; font-size: 26px; font-weight: 600; color: var(--texto-2); flex: none; }
+.cheio-tarefas h4 { margin-top: 10px; font-size: 17px; }
+.cheio-tarefas h4.atrasada { color: var(--perigo); }
+.cheio-tarefas h4:empty { display: none; }
+.cheio-tarefas .item.grande { flex: none; }
+.item.grande em.quando { font-size: 20px; }
+.t-nada { height: 220px; display: grid; place-items: center; color: var(--ok); opacity: .7; }
+.t-nada svg { width: 64px; height: 64px; }
+
+/* hábito grande: emoji e periódico */
+.habito.grande .num .emoji { font-size: 40px; }
+.habito.grande.periodico .num b { font-size: 30px; }
+.linha-c.destaque { background: color-mix(in srgb, var(--perigo) 20%, var(--superficie)); }
+
+/* receitas em tela cheia: foto e nome, ingredientes e modo de preparo; lista à direita */
+.cheio-receitas { display: grid; grid-template-columns: 1fr 440px; gap: 28px; height: 100%; }
+.rec-tela { display: flex; flex-direction: column; gap: 24px; min-height: 0; overflow: hidden; }
+.rec-capa { position: relative; height: 300px; flex: none; border-radius: 32px; overflow: hidden; --texto: #fff; --texto-2: rgba(255,255,255,.8); color: #fff; }
+.rec-capa .sombra { position: absolute; inset: 0; background: linear-gradient(transparent 30%, rgba(0, 0, 0, .7)); }
+.rec-capa .legenda { background: none; padding: 0 32px 26px; }
+.rec-capa .legenda b { font-size: 40px; }
+.rec-corpo { display: grid; grid-template-columns: 1fr 1.4fr; gap: 32px; min-height: 0; overflow: hidden; }
+.rec-corpo h3 { margin: 0 0 12px; font-size: 22px; font-weight: 600; color: var(--texto-2); }
+.rec-corpo ul, .rec-corpo ol { margin: 0; padding-left: 26px; display: flex; flex-direction: column; gap: 8px; font-size: 22px; line-height: 1.35; }
+.rec-vazio { margin: 0; font-size: 22px; color: var(--texto-3); }
+.habito.grande .num b.ok svg { width: 32px; height: 32px; }
+
+/* conteúdos: comentários que passam por cima do vídeo (só o texto) */
+.tela-video .comentarios .giro-item { justify-content: flex-end; }
+.tela-video .comentarios p { margin: 0; align-self: flex-start; max-width: 80%; padding: 14px 20px; border-radius: 22px; background: rgba(0, 0, 0, .5); backdrop-filter: blur(12px); -webkit-backdrop-filter: blur(12px); color: #fff; font-size: 24px; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+video.img { object-fit: cover; background: #000; }
+
+/* notícias em tela cheia: imagem e mini resumo */
+.linha-c.noticia .not-img { width: 140px; height: 90px; border-radius: 16px; overflow: hidden; flex: none; }
+.linha-c.noticia .not-img img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.linha-c.noticia p { margin: 6px 0 0; font-size: 19px; line-height: 1.4; color: var(--texto-2); display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+
+/* conteúdo em tela cheia: em pé = vídeo à esquerda, controles, textos e comentários ao lado; deitado = tudo embaixo do vídeo */
+.ct { display: grid; gap: 26px; height: 100%; min-height: 0; }
+.ct-vertical { grid-template-columns: auto minmax(0, 1fr); }
+.ct-horizontal { grid-template-rows: minmax(0, 1fr) auto; }
+.ct-video { position: relative; border-radius: 32px; overflow: hidden; background: #000; min-height: 0; }
+.ct-vertical .ct-video { height: 100%; aspect-ratio: 9 / 16; }
+.ct-horizontal .ct-video { height: 100%; max-width: 100%; aspect-ratio: 16 / 9; justify-self: center; }
+.ct-video video.img { object-fit: contain; }
+.ct-info { display: flex; flex-direction: column; gap: 18px; min-height: 0; overflow: hidden; }
+.ct-horizontal .ct-info { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); column-gap: 32px; row-gap: 16px; }
+.ct-horizontal .controles { grid-column: 1 / -1; }
+.ct-texto { display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.ct-resumo { margin: 0; font-size: 21px; line-height: 1.45; color: var(--texto-2); display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.ct-coment { display: flex; flex-direction: column; gap: 10px; min-height: 0; overflow: hidden; }
+.ct-horizontal .ct-coment { max-height: 190px; }
+.ct-coment p { margin: 0; align-self: flex-start; max-width: 100%; padding: 12px 18px; border-radius: 20px 20px 20px 6px; background: var(--superficie); font-size: 19px; line-height: 1.35; flex: none; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.cont-tela > .ct { flex: 1; }
+/* lista ao lado dos conteúdos: rola, com folga para o anel do foco não cortar */
+.cont-lista { overflow: auto; padding: 14px; margin: -14px; }
+.hora-c .clima-ic { width: 50px; height: 50px; }
+.cheio-tempo .agora .clima-ic, .p-card .clima-ic { width: 120px; height: 120px; }
+
+/* coluna que rola (receitas): mouse ou, com ela focada, setas para cima e para baixo; folga para o anel do foco */
+.rec-corpo { overflow: visible; }
+.rolavel { overflow-y: auto; min-height: 0; padding: 14px 18px; margin: -14px -18px; border-radius: 22px; }
+.rolavel.foco { transform: none; }
+
+/* programa Tempo inteiro: agora + até as 6h em cima; próximas horas; próximos dias ocupando o resto da tela */
+.cheio-tempo.completo { height: 100%; gap: 18px; }
+.cheio-tempo.completo h3 { margin: 6px 0 0; font-size: 22px; font-weight: 600; color: var(--texto-2); flex: none; }
+.tc-topo { display: flex; align-items: center; justify-content: space-between; gap: 30px; flex: none; }
+.tc-hoje { display: flex; align-items: baseline; gap: 14px; padding: 22px 30px; border-radius: 28px; background: var(--superficie); }
+.tc-hoje small { font-size: 20px; color: var(--texto-2); margin-right: 8px; }
+.tc-hoje b { font-size: 52px; font-weight: 600; }
+.tc-hoje em { font-style: normal; font-size: 36px; color: var(--texto-3); }
+.cheio-tempo.completo .horas-grade { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: minmax(118px, 1fr); overflow-x: auto; flex: none; padding-bottom: 2px; }
+.dias-grade { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(6, 1fr); gap: 16px; }
+.dia-c { display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 10px; padding: 20px 12px; border-radius: 28px; background: var(--superficie); text-align: center; }
+.dia-c small { font-size: 20px; color: var(--texto-2); }
+.dia-c .clima-ic { width: 96px; height: 96px; }
+.dia-c span { font-size: 19px; color: var(--texto-2); }
+.dia-c div b { font-size: 40px; font-weight: 600; }
+.dia-c div em { font-style: normal; font-size: 28px; color: var(--texto-3); margin-left: 10px; }
+.dia-c i { display: flex; align-items: center; gap: 6px; font-style: normal; font-size: 17px; color: var(--texto-3); }
+.dia-c i svg { width: 15px; height: 15px; color: var(--destaque); }
+
+/* calendário em tela cheia: a data em destaque à esquerda (folhinha grande) e os próximos eventos ao lado */
+.cheio-cal { display: grid; grid-template-columns: 560px minmax(0, 1fr); gap: 40px; height: 100%; min-height: 0; }
+.cal-destaque { display: flex; flex-direction: column; gap: 34px; padding: 44px 48px; border-radius: 40px; background: var(--superficie); min-height: 0; }
+.cc-folha { display: flex; flex-direction: column; align-items: flex-start; }
+.cc-mes { font-size: 34px; font-weight: 700; letter-spacing: .12em; text-transform: uppercase; color: var(--perigo); }
+.cc-dia { font-size: 250px; font-weight: 600; line-height: .9; letter-spacing: -.05em; font-variant-numeric: tabular-nums; }
+.cc-sem { font-size: 32px; color: var(--texto-2); text-transform: capitalize; }
+.cc-info { margin-top: auto; display: flex; flex-direction: column; gap: 12px; }
+.cc-info h2 { margin: 0; font-size: 46px; font-weight: 600; line-height: 1.12; }
+.cc-info small { font-size: 24px; color: var(--alerta); font-weight: 600; }
+.cal-lista { display: flex; flex-direction: column; gap: 10px; min-height: 0; overflow-y: auto; padding: 14px; margin: -14px; }
+.cal-lista h3 { margin: 14px 0 2px; font-size: 22px; font-weight: 600; color: var(--texto-2); flex: none; }
+.cal-lista h3:first-child { margin-top: 0; }
+.cal-lista .evento.grande { flex: none; text-align: left; }
+.cal-lista .evento.grande.on { background: var(--superficie-2); }
+
+/* relógio em tela cheia: a hora em cima e a semana embaixo, com os eventos de cada dia */
+.cheio-relogio.com-semana { justify-content: flex-start; gap: 34px; }
+.cr-topo { display: flex; flex-direction: column; align-items: center; gap: 10px; flex: none; }
+.cheio-relogio.com-semana .hora { font-size: 200px; }
+.cheio-relogio.com-semana .data { font-size: 34px; }
+.semana-grade { flex: 1; min-height: 0; width: 100%; display: grid; grid-template-columns: repeat(7, 1fr); gap: 14px; }
+.sem-dia { display: flex; flex-direction: column; gap: 6px; padding: 20px 16px; border-radius: 28px; background: var(--superficie); min-height: 0; overflow: hidden; }
+.sem-dia.hoje { background: var(--superficie-2); box-shadow: inset 0 0 0 2px var(--destaque); }
+.sem-dia small { font-size: 19px; color: var(--texto-2); text-transform: uppercase; letter-spacing: .06em; font-weight: 600; }
+.sem-dia > b { font-size: 46px; font-weight: 600; line-height: 1; }
+.sem-ev { display: flex; flex-direction: column; gap: 8px; margin-top: 10px; min-height: 0; overflow: hidden; }
+.sem-ev p { margin: 0; padding: 8px 12px; border-radius: 12px; border-left: 4px solid var(--cor); background: rgba(255, 255, 255, .06); font-size: 17px; line-height: 1.3; display: -webkit-box; -webkit-line-clamp: 3; -webkit-box-orient: vertical; overflow: hidden; }
+.sem-ev em { font-style: normal; font-weight: 600; margin-right: 6px; }
+.sem-dia.foco { transform: scale(1.02); }
+
+/* semana do relógio: dia que já passou e evento que já passou ficam apagados */
+.sem-dia.passou { opacity: .55; }
+.sem-ev p.passou { opacity: .5; text-decoration: line-through; }
+/* player do conteúdo: folga para o anel do foco do botão não cortar */
+.ct-info { padding: 14px; margin: -14px; }
+
+/* comentários na tela cheia: um por vez, grande */
+.ct-coment { display: flex; flex-direction: column; gap: 12px; min-height: 160px; overflow: visible; }
+.ct-horizontal .ct-coment { max-height: none; }
+.ct-coment .coment-giro p { margin: 0; max-width: 100%; padding: 18px 24px; border-radius: 24px 24px 24px 8px; background: var(--superficie); font-size: 27px; line-height: 1.38; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.ct-coment .coment-rotulo { font-size: 17px; }
+/* tela cheia (programa aberto) quase do tamanho da tela, chegando perto das bordas; os ajustes continuam menores */
+.cheio-caixa:not(.ajustes) { width: 1840px; height: 980px; }   /* 980 (era 1020): folga em cima para a pílula do canal (Marlon, 23/11/2026) */
+
+.cc-foto { position: relative; height: 220px; border-radius: 26px; overflow: hidden; flex: none; }
+.cc-foto .img { position: absolute; inset: 0; width: 100%; height: 100%; }
+
+/* calendário: coluna da esquerda com o relógio em cima e a data em destaque embaixo */
+.cal-esq { display: flex; flex-direction: column; gap: 22px; min-height: 0; }
+.cal-relogio { display: flex; flex-direction: column; gap: 4px; padding: 26px 40px; border-radius: 36px; background: var(--superficie); flex: none; }
+.cal-relogio b { font-size: 96px; font-weight: 600; line-height: 1; letter-spacing: -.04em; font-variant-numeric: tabular-nums; }
+.cal-relogio span { font-size: 24px; color: var(--texto-2); }
+.cal-esq .cal-destaque { flex: 1; gap: 20px; padding: 34px 40px; }
+.cal-esq .cc-dia { font-size: 170px; }
+.cal-esq .cc-mes { font-size: 28px; }
+.cal-esq .cc-sem { font-size: 26px; }
+.cal-esq .cc-info h2 { font-size: 38px; }
+.cal-esq .cc-foto { height: 150px; }
+
+/* anel do foco nunca corta: toda área que rola na tela cheia tem 30 px de folga, e item largo cresce pouco no foco */
+.cal-lista, .cont-lista { padding: 30px; margin: -30px; }
+.rolavel { padding: 30px; margin: -30px; }
+.cheio-corpo :is(.evento.grande, .item.grande, .cont-item, .linha-c, .dia-c, .sem-dia, .rolavel).foco { transform: scale(1.01); }
+
+/* player: play menor e botão de tela cheia no fim da barra */
+.controles .btn-redondo { width: 58px; height: 58px; flex: none; }
+.controles .btn-redondo svg { width: 22px; height: 22px; }
+.controles .btn-tela { background: var(--superficie-2); color: var(--texto); }
+.controles span { min-width: 120px; }
+
+.ct-coment .coment-ic { width: 46px; height: 46px; }
+.ct-coment .coment-ic svg { width: 22px; height: 22px; }
+.ct-coment .coment-giro p { border-radius: 8px 24px 24px 24px; }
+
+.cheio-tempo.completo .horas-grade { grid-auto-flow: row; grid-auto-columns: auto; grid-template-columns: repeat(auto-fill, minmax(118px, 1fr)); overflow: visible; }
+.cheio-tempo.completo { height: auto; min-height: 100%; }
+
+/* player: barra do tempo selecionável (mais alta quando focada), descrição maior com reticências, folga para o foco */
+.controles .barra { height: 12px; cursor: pointer; transition: height .2s, outline-color .2s; }
+.controles .barra.foco { height: 18px; transform: none; outline-offset: 8px; }
+.ct-info { padding: 30px; margin: -30px; }
+.ct-texto { border-radius: 22px; padding: 6px 10px; margin: -6px -10px; }
+.ct-texto.foco, .ct-coment.foco { transform: none; }
+.ct-resumo { -webkit-line-clamp: 7; font-size: 22px; }
+.ct-horizontal .ct-resumo { -webkit-line-clamp: 4; }
+.ct-coment { border-radius: 24px; }
+
+/* janela compacta (programas de lista): do tamanho do conteúdo, até perto da borda; uma coluna só, rola se precisar */
+.cheio-caixa.compacto { width: 1180px; height: auto; max-height: 980px; }
+.cheio-caixa.compacto .cheio-corpo { flex: 0 1 auto; }
+.compacto .cheio-checks { grid-template-columns: 1fr; }
+.compacto .cheio-tarefas { grid-template-columns: 1fr; gap: 28px; }
+.compacto .cheio-recados, .compacto .cheio-habitos { grid-template-columns: repeat(2, 1fr); }
+
+/* janela compacta mais estreita (o nome longo vira letreiro) */
+.cheio-caixa.compacto { width: 940px; }
+.compacto .validade { width: 160px; }
+.compacto .linha-c div { min-width: 0; flex: 1; }
+
+/* janelinha de leitura (descrição inteira) */
+.camada.leitura { position: absolute; inset: 0; z-index: 40; display: grid; place-items: center; background: rgba(0, 0, 0, .35); opacity: 0; transition: opacity .25s; }
+.camada.leitura.on { opacity: 1; }
+.camada.leitura.saindo { opacity: 0; }
+.leitura-caixa { width: 900px; max-height: 760px; display: flex; flex-direction: column; gap: 22px; padding: 36px 40px 40px; border-radius: 44px; }
+.leitura-cab { display: flex; align-items: flex-start; justify-content: space-between; gap: 24px; flex: none; }
+.leitura-cab b { display: block; font-size: 34px; font-weight: 600; line-height: 1.2; }
+.leitura-cab small { display: block; margin-top: 6px; font-size: 20px; color: var(--texto-3); }
+.leitura-texto { min-height: 0; overflow-y: auto; border-radius: 24px; }
+.leitura-texto.foco { transform: none; }
+.leitura-texto p { margin: 0; font-size: 27px; line-height: 1.55; color: var(--texto-2); }
+
+/* barra do tempo: modo de avançar/voltar (depois do OK) fica azul e mais alta */
+.controles .barra.editando { height: 22px; outline-color: var(--destaque); box-shadow: 0 0 0 6px color-mix(in srgb, var(--destaque) 30%, transparent); }
+/* uma barra de rolagem só: quando o conteúdo já rola por dentro, a janela não rola */
+.cheio-corpo:has(.cont-lista, .cal-lista, .rec-corpo, .cheio-conteudos, .cheio-cal) { overflow: hidden; }
+
+/* tempo: cabe na tela (sem rolar); os dias ocupam o que sobra */
+.cheio-tempo.completo { height: 100%; min-height: 0; }
+.cheio-corpo:has(.cheio-tempo.completo) { overflow: hidden; }
+.dias-grade { min-height: 0; }
+.dia-c { min-height: 0; overflow: hidden; }
+
+/* texto da janelinha: sem margem negativa (a seleção não sobe por cima do título); folga interna para o anel */
+.leitura-texto, .leitura-texto.rolavel { margin: 0; padding: 12px 16px; }
+.leitura-texto.foco { outline-offset: 2px; box-shadow: none; }
+
+/* receitas: a coluna que rola não é cortada pela tela da receita */
+.rec-tela, .rec-corpo { overflow: visible; }
+.rec-corpo .rolavel { padding: 22px; margin: -22px; }
+
+/* receita: tempo e porções embaixo da foto, com ícone */
+.rec-info { display: flex; gap: 14px; flex: none; }
+.rec-info span { display: flex; align-items: center; gap: 10px; height: 48px; padding: 0 20px; border-radius: 99px; background: var(--superficie); font-size: 21px; font-weight: 500; color: var(--texto); }
+.rec-info svg { width: 22px; height: 22px; color: var(--alerta); }
+
+/* janela compacta: o conteúdo tem o mesmo respiro em cima (depois do título) e embaixo (antes da borda) */
+.cheio-caixa.compacto { padding-bottom: 40px; }
+.cheio-caixa.compacto .cheio-corpo { margin-bottom: 0; padding-bottom: 28px; }
+
+/* Calendário: o relógio é um botão que mostra a semana no lugar da lista */
+.cal-relogio { text-align: left; cursor: pointer; }
+.cal-relogio em { display: flex; align-items: center; gap: 8px; margin-top: 10px; font-style: normal; font-size: 18px; font-weight: 600; color: var(--destaque); }
+.cal-relogio em svg { width: 18px; height: 18px; }
+.cal-relogio.foco { transform: scale(1.01); }
+.cal-semana { min-height: 0; display: flex; }
+.cal-semana[hidden], .cal-lista[hidden] { display: none; }
+.cal-semana .semana-grade { flex: 1; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 10px; }
+.cal-semana .sem-dia { padding: 16px 12px; }
+.cal-semana .sem-ev p { font-size: 15px; }
+
+/* hábito na tela cheia: só leitura (sem marcar feito), com as partes do dia embaixo */
+.habito.grande { cursor: default; }
+.habito.grande .partes-hab { margin-top: 10px; }
+
+/* hábitos na tela grande: galeria de cartões (4 por linha), rola para baixo se passar */
+.cheio-habitos { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 26px; padding-top: 6px; align-items: stretch; }
+.cheio-habitos .habito.grande { width: auto; min-height: 330px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 34px 24px; border-radius: 36px; text-align: center;
+  background: linear-gradient(160deg, rgba(255, 255, 255, .1), rgba(255, 255, 255, .03)); box-shadow: inset 0 0 0 1px rgba(255, 255, 255, .08); }
+.cheio-habitos .habito.grande .num { width: 120px; height: 120px; border-radius: 50%; display: grid; place-items: center; background: radial-gradient(circle at 35% 30%, rgba(255, 255, 255, .18), rgba(255, 255, 255, .05)); }
+.cheio-habitos .habito.grande .num .emoji, .cheio-habitos .habito.grande .num { font-size: 62px; line-height: 1; }
+.cheio-habitos .habito.grande > span { font-size: 27px; font-weight: 600; color: var(--texto); line-height: 1.2; }
+.cheio-habitos .habito.grande > small { display: flex; align-items: center; justify-content: center; gap: 8px; font-size: 18px; color: var(--texto-2); flex-wrap: wrap; }
+.cheio-habitos .habito.grande .partes-hab { margin-top: 8px; }
+
+/* ícone do hábito (Streamline Flex) na galeria */
+.cheio-habitos .habito.grande .num svg { width: 56px; height: 56px; color: var(--texto); }
+
+/* galeria de hábitos: 5 por linha */
+.cheio-habitos { grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 22px; }
+.cheio-habitos .habito.grande { min-height: 300px; padding: 30px 18px; }
+.cheio-habitos .habito.grande .num { width: 104px; height: 104px; }
+.cheio-habitos .habito.grande > span { font-size: 24px; }
+.cheio-habitos .habito.grande > small { font-size: 16px; }
+
+.cc-folha { position: relative; }
+.cc-ic { position: absolute; top: 0; right: 0; width: 64px; height: 64px; border-radius: 20px; display: grid; place-items: center; background: color-mix(in srgb, var(--cor) 22%, transparent); color: var(--cor); }
+.cc-ic .icm, .cc-ic svg { width: 34px; height: 34px; }
+
+/* selo do hábito com recorrência na galeria */
+.cheio-habitos .hab-falta { align-self: center; height: 34px; font-size: 18px; padding: 0 16px; }
+
+/* hábitos em tela cheia: pílulas maiores em 2 colunas, com as partes do dia à direita */
+.cheio-habitos.pilulas { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; padding-top: 6px; align-content: start; justify-content: stretch; }
+.hab-pil.grande { min-height: 112px; padding: 16px 28px 16px 16px; gap: 20px; }
+.hab-pil.grande .hab-circ { width: 80px; height: 80px; }
+.hab-pil.grande .hab-circ svg { width: 40px; height: 40px; }
+.hab-pil.grande .hp-txt small { font-size: 19px; }
+.hab-pil.grande .hp-txt b { font-size: 26px; }
+.hab-pil.grande .hab-falta { height: 36px; font-size: 18px; padding: 0 16px; }.cheio-caixa.compacto .cheio-habitos.pilulas { grid-template-columns: minmax(0, 1fr); }
+.hab-pil.grande .hp-nome { font-size: 26px; }
+.hab-pil.grande .hp-quem, .hab-pil.grande .hp-quando { font-size: 17px; }
+.hab-pil.grande .hp-quando svg { width: 16px; height: 16px; }
+/* tempo: máxima e mínima de agora até as 6h da manhã, com rótulo em cada número */
+.tc-hoje { flex-direction: column; align-items: flex-start; gap: 8px; padding: 18px 30px 20px; }
+.tc-hoje > small { margin: 0; font-size: 18px; }
+.tc-mm { display: flex; gap: 34px; }
+.tc-mm span { display: flex; flex-direction: column; gap: 2px; }
+.tc-mm i { font-style: normal; font-size: 16px; color: var(--texto-3); }
+.tc-mm b { font-size: 48px; font-weight: 600; line-height: 1; }
+.tc-mm .min b { color: var(--texto-2); font-weight: 500; }
+/* calendário em tela cheia: registro (o que passou fica acima de hoje, apagado; feito com check) */
+.cal-lista h3.passou { color: var(--texto-3); }
+.cal-lista .evento.grande.passou { opacity: .62; }
+.cal-lista .evento.grande.feito span { text-decoration: line-through; text-decoration-color: color-mix(in srgb, var(--texto) 45%, transparent); }
+.cal-lista .evento.grande.do-dia { background: var(--superficie-2); }
+.caixa.caixa-ev.ok { background: var(--cor); display: grid; place-items: center; color: #fff; }
+.caixa.caixa-ev.ok svg { width: 12px; height: 12px; }
+.cal-destaque[hidden], .cal-completo[hidden] { display: none; }
+
+/* calendário completo (no lugar do destaque): mês com pontinhos embaixo dos números, um por coisa no dia */
+.cal-completo { flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 12px; padding: 26px 30px 28px; border-radius: 40px; background: var(--superficie); }
+.ccp-cab { display: flex; align-items: center; justify-content: space-between; gap: 12px; flex: none; }
+.ccp-cab b { font-size: 30px; font-weight: 700; }
+.ccp-cab small { font-size: 22px; font-weight: 500; color: var(--texto-3); }
+.ccp-seta { width: 54px; height: 54px; border-radius: 50%; display: grid; place-items: center; background: var(--superficie-2); }
+.ccp-seta svg { width: 22px; height: 22px; }
+.ccp-seta.dir svg { transform: scaleX(-1); }
+.ccp-sem { display: grid; grid-template-columns: repeat(7, 1fr); gap: 6px; flex: none; }
+.ccp-sem span { text-align: center; font-size: 16px; font-weight: 600; color: var(--texto-3); }
+.ccp-grade { flex: 1; min-height: 0; display: grid; grid-template-columns: repeat(7, 1fr); grid-auto-rows: 1fr; gap: 6px; }
+.ccp-d { position: relative; border-radius: 18px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 6px; min-height: 0; }
+.ccp-d b { font-size: 24px; font-weight: 600; font-variant-numeric: tabular-nums; }
+.ccp-d.fora { visibility: hidden; }
+.ccp-pts { display: flex; gap: 4px; height: 7px; }
+.ccp-pts i { width: 7px; height: 7px; border-radius: 50%; background: var(--cor); }
+.ccp-d.hoje b { color: var(--destaque); }
+.ccp-d.on { background: var(--inverso); color: var(--inverso-texto); }
+.ccp-d.on.hoje b { color: var(--inverso-texto); }
+.ccp-d.foco, .ccp-seta.foco { box-shadow: 0 0 0 3px var(--texto); }.hab-pil.grande .hab-circ .emoji { font-size: 40px; }
+
+/* o vídeo do player também é clicável (vai para tela cheia) */
+.cheio-conteudos #vid { cursor: pointer; }
+
+/* semana: cada coisa com o ícone dela (evento, tarefa, conta, lembrança) e os hábitos do dia com o círculo colorido */
+.sem-ev p { display: flex; align-items: center; gap: 10px; -webkit-line-clamp: unset; }
+.sem-ev p > span { min-width: 0; display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.sem-ic { flex: none; display: grid; place-items: center; font-style: normal; }
+.sem-ic .ev-ic, .sem-ic .ev-foto { width: 22px; height: 22px; }
+.sem-ev p.hab { border-left-color: transparent; background: rgba(255, 255, 255, .04); font-size: 15px; padding: 6px 10px; }
+.hab-circ.mini { width: 26px; height: 26px; }
+.hab-circ.mini svg { width: 14px; height: 14px; }
+.hab-circ.mini .emoji { font-size: 15px; }
+.sem-ev p.passou { text-decoration: none; }
+.sem-ev p.passou > span { text-decoration: line-through; }
+/* telas de um programa: setas squircle do lado de fora da caixa, com o nome da tela para onde vão embaixo */
+.cheio-envolta { position: relative; }
+.cheio-seta { position: absolute; top: 50%; transform: translateY(-50%); width: 92px; height: 92px; border-radius: 30px; display: grid; place-items: center; background: rgba(255, 255, 255, .14); backdrop-filter: blur(20px); -webkit-backdrop-filter: blur(20px); color: var(--texto); box-shadow: 0 12px 30px rgba(0, 0, 0, .25); transition: transform .2s, background .2s; }
+.cheio-seta svg { width: 34px; height: 34px; }
+.cheio-seta.dir svg { transform: scaleX(-1); }
+.cheio-seta.esq { left: -126px; }
+.cheio-seta.dir { right: -126px; }
+.cheio-seta small { position: absolute; top: calc(100% + 12px); left: 50%; transform: translateX(-50%); font-size: 16px; font-weight: 600; color: var(--texto-2); white-space: nowrap; text-shadow: 0 2px 10px rgba(0, 0, 0, .5); }
+.cheio-seta.foco { transform: translateY(-50%) scale(1.06); background: rgba(255, 255, 255, .24); }
+/* com setas, a caixa grande abre espaço para elas */
+.cheio-envolta.com-telas .cheio-caixa:not(.compacto):not(.ajustes) { width: 1620px; }
+/* tarefas: janela bem mais larga */
+.cheio-caixa.compacto.largo { width: 1400px; }
+.compacto.largo .cheio-tarefas { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 40px; }
+/* a coluna da lista nunca passa da largura da caixa (título longo não empurra os itens para baixo da barra de rolagem) */
+.cheio-tarefas { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); }
+.compacto .cheio-tarefas { grid-template-columns: minmax(0, 1fr); }
+.cheio-tarefas section, .cheio-tarefas .item.grande { min-width: 0; }
+/* troca de tela pelas setas */
+.anim-tela-dir { animation: tela-dir .45s cubic-bezier(.2, .8, .2, 1) both; }
+.anim-tela-esq { animation: tela-esq .45s cubic-bezier(.2, .8, .2, 1) both; }
+@keyframes tela-dir { from { opacity: .3; transform: translateX(50px); } to { opacity: 1; transform: none; } }
+@keyframes tela-esq { from { opacity: .3; transform: translateX(-50px); } to { opacity: 1; transform: none; } }
+/* tarefas em tela cheia: letra menor (na TV fica grande; com duas colunas, cabe a frase inteira) e tudo na mesma linha */
+.cheio-tarefas .item.grande { height: 66px; padding: 0 22px; font-size: 21px; gap: 14px; align-items: center; }
+.cheio-tarefas .item.grande .caixa { width: 28px; height: 28px; border-radius: 9px; }
+.cheio-tarefas .item.grande .caixa svg { width: 17px; height: 17px; }
+.cheio-tarefas .item.grande small { font-size: 16px; }
+.cheio-tarefas .item.grande em.quando { font-size: 16px; }
+.cheio-tarefas .item.grande .bandeira svg { width: 18px; height: 18px; }
+.cheio-tarefas .item.grande .estrelinha .icm { width: 18px; height: 18px; }
+.cheio-tarefas .item .t-nome { display: flex; align-items: center; line-height: 1.2; }
+.cheio-tarefas .item .t-nome > span { display: block; line-height: 1.2; }
+.cheio-tarefas section { gap: 10px; }
+.cheio-tarefas h3 { font-size: 22px; }
+/* fundo da tela inteira borrado enquanto há tela cheia aberta (as laterais fora do palco 16:9 também) */
+#fundo { transition: filter .35s ease, transform .35s ease; }
+body.com-camada #fundo { filter: blur(14px) brightness(.85); transform: scale(1.06); }
+
+/* "Esta semana": entradas sem pílula, só ícone e texto, com uma linha fina entre elas */
+.sem-ev { gap: 0; }
+.sem-ev p, .sem-ev p.hab { background: none; border-left: 0; border-radius: 0; padding: 9px 2px; border-bottom: 1px solid rgba(255, 255, 255, .1); }
+.sem-ev p:last-child { border-bottom: 0; }
+.sem-ev p .sem-ic .ev-ic, .sem-ev p .sem-ic .caixa-ev { color: var(--cor); }
+/* calendário em tela cheia: fim de semana mais apagado e feriado em coral suave (mês completo, semana e lista) */
+.ccp-sem span.fds { opacity: .55; }
+.ccp-d.fds:not(.on) b { color: var(--texto-2); }
+.ccp-d.feriado:not(.on) { background: color-mix(in srgb, var(--feriado) 12%, transparent); }
+.ccp-d.feriado:not(.on) b { color: var(--feriado); }
+.sem-dia.fds:not(.hoje) { background: color-mix(in srgb, var(--superficie) 55%, transparent); }
+.sem-dia.feriado:not(.hoje) { background: color-mix(in srgb, var(--feriado) 10%, var(--superficie)); }
+.sem-dia.feriado > b { color: var(--feriado); }
+.cal-lista h3 .h-feriado { display: inline-flex; align-items: center; gap: 6px; margin-left: 14px; font-style: normal; font-size: .82em; font-weight: 600; color: var(--feriado); opacity: .9; }
+.cal-lista h3 .h-feriado svg { width: .95em; height: .95em; }
+.ccp-sem span.fds { opacity: 1; color: color-mix(in srgb, var(--feriado) 75%, var(--texto-3)); }
+/* vídeo sem comentários: a descrição ocupa a largura toda (pedido do Marlon em 21/11/2026) */
+.ct-horizontal .ct-info:not(:has(.ct-coment)) { grid-template-columns: minmax(0, 1fr); }
+/* o vídeo do programa Conteúdos é selecionável (já começa selecionado; OK põe em tela cheia): anel sem crescer */
+.ct-video[data-foco].foco { transform: none; }
+/* semana: tarefa atrasada (não concluída num dia que passou) em vermelho, sem risco */
+.sem-ev p.atrasada { color: var(--perigo); }
+.sem-ev p.atrasada .caixa-ev { border-color: var(--perigo); }
+/* tema claro: dias da semana com caixa clara e os que passaram menos apagados (estavam cinzas) */
+:root[data-tema="claro"] .sem-dia.passou { opacity: .8; }
+:root[data-tema="claro"] .sem-dia.fds:not(.hoje) { background: rgba(255, 255, 255, .42); }
+:root[data-tema="claro"] .sem-dia.feriado:not(.hoje) { background: color-mix(in srgb, var(--feriado) 10%, rgba(255, 255, 255, .58)); }
+:root[data-tema="claro"] .sem-ev p, :root[data-tema="claro"] .sem-ev p.hab { border-bottom-color: rgba(20, 22, 29, .08); }
+.cal-lista .evento.atrasada span { color: var(--perigo); }
+.cal-lista .evento.atrasada .caixa-ev { border-color: var(--perigo); }
+/* ícone do feriado (calendário com carinha, PNG como máscara .icm) no mesmo tamanho dos SVG */
+.cal-lista h3 .h-feriado .icm { width: .95em; height: .95em; }
+/* tarefas em tela cheia com uma seção só (ex.: canal sem tarefas com data): uma coluna e a janela encolhe, sem coluna vazia (Marlon, 21/11/2026) */
+.cheio-caixa.compacto.largo:has(.cheio-tarefas > section:only-of-type) { width: 940px; }
+.cheio-caixa .cheio-tarefas:has(> section:only-of-type), .compacto.largo .cheio-tarefas:has(> section:only-of-type) { grid-template-columns: minmax(0, 1fr); }
+/* janela aberta: o escurecido cobre a tela inteira, não só o palco 16:9 (em tela cheia sobravam faixas claras nas laterais) */
+body::after { content: ''; position: fixed; inset: 0; z-index: 1; pointer-events: none; background: rgba(0, 0, 0, .45); opacity: 0; transition: opacity .3s ease; }
+body.com-camada::after { opacity: 1; }
+#palco { z-index: 2; }
+/* tema claro: dias do calendário selecionados com o mesmo azul do anel */
+:root[data-tema="claro"] .ccp-d.foco, :root[data-tema="claro"] .ccp-seta.foco { box-shadow: 0 0 0 3px var(--foco-cor); }
+/* vídeo em pé em tela cheia: embaixo da descrição, uma linha e "Outros vídeos verticais" com até 2 do canal (Marlon, 23/11/2026) */
+.ct-outros { margin-top: auto; padding-top: 22px; border-top: 1.5px solid var(--vidro-borda); display: flex; flex-direction: column; gap: 16px; flex: none; }
+.ct-outros h4 { margin: 0; font-size: 22px; font-weight: 600; color: var(--texto-2); }
+.ct-outros-l { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px; }
+.ct-outro { display: flex; align-items: center; gap: 18px; padding: 12px; border-radius: var(--raio-m); background: var(--superficie); text-align: left; min-width: 0; }
+.ct-outro-capa { position: relative; width: 112px; height: 199px; border-radius: 16px; overflow: hidden; flex: none; background: #000; }
+.ct-outro-capa .play { position: absolute; inset: 0; display: grid; place-items: center; color: #fff; }
+.ct-outro-capa .play svg { width: 30px; height: 30px; filter: drop-shadow(0 2px 6px rgba(0, 0, 0, .5)); }
+.ct-outro b { font-size: 21px; font-weight: 500; line-height: 1.3; min-width: 0; display: -webkit-box; -webkit-line-clamp: 4; -webkit-box-orient: vertical; overflow: hidden; }
+.ct-outro.foco { transform: scale(1.01); }
+.ct-vertical .ct-coment { min-height: 0; }
+/* lista ao lado dos conteúdos mais larga; vídeo em pé com a miniatura em pé (Marlon, 23/11/2026), mas todos os itens com a
+   mesma altura ("não pedi pra alterar a altura"): a em pé tem a altura da deitada (78) e fica no meio do mesmo espaço de 132 */
+.cheio-conteudos { grid-template-columns: minmax(0, 1fr) 560px; }
+.cont-item.vert .cont-thumb { width: 44px; height: 78px; margin: 0 44px; }
+/* barra do tempo (Marlon, 23/11/2026): parada ou só selecionada fica cinza; no modo de avançar/voltar (OK) fica azul, alta e com brilho */
+.controles .barra i { background: var(--texto-3); transition: width 1s linear, background .2s; }
+.controles .barra.foco { background: color-mix(in srgb, var(--texto) 18%, transparent); }
+.controles .barra.editando { background: color-mix(in srgb, var(--destaque) 22%, var(--superficie-2)); }
+.controles .barra.editando i { background: var(--destaque); }
+:root[data-tema="claro"] .controles .barra i { background: rgba(20, 22, 29, .38); }
+:root[data-tema="claro"] .controles .barra.editando i { background: var(--destaque); }
+/* pílula do canal no meio da borda de cima da janela, metade para fora (Marlon, 23/11/2026): como a aba do canal, um pouco menor */
+.cheio-canal { position: absolute; top: 0; left: 50%; translate: -50% -50%; z-index: 3; display: flex; align-items: center; gap: 10px; height: 48px; padding: 0 22px; border-radius: 999px;
+  background: var(--inverso); color: var(--inverso-texto); font-size: 19px; font-weight: 600; white-space: nowrap; pointer-events: none; box-shadow: 0 6px 18px rgba(0, 0, 0, .22); }
+.cheio-canal svg { width: 22px; height: 22px; }
+.camada .cheio-canal { animation: caixa-entra .5s cubic-bezier(.16, 1, .3, 1) both; }
+.camada.saindo .cheio-canal { animation: caixa-sai .26s ease-in both; }
+/* lembranças em tela cheia: setas dos lados (menores que as das telas do programa) e a mídia grande selecionável (Marlon, 23/11/2026) */
+.lb-palco { position: relative; flex: 1; min-height: 0; display: flex; }
+.lb-palco .palco-foto { flex: 1; }
+.palco-foto.foco { transform: none; }
+.lb-seta { position: absolute; top: 50%; translate: 0 -50%; z-index: 3; width: 68px; height: 68px; border-radius: 22px; display: grid; place-items: center; background: rgba(0, 0, 0, .32); backdrop-filter: blur(16px); -webkit-backdrop-filter: blur(16px); color: #fff; box-shadow: 0 10px 24px rgba(0, 0, 0, .25); transition: transform .2s, background .2s; }
+.lb-seta svg { width: 26px; height: 26px; }
+.lb-seta.esq { left: 24px; }
+.lb-seta.dir { right: 24px; }
+.lb-seta.dir svg { transform: scaleX(-1); }
+.lb-seta.foco { transform: scale(1.06); background: rgba(0, 0, 0, .5); }
+/* a lembrança em tela cheia de verdade, no fundo preto (OK na mídia grande); Voltar fecha */
+.camada.lb-tela { position: absolute; inset: 0; z-index: 40; background: #000; display: grid; animation: lb-entra .3s ease both; }
+@keyframes lb-entra { from { opacity: 0; } }
+.camada.lb-tela.saindo { opacity: 0; transition: opacity .25s; }
+.lb-tela:fullscreen { width: 100vw; height: 100vh; }
+.lb-tela-midia { width: 100%; height: 100%; min-height: 0; }
+.lb-tela-midia.foco { outline: none; box-shadow: none; transform: none; }
+.lb-tela-midia img, .lb-tela-midia video { width: 100%; height: 100%; object-fit: contain; display: block; background: #000; }
+/* ---------- otimização (Marlon, 23/11/2026: "está travando"; e o overlay com caixa no palco, reclamado 3 vezes) ----------
+   O escurecido e o desfoque da tela cheia cobrem a janela inteira por igual: a .camada.cheio não tem mais fundo nem backdrop-filter
+   (era uma caixa do tamanho do palco 16:9, mais escura que as laterais, e o backdrop-filter recalculava o desfoque a cada quadro
+   enquanto o painel animava por trás). O escurecido é o body::after (tela inteira); o painel por trás leva o mesmo desfoque e os
+   mesmos 30% de escurecido que a camada dava, num filtro parado, e as animações dele param enquanto a janela está aberta. */
+.camada.cheio { background: none; backdrop-filter: none; -webkit-backdrop-filter: none; }
+#palco > :not(.camada) { transition: filter .3s ease; }
+body.com-cheio #palco > :not(.camada) { filter: blur(14px) brightness(.7); }
+body.com-cheio #palco > :not(.camada) *, body.com-camada #fundo * { animation-play-state: paused !important; }
+/* janelinha de leitura e lembrança em tela inteira: o escurecido/preto passa do palco e cobre as laterais também */
+.camada.leitura { box-shadow: 0 0 0 6000px rgba(0, 0, 0, .35); }
+.camada.lb-tela { box-shadow: 0 0 0 6000px #000; }
+/* descanso de tela (preto, por cima de tudo): o painel e o wallpaper por trás não são desenhados enquanto ele está aberto */
+body.em-descanso #palco, body.em-descanso #fundo { visibility: hidden; }
+body.em-descanso #palco *, body.em-descanso #fundo * { animation-play-state: paused !important; }
+
+/* vídeo em tela cheia quando o navegador recusa a dele (tecla do controle pelo celular): camada no palco inteiro, fundo preto (23/11/2026) */
+.camada.video-cheio { position: absolute; inset: 0; z-index: 60; display: grid; place-items: center; background: #000; }
+.video-cheio .vc-midia { width: 100%; height: 100%; display: grid; place-items: center; outline: none; }
+.video-cheio .vc-midia.foco { transform: none; box-shadow: none; outline: none; }
+.video-cheio video { width: 100%; height: 100%; object-fit: contain; border-radius: 0; }

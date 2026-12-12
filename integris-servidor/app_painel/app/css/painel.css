@@ -1,0 +1,45 @@
+/* Painel: abas das áreas no topo, trilho de funções à esquerda, grade de 6 × 3 no meio, páginas à direita e dock embaixo.
+   A grade fica centrada entre as abas (até 110 px) e o dock (a partir de 962 px): sobra 57 px em cima e embaixo. */
+#palco { --grade-topo: 167px; --meio: 536px; }
+#abas { position: absolute; top: 34px; left: 50%; transform: translateX(-50%); display: flex; gap: 6px; padding: 8px; border-radius: 999px; }
+.aba { display: flex; align-items: center; gap: 12px; height: 60px; min-width: 170px; padding: 0 26px; justify-content: center; border-radius: 999px; font-size: 22px; font-weight: 500; color: var(--texto-2); }
+.aba svg { width: 26px; height: 26px; }
+.aba.on { background: var(--inverso); color: var(--inverso-texto); font-weight: 600; }
+
+#trilho { position: absolute; left: 100px; top: var(--meio); transform: translateY(-50%); display: flex; flex-direction: column; gap: 4px; padding: 10px; border-radius: 999px; max-height: 738px; }
+.trilho-btn { width: 56px; height: 56px; flex: none; border-radius: 50%; display: grid; place-items: center; color: var(--texto-2); }
+.trilho-btn svg { width: 26px; height: 26px; }
+.trilho-btn.foco { color: var(--texto); background: var(--superficie-2); }
+
+#grade { position: absolute; left: 210px; top: var(--grade-topo); width: calc(var(--celula) * 6 + var(--vao) * 5); height: calc(var(--celula) * 3 + var(--vao) * 2);
+  display: grid; grid-template-columns: repeat(6, var(--celula)); grid-template-rows: repeat(3, var(--celula)); gap: var(--vao); }
+
+#dock { position: absolute; bottom: 34px; left: 50%; transform: translateX(-50%); display: flex; align-items: center; gap: 10px; padding: 10px 14px; border-radius: 999px; }
+.dock-btn { width: 64px; height: 64px; border-radius: 50%; display: grid; place-items: center; color: var(--texto-2); }
+.dock-btn svg { width: 28px; height: 28px; }
+.dock-btn.on { background: var(--destaque); color: #fff; }
+.dock-sep { width: 2px; height: 34px; background: var(--vidro-borda); margin: 0 8px; }
+.dock-hora { font-size: 26px; font-weight: 600; min-width: 90px; text-align: center; padding-right: 10px; font-variant-numeric: tabular-nums; }
+
+/* páginas da área: bolinhas na vertical, à direita (espelha o trilho) */
+#paginas { position: absolute; right: 116px; top: var(--meio); transform: translateY(-50%); display: flex; flex-direction: column; gap: 4px; padding: 10px; border-radius: 999px; transition: opacity .4s; }
+#paginas.sem { display: none; }
+.pag-btn { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; }
+.pag-btn i { width: 12px; height: 12px; border-radius: 99px; background: var(--ponto-off); transition: height .35s cubic-bezier(.2, .9, .3, 1.2), background .35s; }
+.pag-btn.on i { height: 30px; background: var(--texto); }
+.pag-btn.foco { background: var(--superficie-2); }
+/* tema claro: o escolhido (branco) se destaca do vidro claro com uma sombra leve */
+:root[data-tema="claro"] .aba.on, :root[data-tema="claro"] .chip.on, :root[data-tema="claro"] .ccp-d.on { box-shadow: 0 4px 14px rgba(20, 22, 29, .14), 0 0 0 1px rgba(20, 22, 29, .06); }
+
+/* volume (Marlon, 21/11/2026): à direita, embaixo das páginas; aumentar, barra do nível, diminuir e mudo */
+#volume { position: absolute; right: 116px; top: calc(var(--meio) + 100px); display: flex; flex-direction: column; align-items: center; gap: 6px; padding: 10px; border-radius: 999px; }
+#paginas.sem ~ #volume { top: calc(var(--meio) - 130px); }
+.vol-btn { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; color: var(--texto-2); }
+.vol-btn svg { width: 18px; height: 18px; }
+.vol-btn.foco { background: var(--superficie-2); color: var(--texto); }
+.vol-barra { position: relative; width: 10px; height: 110px; border-radius: 99px; background: var(--ponto-off); overflow: hidden; }
+.vol-barra i { position: absolute; left: 0; right: 0; bottom: 0; height: calc(var(--nivel, 1) * 100%); border-radius: 99px; background: var(--texto); transition: height .3s cubic-bezier(.2, .8, .2, 1); }
+#volume.mudo .vol-mudo { color: var(--perigo); }
+/* lateral direita (Marlon, 21/11/2026): volume em cima e páginas embaixo, os dois juntos e centralizados na vertical */
+#lateral { position: absolute; right: 116px; top: var(--meio); transform: translateY(-50%); display: flex; flex-direction: column; align-items: center; gap: 16px; }
+#lateral #paginas, #lateral #volume { position: static; transform: none; top: auto; right: auto; }

@@ -1,0 +1,29 @@
+/* Animações */
+@keyframes deriva1 { to { transform: translate(18vmax, 12vmax) scale(1.15); } }
+@keyframes deriva2 { to { transform: translate(-16vmax, 14vmax) scale(.9); } }
+@keyframes deriva3 { to { transform: translate(10vmax, -16vmax) scale(1.1); } }
+@keyframes kenburns { from { transform: scale(1.02) translate(0, 0); } to { transform: scale(1.14) translate(-2%, -1.5%); } }
+
+/* módulos entram em cascata ao trocar de painel */
+#grade.entrando .modulo { animation: mod-entra .55s cubic-bezier(.2, .9, .3, 1.1) both; animation-delay: calc(var(--i, 0) * 45ms); }
+@keyframes mod-entra { from { opacity: 0; transform: translateY(var(--dy, 26px)) scale(.96); } to { opacity: 1; transform: none; } }
+
+/* camadas (tela cheia, ajustes, pareamento) */
+.camada { animation: fundo-entra .3s ease-out both; }
+.camada .cheio-caixa, .camada .par-caixa { animation: caixa-entra .5s cubic-bezier(.16, 1, .3, 1) both; }
+.camada.saindo { animation: fundo-sai .26s ease-in both; }
+.camada.saindo .cheio-caixa, .camada.saindo .par-caixa { animation: caixa-sai .26s ease-in both; }
+@keyframes fundo-entra { from { opacity: 0; } to { opacity: 1; } }
+@keyframes fundo-sai { to { opacity: 0; } }
+@keyframes caixa-entra { from { opacity: 0; transform: translateY(70px) scale(.97); } to { opacity: 1; transform: none; } }
+@keyframes caixa-sai { to { opacity: 0; transform: translateY(50px) scale(.97); } }
+
+.anim-pula { animation: pula .38s cubic-bezier(.2, .9, .3, 1.5) both; }
+@keyframes pula { 0% { transform: scale(.86); } 60% { transform: scale(1.1); } 100% { transform: scale(1); } }
+.anim-nao { animation: nao .4s ease both; }
+@keyframes nao { 20%, 60% { transform: translateX(-8px); } 40%, 80% { transform: translateX(8px); } }
+.anim-troca { animation: troca .5s ease both; }
+@keyframes troca { from { opacity: .2; } to { opacity: 1; } }
+@keyframes destaque-entra { from { opacity: 0; transform: scale(1.6); } to { opacity: 1; transform: scale(1.9); } }
+
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }

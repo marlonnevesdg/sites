@@ -1,0 +1,232 @@
+/* Controle remoto de teste: um celular na tela, com o app do controle. Mesmas cores e fonte do Admin. */
+:root {
+  --fonte: 'Onest', system-ui, -apple-system, 'Segoe UI', Roboto, sans-serif;
+  --fundo: #0e1118;
+  --texto: #fff;
+  --texto-2: rgba(255, 255, 255, .72);
+  --texto-3: rgba(255, 255, 255, .46);
+  --superficie: rgba(255, 255, 255, .06);
+  --superficie-2: rgba(255, 255, 255, .11);
+  --destaque: #4f8cff;
+  --ligada: #3ecf8e;
+}
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html, body { height: 100%; }
+body { background: radial-gradient(900px 600px at 50% 0%, #1a2133, var(--fundo)); color: var(--texto); font-family: var(--fonte); -webkit-font-smoothing: antialiased; overflow: hidden; user-select: none; -webkit-user-select: none; }
+button { font: inherit; color: inherit; background: none; border: 0; cursor: pointer; -webkit-tap-highlight-color: transparent; }
+svg { display: block; }
+
+/* o aparelho (380 × 800), escalado para caber na janela (controle.js) */
+#celular { position: fixed; left: 50%; top: 50%; width: 380px; height: 800px; margin: -400px 0 0 -190px; padding: 11px; border-radius: 60px;
+  background: linear-gradient(145deg, #353b48, #14171e 35%, #1c2029 70%, #2a2f3b);
+  box-shadow: inset 0 0 0 1.5px #464c5a, 0 0 0 1px #050608, 0 40px 90px rgba(0, 0, 0, .6), 0 10px 24px rgba(0, 0, 0, .4); }
+/* botões laterais do aparelho */
+#celular::before { content: ''; position: absolute; left: -3px; top: 170px; width: 3px; height: 120px; border-radius: 2px 0 0 2px; background: linear-gradient(#2b303b, #3d4350 50%, #2b303b); box-shadow: 0 -52px 0 -2px #2f343f; }
+#celular::after { content: ''; position: absolute; right: -3px; top: 210px; width: 3px; height: 86px; border-radius: 0 2px 2px 0; background: linear-gradient(#2b303b, #3d4350 50%, #2b303b); }
+
+#tela { position: relative; height: 100%; border-radius: 49px; overflow: hidden; display: flex; flex-direction: column; padding: 0 22px 9px;
+  background: radial-gradient(380px 340px at 50% 50%, rgba(79, 140, 255, .14), transparent 70%), linear-gradient(180deg, #131929, #0a0c12 75%); }
+
+/* barra de status do celular */
+#status { flex: none; height: 54px; display: flex; align-items: center; justify-content: space-between; padding: 4px 12px 0 14px; font-size: 15px; }
+#status b { font-weight: 600; font-variant-numeric: tabular-nums; }
+#ilha { position: absolute; left: 50%; top: 11px; width: 110px; height: 32px; margin-left: -55px; border-radius: 20px; background: #000; }
+#sinais { display: flex; align-items: center; gap: 6px; color: var(--texto); }
+
+/* TV ligada a este controle */
+#cabeca { flex: none; display: flex; align-items: center; gap: 12px; padding: 16px 2px 0; }
+#tv { flex: 1; display: flex; align-items: center; gap: 12px; min-width: 0; }
+#tv > div { min-width: 0; }
+#tv-icone { position: relative; width: 46px; height: 46px; border-radius: 15px; display: grid; place-items: center; background: var(--superficie-2); flex: none; }
+#tv-icone svg { width: 22px; height: 22px; }
+#tv-icone::after { content: ''; position: absolute; right: -3px; bottom: -3px; width: 14px; height: 14px; border-radius: 50%; background: #5a606c; border: 3px solid #121828; transition: background .3s; }
+.ligada #tv-icone::after { background: var(--ligada); }
+#tv b { display: block; font-size: 16px; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#tv small { display: block; font-size: 13px; color: var(--texto-3); margin-top: 1px; }
+.ligada #tv small { color: var(--ligada); }
+#abrir-tv { flex: none; height: 34px; padding: 0 14px; border-radius: 99px; background: var(--destaque); font-size: 13px; font-weight: 600; transition: background .2s; }
+#abrir-tv:hover { background: #6a9dff; }
+.ligada #abrir-tv { display: none; }
+
+/* Botões | Touchpad */
+#modo { flex: none; display: flex; gap: 2px; width: max-content; margin: 18px auto 0; padding: 3px; border-radius: 99px; background: var(--superficie); }
+#modo button { height: 32px; padding: 0 18px; border-radius: 99px; font-size: 13px; font-weight: 500; color: var(--texto-2); transition: background .2s, color .2s; }
+#modo button:hover { color: var(--texto); }
+#modo button.on { background: var(--texto); color: #111; }
+body:not(.com-video) #modo [data-modo="video"] { display: none; }   /* "Vídeo" só com o player aberto na TV */
+
+/* a área encolhe o direcional, o touchpad e o painel do vídeo quando a tela do celular é baixa (container query) */
+#area { flex: 1; min-height: 0; display: grid; place-items: center; container-type: size; }
+#dpad, #touch, #video { grid-area: 1 / 1; transition: opacity .25s, transform .25s; }
+[data-modo="touch"] #dpad, [data-modo="botoes"] #touch, [data-modo="video"] #dpad, [data-modo="video"] #touch,
+[data-modo="botoes"] #video, [data-modo="touch"] #video { opacity: 0; transform: scale(.94); pointer-events: none; }
+
+/* direcional: quatro fatias de um círculo e o OK no meio */
+#dpad { position: relative; width: min(276px, 100cqmin); aspect-ratio: 1; border-radius: 50%; overflow: hidden; background: linear-gradient(180deg, rgba(255, 255, 255, .075), rgba(255, 255, 255, .04));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .09), 0 20px 44px rgba(0, 0, 0, .4); }
+#dpad::before, #dpad::after { content: ''; position: absolute; left: 50%; top: 0; width: 1px; height: 100%; background: rgba(255, 255, 255, .07); transform: rotate(45deg); pointer-events: none; z-index: 1; }
+#dpad::after { transform: rotate(-45deg); }
+.seta { position: absolute; inset: 0; color: var(--texto-2); transition: background .15s, color .15s; }
+.seta.cima { clip-path: polygon(0 0, 100% 0, 50% 50%); }
+.seta.baixo { clip-path: polygon(0 100%, 100% 100%, 50% 50%); }
+.seta.esq { clip-path: polygon(0 0, 0 100%, 50% 50%); }
+.seta.dir { clip-path: polygon(100% 0, 100% 100%, 50% 50%); }
+.seta svg { position: absolute; width: 28px; height: 28px; }
+.seta.cima svg { top: 24px; left: calc(50% - 14px); transform: rotate(180deg); }
+.seta.baixo svg { bottom: 24px; left: calc(50% - 14px); }
+.seta.esq svg { left: 24px; top: calc(50% - 14px); transform: rotate(90deg); }
+.seta.dir svg { right: 24px; top: calc(50% - 14px); transform: rotate(-90deg); }
+.seta:hover { color: var(--texto); }
+.seta.apertado { background: rgba(79, 140, 255, .3); color: #fff; }
+#ok { position: absolute; left: 29%; top: 29%; z-index: 2; width: 42%; height: 42%; border-radius: 50%; font-size: 17px; font-weight: 600; letter-spacing: .05em;
+  background: linear-gradient(180deg, #2c3446, #1b2030); box-shadow: 0 0 0 9px rgba(9, 11, 17, .6), inset 0 1px 0 rgba(255, 255, 255, .13), 0 10px 22px rgba(0, 0, 0, .45); transition: transform .12s, background .15s; }
+#ok:hover { background: linear-gradient(180deg, #323b50, #1f2535); }
+#ok.apertado { transform: scale(.94); background: var(--destaque); }
+
+/* touchpad: deslizar = setas, tocar = OK */
+#touch { position: relative; width: min(304px, 100cqi); height: min(304px, 100cqb); border-radius: 36px; overflow: hidden; touch-action: none; cursor: pointer;
+  background: radial-gradient(rgba(255, 255, 255, .1) 1px, transparent 1.3px) center / 22px 22px, rgba(255, 255, 255, .05);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .08), 0 20px 44px rgba(0, 0, 0, .35); }
+#touch small { position: absolute; left: 0; right: 0; bottom: 18px; text-align: center; font-size: 12px; color: var(--texto-3); pointer-events: none; }
+#dedo { position: absolute; width: 50px; height: 50px; margin: -25px; border-radius: 50%; background: rgba(255, 255, 255, .16); box-shadow: 0 0 0 1px rgba(255, 255, 255, .22); opacity: 0; transition: opacity .2s; pointer-events: none; }
+#dedo.on { opacity: 1; }
+.onda { position: absolute; width: 70px; height: 70px; margin: -35px; border-radius: 50%; background: rgba(79, 140, 255, .45); pointer-events: none; animation: onda .5s ease-out forwards; }
+@keyframes onda { from { transform: scale(.3); opacity: 1; } to { transform: scale(1.7); opacity: 0; } }
+.pulso { position: absolute; left: 50%; top: 50%; width: 40px; height: 40px; margin: -20px; color: var(--texto); pointer-events: none; animation: pulso .45s ease-out forwards; }
+.pulso svg { width: 100%; height: 100%; }
+@keyframes pulso { from { opacity: .9; translate: 0 0; } to { opacity: 0; translate: var(--px) var(--py); } }
+
+/* Voltar, Mudo e volume:
+   [ barras ]  VOL
+   [        ]  (+)
+   Voltar  Mudo  (−)                                   */
+#baixo { flex: none; display: grid; grid-template-columns: repeat(3, 1fr); grid-template-rows: auto auto; align-items: start; justify-items: center; row-gap: 14px; padding: 0 2px 20px; }
+.redondo { display: flex; flex-direction: column; align-items: center; gap: 7px; font-size: 12.5px; color: var(--texto-3); }
+.redondo i { width: 62px; height: 62px; border-radius: 50%; display: grid; place-items: center; background: var(--superficie-2); color: var(--texto); transition: background .15s, transform .12s, box-shadow .2s, color .2s; }
+.redondo i svg { width: 24px; height: 24px; }
+.redondo:hover i { background: rgba(255, 255, 255, .15); }
+.redondo.apertado i { background: var(--destaque); transform: scale(.94); }
+
+/* mudo ligado: alto-falante cortado, em vermelho; com som: alto-falante com as ondas */
+#mudo.ativo i { background: rgba(255, 90, 90, .2); color: #ff7676; box-shadow: inset 0 0 0 1.5px rgba(255, 110, 110, .55); }
+#mudo.ativo span { color: #ff7676; font-weight: 500; }
+#mudo.ativo.apertado i { background: rgba(255, 90, 90, .4); }
+
+#vol-cima { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+#vol-cima > span { font-size: 11px; font-weight: 700; letter-spacing: .16em; color: var(--texto-3); }
+
+/* medidor: barras que acendem conforme o volume e apagam até o mudo (painel afundado, barras como luzes) */
+#medidor { grid-column: 1 / 3; align-self: end; justify-self: stretch; margin: 0 8px 0 10px; height: 82px; display: flex; align-items: flex-end; gap: 6px; padding: 14px 16px; border-radius: 20px;
+  background: linear-gradient(180deg, #06080c, #0c0f16); box-shadow: inset 0 2px 6px rgba(0, 0, 0, .75), inset 0 -1px 0 rgba(255, 255, 255, .05), 0 1px 0 rgba(255, 255, 255, .06); }
+#medidor i { flex: 1; border-radius: 3px; background: linear-gradient(180deg, #1b202b, #12151c); box-shadow: inset 0 1px 2px rgba(0, 0, 0, .7), 0 1px 0 rgba(255, 255, 255, .04);
+  transition: background .2s, box-shadow .25s; }
+#medidor i.on { background: linear-gradient(180deg, #b9d2ff, #5b95ff 45%, #3368e6); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55), 0 0 8px rgba(79, 140, 255, .65), 0 0 18px rgba(79, 140, 255, .25); }
+#medidor i.on.alto { background: linear-gradient(180deg, #d4e3ff, #7aa9ff 45%, #4f8cff); }
+
+#barra-home { flex: none; display: block; width: 134px; height: 5px; margin: 0 auto; border-radius: 3px; background: rgba(255, 255, 255, .85); }
+
+/* aberto num celular de verdade: sem a moldura */
+@media (max-width: 500px) {
+  #celular { position: static; width: 100%; height: 100vh; height: 100dvh; margin: 0; padding: 0; border-radius: 0; background: none; box-shadow: none; transform: none !important; }
+  #celular::before, #celular::after, #ilha, #status { display: none; }
+  #tela { border-radius: 0; padding-top: max(16px, env(safe-area-inset-top)); }
+}
+/* celular de verdade pelo link do QR (Conectar celular): sem moldura em qualquer largura, sem barras de mentira e sem "Abrir a TV" */
+.rede #celular { position: static; width: 100%; max-width: 520px; height: 100vh; height: 100dvh; margin: 0 auto; padding: 0; border-radius: 0; background: none; box-shadow: none; transform: none !important; }
+.rede #celular::before, .rede #celular::after, .rede #ilha, .rede #status, .rede #barra-home, .rede #abrir-tv { display: none; }
+.rede #tela { border-radius: 0; padding-top: max(16px, env(safe-area-inset-top)); padding-bottom: max(16px, env(safe-area-inset-bottom)); }
+body.rede { overflow: hidden; overscroll-behavior: none; touch-action: manipulation; }
+
+/* retorno de cada aperto (Marlon, 21/11/2026: "cadê o feedback no controle"):
+   o botão acende e solta um anel; a TV confirma piscando o ícone dela em verde; sem TV, o aviso do topo treme */
+.seta.apertado { background: rgba(79, 140, 255, .42); }
+.seta.toque { animation: fatia .45s ease-out; }
+@keyframes fatia { from { background: rgba(79, 140, 255, .7); color: #fff; } }
+#ok.toque { animation: anel-ok .5s ease-out; }
+@keyframes anel-ok { from { box-shadow: 0 0 0 9px rgba(9, 11, 17, .6), 0 0 0 9px rgba(79, 140, 255, .85), inset 0 1px 0 rgba(255, 255, 255, .13); }
+  to { box-shadow: 0 0 0 9px rgba(9, 11, 17, .6), 0 0 0 34px rgba(79, 140, 255, 0), inset 0 1px 0 rgba(255, 255, 255, .13); } }
+.redondo i.toque { animation: anel .5s ease-out; }
+@keyframes anel { from { box-shadow: 0 0 0 0 rgba(79, 140, 255, .85); } to { box-shadow: 0 0 0 20px rgba(79, 140, 255, 0); } }
+#mudo.ativo i.toque { animation-name: anel-vermelho; }
+@keyframes anel-vermelho { from { box-shadow: 0 0 0 0 rgba(255, 110, 110, .8); } to { box-shadow: 0 0 0 20px rgba(255, 110, 110, 0); } }
+#tv-icone.recebeu { animation: recebeu .55s ease-out; }
+@keyframes recebeu { from { box-shadow: 0 0 0 0 rgba(62, 207, 142, .85); background: rgba(62, 207, 142, .3); } to { box-shadow: 0 0 0 14px rgba(62, 207, 142, 0); } }
+#cabeca.treme { animation: treme .4s ease-in-out; }
+#cabeca.treme #abrir-tv { animation: chama .8s ease-out; }
+@keyframes treme { 20%, 60% { translate: -7px 0; } 40%, 80% { translate: 7px 0; } }
+@keyframes chama { from { box-shadow: 0 0 0 0 rgba(79, 140, 255, .9); } to { box-shadow: 0 0 0 14px rgba(79, 140, 255, 0); } }
+#tv-estado.aviso { color: #ffb84d !important; }
+
+/* canais (Marlon, 23/11/2026): bullets num trilho afundado (como o medidor do volume); o do canal aberto fica apertado e aceso
+   em azul (ícone com brilho e a luzinha embaixo). Quebram em linhas se não couberem; com programa aberto, só os que têm ele. */
+#canais { flex: none; display: none; flex-wrap: wrap; justify-content: center; gap: 6px; margin-top: 16px; padding: 5px; border-radius: 20px;
+  background: linear-gradient(180deg, #06080c, #0c0f16); box-shadow: inset 0 2px 6px rgba(0, 0, 0, .75), inset 0 -1px 0 rgba(255, 255, 255, .05), 0 1px 0 rgba(255, 255, 255, .06); }
+.com-canais.ligada #canais { display: flex; }
+#canais button { position: relative; flex: 1 1 64px; max-width: 96px; min-width: 0; height: 50px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 3px; padding: 0 6px 8px; border-radius: 15px;
+  color: var(--texto-2); background: linear-gradient(180deg, #2a3142, #1a1f2b);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .11), 0 2px 5px rgba(0, 0, 0, .55), 0 0 0 1px rgba(0, 0, 0, .35);
+  transition: background .2s, color .2s, box-shadow .25s, transform .12s; animation: bullet .3s ease-out backwards; animation-delay: calc(var(--i, 0) * 35ms); }
+#canais button i { width: 17px; height: 17px; transition: color .2s, filter .25s; }
+#canais button i svg { width: 100%; height: 100%; }
+#canais button span { max-width: 100%; font-size: 11.5px; font-weight: 600; line-height: 13px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#canais button::after { content: ''; position: absolute; left: 50%; bottom: 5px; width: 16px; height: 3px; margin-left: -8px; border-radius: 2px; background: #10131a; box-shadow: inset 0 1px 1px rgba(0, 0, 0, .8); transition: background .2s, box-shadow .25s; }
+#canais button:hover { color: var(--texto); }
+#canais button.on { color: #fff; background: linear-gradient(180deg, #151d30, #1c2740);
+  box-shadow: inset 0 2px 5px rgba(0, 0, 0, .65), inset 0 0 0 1px rgba(79, 140, 255, .32), 0 0 14px rgba(79, 140, 255, .16); }
+#canais button.on i { color: #a9c6ff; filter: drop-shadow(0 0 5px rgba(79, 140, 255, .85)); }
+#canais button.on::after { background: linear-gradient(90deg, #5b95ff, #cfe0ff, #5b95ff); box-shadow: 0 0 6px rgba(79, 140, 255, .95), 0 0 14px rgba(79, 140, 255, .45); }
+#canais button.apertado { transform: scale(.95); }
+#canais button.toque { animation: anel-bullet .5s ease-out; }
+@keyframes bullet { from { opacity: 0; transform: scale(.85); } }
+@keyframes anel-bullet { from { box-shadow: 0 0 0 0 rgba(79, 140, 255, .85); } to { box-shadow: 0 0 0 12px rgba(79, 140, 255, 0); } }
+
+/* vídeo (Marlon, 23/11/2026): no lugar do direcional, com o player aberto na TV. Título, linha do tempo afundada com a parte que
+   andou acesa em azul (as mesmas luzes do medidor) e o pino em relevo; embaixo, uma cápsula do mesmo material do direcional:
+   metade esquerda volta 10 s, metade direita adianta 10 s e o botão grande do meio toca/pausa (luzinha azul acesa tocando). */
+#video { width: min(304px, 100cqi); display: flex; flex-direction: column; }
+#vd-titulo { min-height: 19px; padding: 0 8px; font-size: 15px; font-weight: 600; text-align: center; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#vd-linha { --f: 0; position: relative; height: 40px; margin-top: 10px; display: flex; align-items: center; touch-action: none; cursor: pointer; }
+#vd-trilho { position: relative; flex: 1; height: 14px; border-radius: 7px; background: linear-gradient(180deg, #06080c, #0c0f16);
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, .8), inset 0 -1px 0 rgba(255, 255, 255, .05), 0 1px 0 rgba(255, 255, 255, .07); }
+#vd-andou { position: absolute; left: 3px; top: 3px; bottom: 3px; width: calc((100% - 6px) * var(--f)); border-radius: 4px;
+  background: linear-gradient(180deg, #b9d2ff, #5b95ff 45%, #3368e6); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .55), 0 0 8px rgba(79, 140, 255, .65), 0 0 18px rgba(79, 140, 255, .25);
+  transition: width .25s linear; }
+#vd-pino { position: absolute; top: 50%; left: calc(3px + (100% - 6px) * var(--f)); width: 26px; height: 26px; margin: -13px 0 0 -13px; border-radius: 50%; pointer-events: none;
+  background: linear-gradient(180deg, #3a4357, #1f2433); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .2), 0 0 0 1px rgba(0, 0, 0, .5), 0 4px 10px rgba(0, 0, 0, .55);
+  transition: left .25s linear, transform .15s; }
+#vd-pino::after { content: ''; position: absolute; inset: 9px; border-radius: 50%; background: #6ea2ff; box-shadow: 0 0 6px rgba(79, 140, 255, .9); }
+#vd-bolha { position: absolute; bottom: calc(100% + 10px); left: 50%; padding: 5px 10px; border-radius: 10px; white-space: nowrap; font-size: 13px; font-weight: 600; font-variant-numeric: tabular-nums; color: #cfe0ff;
+  background: linear-gradient(180deg, #2c3446, #1b2030); box-shadow: inset 0 1px 0 rgba(255, 255, 255, .13), 0 6px 14px rgba(0, 0, 0, .5);
+  opacity: 0; transform: translateX(-50%) scale(.8); transition: opacity .15s, transform .15s; }
+#vd-linha.arrastando #vd-andou, #vd-linha.arrastando #vd-pino { transition: transform .15s; }
+#vd-linha.arrastando #vd-pino { transform: scale(1.15); }
+#vd-linha.arrastando #vd-bolha { opacity: 1; transform: translateX(-50%) scale(1); }
+#vd-tempos { display: flex; justify-content: space-between; padding: 0 2px; font-size: 12.5px; color: var(--texto-3); font-variant-numeric: tabular-nums; }
+#vd-agora { color: var(--texto-2); transition: color .15s; }
+#vd-linha.arrastando ~ #vd-tempos #vd-agora { color: #9fc0ff; }
+#vd-console { position: relative; height: 132px; margin-top: 20px; border-radius: 66px; overflow: hidden; background: linear-gradient(180deg, rgba(255, 255, 255, .075), rgba(255, 255, 255, .04));
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, .09), 0 20px 44px rgba(0, 0, 0, .4); }
+.vd-pulo { position: absolute; top: 0; bottom: 0; width: 50%; color: #c1c5cd;   /* opaca: o arco e a ponta da seta se sobrepõem */ transition: background .15s, color .15s; }
+.vd-pulo.esq { left: 0; }
+.vd-pulo.dir { right: 0; }
+.vd-pulo svg { position: absolute; top: calc(50% - 17px); width: 34px; height: 34px; }
+.vd-pulo.esq svg { left: 24px; }
+.vd-pulo.dir svg { right: 24px; }
+.vd-pulo:hover { color: var(--texto); }
+.vd-pulo.apertado { background: rgba(79, 140, 255, .42); color: #fff; }
+.vd-pulo.toque { animation: fatia .45s ease-out; }
+#vd-play { position: absolute; left: 50%; top: 50%; z-index: 2; width: 104px; height: 104px; margin: -52px 0 0 -52px; border-radius: 50%; display: grid; place-items: center;
+  background: linear-gradient(180deg, #2c3446, #1b2030); box-shadow: 0 0 0 9px rgba(9, 11, 17, .6), inset 0 1px 0 rgba(255, 255, 255, .13), 0 10px 22px rgba(0, 0, 0, .45); transition: transform .12s, background .15s; }
+#vd-play svg { width: 32px; height: 32px; }
+#vd-play:not(.tocando) svg { translate: 2px 0; }
+#vd-play::after { content: ''; position: absolute; top: 15px; left: 50%; width: 6px; height: 6px; margin-left: -3px; border-radius: 50%; background: #1b202b; box-shadow: inset 0 1px 1px rgba(0, 0, 0, .7); transition: background .2s, box-shadow .25s; }
+#vd-play.tocando::after { background: #6ea2ff; box-shadow: 0 0 6px rgba(79, 140, 255, .95), 0 0 12px rgba(79, 140, 255, .45); }
+#vd-play:hover { background: linear-gradient(180deg, #323b50, #1f2535); }
+#vd-play.apertado { transform: scale(.94); background: var(--destaque); }
+#vd-play.toque { animation: anel-ok .5s ease-out; }
+/* tela baixa: cápsula e botão menores */
+@container (max-height: 250px) {
+  #vd-linha { margin-top: 4px; }
+  #vd-console { height: 108px; margin-top: 10px; }
+  #vd-play { width: 86px; height: 86px; margin: -43px 0 0 -43px; }
+}
