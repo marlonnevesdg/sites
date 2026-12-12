@@ -279,6 +279,11 @@ servidor.listen(0, '127.0.0.1', () => {
     ok(r.driveConta && r.driveConta.logado, 'o Drive já está com a conta');
     ok(r.sessaoDepoisDeSair === false && r.telaEntrarDepois, 'sair da conta tira a sessão dos apps');
     ok(!r.erro && !r.ultimoErro, 'sem erros' + (r.ultimoErro ? ': ' + r.ultimoErro : ''));
+    if (falhas) {
+      // o que os apps abertos pelo open (Mac) escreveram
+      const dir = P('relatos-apps');
+      try { for (const f of fs.readdirSync(dir).filter(n => n.endsWith('-saida.log'))) console.log('--- ' + f + '\n' + fs.readFileSync(path.join(dir, f), 'utf8').split('\n').filter(l => !/ERROR:bus|WARNING:/.test(l)).slice(-60).join('\n')); } catch (e) { /* sem relatos */ }
+    }
     console.log(falhas ? '\n' + falhas + ' falha(s)' : '\nFumaça do Launcher OK');
     if (!falhas) fs.rmSync(T, { recursive: true, force: true });
     process.exit(falhas ? 1 : 0);

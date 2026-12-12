@@ -146,6 +146,15 @@ function ligarApp(id, url) {
   const atalho = atalhos && atalhos.onde(id);
   if (process.platform === 'darwin' && atalho && atalho.endsWith('.app')) {
     const amb = process.env.INTEGRIS_FUMACA ? ['INTEGRIS_DADOS', 'INTEGRIS_SITE', 'INTEGRIS_SUPABASE', 'INTEGRIS_FUMACA_APP'].filter(k => process.env[k]).flatMap(k => ['--env', k + '=' + process.env[k]]) : [];
+    if (process.env.INTEGRIS_FUMACA) {
+      // teste: a saída do app e o resultado do open vão para o relatório (o open não liga o app a este terminal)
+      const saida = process.env.INTEGRIS_FUMACA_APP ? path.join(process.env.INTEGRIS_FUMACA_APP, id + '-saida.log') : null;
+      if (saida) { fs.mkdirSync(path.dirname(saida), { recursive: true }); amb.push('--stdout', saida, '--stderr', saida); }
+      const o = spawn('open', amb.concat(['-a', atalho, '--args'], extra), { stdio: ['ignore', 'pipe', 'pipe'] });
+      let txt = ''; o.stdout.on('data', d => { txt += d; }); o.stderr.on('data', d => { txt += d; });
+      o.on('exit', (c) => console.error('[launcher] open -a ' + atalho + ' -> ' + c + (txt ? ': ' + txt.trim() : '')));
+      return;
+    }
     spawn('open', amb.concat(['-a', atalho, '--args'], extra), { detached: true, stdio: 'ignore' }).unref();
     return;
   }

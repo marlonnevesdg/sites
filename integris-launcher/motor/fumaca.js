@@ -59,6 +59,13 @@ function rodar(ctx) {
     r.instalouEditor = await js('Launcher.instalar("editor")');
     // cada app instalado vira um aplicativo do computador
     r.atalho = ctx.atalhos ? { teste: ctx.atalhos().onde('teste'), problema: ctx.atalhos().problema() } : null;
+    if (r.atalho && r.atalho.teste && process.platform === 'darwin') {
+      const cp = require('child_process');
+      const roda = (c, a) => { try { return cp.execFileSync(c, a, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }); } catch (e) { return 'ERRO ' + (e.stderr || e.message); } };
+      const plist = path.join(r.atalho.teste, 'Contents', 'Info.plist');
+      console.error('[fumaça] Info.plist do Teste.app:\n' + roda('plutil', ['-p', plist]).split('\n').filter(l => /CFBundle(Identifier|Name|DisplayName|Executable|IconFile)|LSEnvironment|INTEGRIS/.test(l)).join('\n'));
+      console.error('[fumaça] assinatura: ' + roda('sh', ['-c', 'codesign --verify --verbose=2 "' + r.atalho.teste + '" 2>&1']));
+    }
     r.abriu = await js('Launcher.abrir("teste")');
     const ra = await ate(() => { const x = relato('teste'); return x && x.resultado ? x : null; }, 40000, 300);
     r.app = ra && ra.resultado;
