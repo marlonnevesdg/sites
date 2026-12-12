@@ -285,7 +285,7 @@ servidor.listen(0, '127.0.0.1', () => {
       else ok(a.teste && esperado.test(a.teste) && String(a.teste).startsWith(P('atalhos')), 'o app instalado vira aplicativo do computador: ' + JSON.stringify(a));
       if (mac) ok(Array.isArray(a.helpers) && a.helpers.includes('Teste Helper (Renderer).app') && a.helpers.includes('Teste Helper.app') && !a.helpers.some(n => /Integris Launcher/.test(n)), 'no Teste.app os Helpers do Electron levam o nome do app (senão o app fecha ao abrir): ' + JSON.stringify(a.helpers));
       if (mac) ok(/\/Integris\/Teste\.app\/Contents\/MacOS\//.test(r.appExe || ''), 'no Mac o app abre pelo próprio Teste.app (nome e ícone dele no Dock e no Cmd+Tab): ' + r.appExe);
-      ok(r.atalhoDepoisDeDesinstalar === null, 'desinstalar tira o aplicativo do computador: ' + r.atalhoDepoisDeDesinstalar);
+      ok(r.atalhoDepoisDeDesinstalar === null && !r.erroAoDesinstalar, 'desinstalar tira o aplicativo do computador: ' + r.atalhoDepoisDeDesinstalar + (r.erroAoDesinstalar ? ' · ' + r.erroAoDesinstalar : ''));
     }
     ok(r.abertoAntesDeSair && r.fechouAoSair, 'sair da conta fecha os apps abertos');
     ok(fs.existsSync(path.join(P('dados'), 'apps', 'site', 'inicio', 'fundos', 'ceu.jpg')) || pedidos['inicio/fundos/ceu.jpg'] >= 1, 'foto recomprimida pela CDN (JPG/PNG) não impede de instalar: ' + JSON.stringify(r.instalou || null).slice(0, 200));

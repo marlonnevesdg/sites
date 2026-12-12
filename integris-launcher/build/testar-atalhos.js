@@ -46,8 +46,9 @@ const PNG = Buffer.from('89504e470d0a1a0a0000000d49484452', 'hex');
   const macCom = (execPath, extra) => {
     const cmds = [];
     // o cp de mentira cria os Helpers do Electron como no Launcher de verdade
+    const brutos = [];
     const sh = async (cmd, args) => {
-      cmds.push([cmd].concat(args).join(' '));
+      cmds.push([cmd].concat(args).join(' ')); brutos.push([cmd].concat(args));
       if (cmd !== 'cp') return;
       const dest = args[args.length - 1];
       fs.mkdirSync(dest, { recursive: true });
@@ -61,7 +62,7 @@ const PNG = Buffer.from('89504e470d0a1a0a0000000d49484452', 'hex');
     };
     const dados = path.join(raiz, 'dados-mac-' + Math.random().toString(36).slice(2));
     const pastaApps = path.join(raiz, 'Applications-' + Math.random().toString(36).slice(2), 'Integris');
-    return { cmds, pastaApps, a: criarAtalhos(Object.assign({ plataforma: 'darwin', execPath, args: [], dados, versao: '0.4.0', sh, iconePng: () => PNG, pastaApps, home: raiz }, extra || {})) };
+    return { cmds, brutos, pastaApps, a: criarAtalhos(Object.assign({ plataforma: 'darwin', execPath, args: [], dados, versao: '0.4.0', sh, iconePng: () => PNG, pastaApps, home: raiz }, extra || {})) };
   };
   {
     const t = macCom('/private/var/folders/xx/T/AppTranslocation/ABC/d/Integris Launcher.app/Contents/MacOS/Integris Launcher');
@@ -101,7 +102,7 @@ const PNG = Buffer.from('89504e470d0a1a0a0000000d49484452', 'hex');
     ok(JSON.stringify(helpers) === JSON.stringify(['PhotoEdit Helper (GPU).app', 'PhotoEdit Helper (Plugin).app', 'PhotoEdit Helper (Renderer).app', 'PhotoEdit Helper.app']), 'Mac: os Helpers do Electron levam o nome do app: ' + JSON.stringify(helpers));
     ok(helpers.every(h => fs.existsSync(path.join(fw, h, 'Contents', 'MacOS', h.replace(/\.app$/, '')))), 'Mac: o programa de cada Helper também tem o nome novo');
     ok(fs.existsSync(path.join(fw, 'Electron Framework.framework')), 'Mac: o Electron Framework fica como está');
-    ok(/plutil -replace CFBundleExecutable -string PhotoEdit Helper \(GPU\) \S.*PhotoEdit Helper \(GPU\)\.app\/Contents\/Info\.plist/.test(todos) && /plutil -replace CFBundleName -string PhotoEdit Helper \S.*PhotoEdit Helper\.app\/Contents\/Info\.plist/.test(todos), 'Mac: o Info.plist de cada Helper diz o nome novo');
+    ok(/plutil -replace CFBundleExecutable -string PhotoEdit Helper \(GPU\) \S.*PhotoEdit Helper \(GPU\)\.app[\\/]Contents[\\/]Info\.plist/.test(todos) && /plutil -replace CFBundleName -string PhotoEdit Helper \S.*PhotoEdit Helper\.app[\\/]Contents[\\/]Info\.plist/.test(todos), 'Mac: o Info.plist de cada Helper diz o nome novo');
     const iHelper = t.cmds.findIndex(c => /^codesign --force -s - .*PhotoEdit Helper \(Renderer\)\.app$/.test(c));
     const iFora = t.cmds.findIndex(c => /^codesign --force -s - .*\.photoedit-novo\.app$/.test(c));
     ok(iHelper >= 0 && iFora > iHelper && t.cmds.filter(c => /^codesign .*Helper/.test(c)).length === 4, 'Mac: cada Helper é assinado de novo, antes do bundle de fora');
@@ -117,11 +118,35 @@ const PNG = Buffer.from('89504e470d0a1a0a0000000d49484452', 'hex');
     const osa = t.cmds.find(c => c.startsWith('osascript -l JavaScript -e ')) || '';
     ok(/LSSetDefaultRoleHandlerForContentType/.test(osa) && / online\.life-dev\.integris\.app\.photoedit jpg png xyz$/.test(osa), 'Mac: vira o padrão para jpg, png e xyz (LaunchServices)');
     ok(pM && !pM.erro, 'Mac: tornarPadrao responde sem erro');
+    const jxa = (t.brutos.find(b => b[0] === 'osascript') || [])[4] || '';
+    let jxaOk = false; try { new Function(jxa); jxaOk = true; } catch (e) { jxaOk = e.message; }
+    ok(jxa && jxaOk === true, 'Mac: o script do tornarPadrao é JavaScript válido: ' + jxaOk);
     ok((await t.a.tornarPadrao('outro')).erro, 'Mac: app sem aplicativo criado não vira padrão');
     await t.a.criar({ id: 'leitor2', nome: 'Leitor2' });
     ok(/não abre/.test((await t.a.tornarPadrao('leitor2')).erro || ''), 'Mac: app que não abre arquivos não vira padrão');
+    t.cmds.length = 0;
     await t.a.remover('photoedit');
     ok(!fs.existsSync(destino) && t.a.onde('photoedit') === null, 'Mac: remover apaga o PhotoEdit.app');
+    ok(t.cmds.some(c => /lsregister -u .*PhotoEdit\.app$/.test(c)), 'Mac: remover tira o app do Launchpad (lsregister -u)');
+    ok(JSON.stringify(fs.readdirSync(t.pastaApps)) === '["Leitor2.app"]', 'Mac: nada fica para trás na pasta Integris: ' + JSON.stringify(fs.readdirSync(t.pastaApps)));
+  }
+  {
+    // o macOS protege o .app depois que ele abriu: apagar o que está dentro dá EPERM; o app vai para a Lixeira do Mac
+    const lixeira = [];
+    const t = macCom('/Applications/Integris Launcher.app/Contents/MacOS/Integris Launcher', {
+      apagarPasta: (p) => { const e = new Error('EPERM: operation not permitted, unlink ' + p); e.code = 'EPERM'; throw e; },
+      paraLixeira: async (p) => { lixeira.push(path.basename(p)); fs.renameSync(p, path.join(raiz, 'lixeira-' + Math.random().toString(36).slice(2))); }
+    });
+    await t.a.criar({ id: 'videoedit', nome: 'VideoEdit', abre: ['mp4'] });
+    const destino = t.a.onde('videoedit');
+    ok(destino && fs.existsSync(destino), 'Mac protegido: o VideoEdit.app foi criado');
+    let erro = null; try { await t.a.remover('videoedit'); } catch (e) { erro = e.message; }
+    ok(!erro && !fs.existsSync(destino) && t.a.onde('videoedit') === null && lixeira.length === 1, 'Mac protegido: remover manda o app para a Lixeira do Mac: ' + JSON.stringify({ erro, lixeira }));
+    ok(!fs.readdirSync(t.pastaApps).length, 'Mac protegido: nada fica na pasta Integris: ' + JSON.stringify(fs.readdirSync(t.pastaApps)));
+    // refazer (Launcher novo) com o app antigo protegido: o antigo vai para a Lixeira e o novo entra no lugar
+    await t.a.criar({ id: 'videoedit', nome: 'VideoEdit', abre: ['mp4'] });
+    await t.a.criar({ id: 'videoedit', nome: 'VideoEdit', abre: ['mp4', 'mov'] });
+    ok(fs.existsSync(path.join(t.pastaApps, 'VideoEdit.app')) && lixeira.length === 2 && fs.readdirSync(t.pastaApps).length === 1, 'Mac protegido: refazer troca o app (o antigo vai para a Lixeira): ' + JSON.stringify({ lixeira, pasta: fs.readdirSync(t.pastaApps) }));
   }
   {
     // cp -c falha (disco que não é APFS): copia normal

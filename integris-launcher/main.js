@@ -353,6 +353,8 @@ app.whenReady().then(() => {
     sh: (cmd, args) => new Promise((ok, falha) => execFile(cmd, args, { timeout: 120000, env: pastaTeste ? Object.assign({}, process.env, { HOME: pastaTeste, XDG_CONFIG_HOME: path.join(pastaTeste, '.config'), XDG_DATA_HOME: path.join(pastaTeste, '.local', 'share') }) : process.env }, (e, out) => e ? falha(e) : ok(String(out || '')))),
     escreverAtalho: (p, op, o) => shell.writeShortcutLink(p, op, o),
     abrirEndereco: (u) => { if (pastaTeste) { enderecosAbertos.push(u); return; } return shell.openExternal(u); },
+    // o .app que o macOS protege (já abriu) não deixa apagar o que tem dentro: vai inteiro para a Lixeira do Mac
+    paraLixeira: (p) => { if (pastaTeste) console.error('[launcher] atalho para a Lixeira: ' + p); return shell.trashItem(p); },
     home: pastaTeste || os.homedir(), appData: pastaTeste || process.env.APPDATA, pastaApps: pastaTeste ? path.join(pastaTeste, 'Applications', 'Integris') : undefined
   });
   setTimeout(sincronizarAtalhos, 1500);

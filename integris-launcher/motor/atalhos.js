@@ -30,19 +30,20 @@ const extensoesDe = (abre) => [...new Set((Array.isArray(abre) ? abre : []).map(
 const unicos = (l) => [...new Set(l.filter(Boolean))];
 
 /* Mac: o padrão de cada extensão pelo LaunchServices; devolve uma linha por extensão: ext<TAB>UTI<TAB>app que abre agora */
+const LSREGISTER = '/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister';
 const JXA_PADRAO = `ObjC.import('CoreServices'); ObjC.import('AppKit');
 function run(argv) {
   const id = argv[0], saida = [];
   for (const ext of argv.slice(1)) {
     let uti = '';
     try { uti = ObjC.unwrap($.UTTypeCreatePreferredIdentifierForTag($('public.filename-extension'), $(ext), $())) || ''; } catch (e) { uti = ''; }
-    if (!uti) { saida.push(ext + '\t\t'); continue; }
+    if (!uti) { saida.push(ext + '\\t\\t'); continue; }
     try { $.LSSetDefaultRoleHandlerForContentType($(uti), 0xFFFFFFFF, $(id)); } catch (e) { /* confere abaixo */ }
     let agora = '';
     try { const u = $.NSWorkspace.sharedWorkspace.URLForApplicationToOpenContentType($.UTType.typeWithIdentifier(uti)); agora = u && !u.isNil() ? u.path.js : ''; } catch (e) { agora = ''; }
-    saida.push(ext + '\t' + uti + '\t' + agora);
+    saida.push(ext + '\\t' + uti + '\\t' + agora);
   }
-  return saida.join('\n');
+  return saida.join('\\n');
 }`;
 
 /* .ico com um PNG dentro (o Windows aceita desde o Vista) */
@@ -145,9 +146,9 @@ function criarAtalhos(opts) {
     // assina de novo (ad-hoc) os Helpers renomeados e o bundle de fora; o Electron Framework fica com a assinatura que já tinha
     for (const h of helpers) await sh('codesign', ['--force', '-s', '-', h]);
     await sh('codesign', ['--force', '-s', '-', novo]);
-    fs.rmSync(destino, { recursive: true, force: true });
+    await apagar(destino);
     fs.renameSync(novo, destino);
-    await sh('/System/Library/Frameworks/CoreServices.framework/Frameworks/LaunchServices.framework/Support/lsregister', ['-f', destino]).catch(() => {});
+    await sh(LSREGISTER, ['-f', destino]).catch(() => {});
     return destino;
   }
 
@@ -209,12 +210,20 @@ function criarAtalhos(opts) {
     return arq;
   }
 
-  function apagar(caminho) {
+  const apagarPasta = opts.apagarPasta || ((p) => fs.rmSync(p, { recursive: true, force: true, maxRetries: 3, retryDelay: 200 }));
+  async function apagar(caminho) {
     if (!caminho) return;
     // só o que este módulo criou: .app em .../Integris/, .lnk na pasta Integris do Menu Iniciar, integris-*.desktop
     const base = P.basename(caminho), pai = P.basename(P.dirname(caminho));
     const nosso = (base.endsWith('.app') && pai === 'Integris') || (base.endsWith('.lnk') && pai === 'Integris') || /^integris-[a-z0-9_-]+\.desktop$/i.test(base);
-    if (nosso) fs.rmSync(caminho, { recursive: true, force: true });
+    if (!nosso || !fs.existsSync(caminho)) return;
+    if (plataforma !== 'darwin') { fs.rmSync(caminho, { recursive: true, force: true }); return; }
+    // Mac: sai do Launchpad e do "Abrir com"; depois que o app abriu, o macOS pode não deixar apagar o que está dentro
+    // do .app (EPERM): aí ele vai inteiro para a Lixeira do Mac
+    if (opts.sh) await opts.sh(LSREGISTER, ['-u', caminho]).catch(() => {});
+    try { apagarPasta(caminho); if (!fs.existsSync(caminho)) return; } catch (e) { if (!opts.paraLixeira) throw e; }
+    if (!opts.paraLixeira) throw new Error('Não deu para apagar ' + caminho);
+    await opts.paraLixeira(caminho);
   }
 
   function criar(app) {
@@ -226,7 +235,7 @@ function criarAtalhos(opts) {
       if (plataforma === 'darwin') caminho = await criarMac(app, nome);
       else if (plataforma === 'win32') caminho = await criarWindows(app, nome);
       else caminho = criarLinux(app, nome);
-      if (antes && antes.caminho && antes.caminho !== caminho) apagar(antes.caminho); // mudou de nome
+      if (antes && antes.caminho && antes.caminho !== caminho) await apagar(antes.caminho); // mudou de nome
       if (antes && plataforma === 'win32' && antes.abre && antes.abre.join() !== extensoesDe(app.abre).join()) await tirarTiposWindows(app.id, antes);
       gravarReg(app.id, { versao, nome, caminho, abre: extensoesDe(app.abre) });
       return caminho;
@@ -237,7 +246,7 @@ function criarAtalhos(opts) {
     return emFila(async () => {
       if (!idValido(id)) return;
       const r = lerReg(id);
-      if (r) apagar(r.caminho);
+      if (r) await apagar(r.caminho);
       if (r && plataforma === 'win32') await tirarTiposWindows(id, r);
       for (const f of [id + '.json', id + '.png', id + '-512.png', id + '.ico']) fs.rmSync(path.join(pastaReg, f), { force: true });
     });

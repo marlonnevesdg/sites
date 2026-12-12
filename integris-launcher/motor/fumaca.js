@@ -130,6 +130,7 @@ function rodar(ctx) {
     r.desinstalou = des && des.apps ? !des.apps.find(a => a.id === 'teste').instalado : des;
     r.fechouAoDesinstalar = !!(await ate(() => ctx.clientesDoApp('teste').length === 0, 8000));
     r.atalhoDepoisDeDesinstalar = ctx.atalhos ? ctx.atalhos().onde('teste') : 'sem atalhos';
+    r.erroAoDesinstalar = (des && des.erro) || null;
     r.depoisDeDesinstalar = ['app_teste/index.html', 'inicio/js/comum.js', 'app_painel/js/comum-painel.js', 'app_outro/index.html'].map(f => [f, fs.existsSync(path.join(pacotes.siteDir, ...f.split('/')))]);
     // um arquivo que não é imagem chegou diferente da lista: esse é recusado, nada fica pela metade
     await js('Launcher.desinstalar("outro")');
