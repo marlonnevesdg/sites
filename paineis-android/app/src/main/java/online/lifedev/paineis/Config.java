@@ -32,6 +32,6 @@ final class Config {
     /** arquivos de tela que o app guarda (o mesmo filtro do aparelho.php?a=pacote) */
     static boolean ehDoPacote(String rel) {
         return rel.startsWith("tela/") || rel.startsWith("app/js/") || rel.startsWith("app/css/")
-            || rel.equals("online/aparelho.js") || rel.equals("online/dados-online.js");
+            || rel.equals("online/aparelho.js") || rel.equals("online/dados-online.js") || rel.equals("admin/js/qrcode.js");
     }
 }

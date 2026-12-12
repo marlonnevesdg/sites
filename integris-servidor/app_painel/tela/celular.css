@@ -1,0 +1,65 @@
+/* Painéis no celular (Painel Mobile): vertical, toque. Os módulos são os mesmos da TV (modulos.css), desenhados na medida
+   da TV e reduzidos para a largura do celular (celular.js). Aqui: cabeçalho, abas dos canais embaixo, janela de um módulo,
+   ajustes e a tela de parear em tamanho de celular. Medidas em px do celular. */
+html, body { overflow: hidden; height: 100%; background: #0e1118; }
+body { user-select: none; -webkit-tap-highlight-color: transparent; overscroll-behavior: none; }
+#celular { position: fixed; inset: 0; display: flex; flex-direction: column; }
+.cel-topo { display: flex; align-items: center; gap: 12px; padding: calc(env(safe-area-inset-top, 0px) + 14px) 16px 10px; flex: none; }
+.cel-topo .cel-titulo { flex: 1; min-width: 0; }
+.cel-titulo b { display: block; font-size: 24px; font-weight: 700; letter-spacing: -.01em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; text-shadow: 0 1px 8px rgba(0, 0, 0, .35); }
+.cel-titulo small { display: block; font-size: 13px; color: var(--texto-2); margin-top: 2px; }
+.cel-btn { width: 44px; height: 44px; border-radius: 50%; display: grid; place-items: center; flex: none; }
+.cel-btn svg { width: 22px; height: 22px; }
+.cel-rolagem { flex: 1; overflow-y: auto; overflow-x: hidden; -webkit-overflow-scrolling: touch; padding: 4px 14px 24px; overscroll-behavior: contain; }
+/* a grade dos módulos fica na medida da TV (células de 230 px) e o zoom reduz para a largura do celular */
+#grade.cel-grade { position: static; display: grid; grid-auto-rows: var(--celula); gap: var(--vao); grid-auto-flow: row dense; width: auto; height: auto; transform-origin: top left; }
+#grade.cel-grade .modulo { cursor: pointer; }
+.cel-vazio { padding: 60px 20px; text-align: center; color: var(--texto-2); font-size: 15px; }
+.cel-abas { flex: none; display: flex; gap: 4px; overflow-x: auto; padding: 8px 10px calc(env(safe-area-inset-bottom, 0px) + 8px); scrollbar-width: none; border-radius: 0; border-width: 1px 0 0; }
+.cel-abas::-webkit-scrollbar { display: none; }
+.cel-aba { flex: 1 0 auto; min-width: 68px; display: flex; flex-direction: column; align-items: center; gap: 4px; padding: 6px 10px; border-radius: 14px; color: var(--texto-2); font-size: 11px; font-weight: 500; }
+.cel-aba svg { width: 22px; height: 22px; }
+.cel-aba.on { color: var(--texto); background: var(--superficie-2); font-weight: 600; }
+
+/* janela de um módulo (toque): o módulo maior, com mais itens */
+.cm-modal { position: fixed; inset: 0; z-index: 40; display: flex; flex-direction: column; justify-content: flex-end; background: rgba(0, 0, 0, .45); backdrop-filter: blur(10px); -webkit-backdrop-filter: blur(10px); animation: fundo-entra .25s ease-out both; }
+.cm-folha { position: relative; padding: 14px 14px calc(env(safe-area-inset-bottom, 0px) + 18px); border-radius: 26px 26px 0 0; max-height: 92vh; overflow-y: auto; }
+.cm-folha .cm-grade { display: grid; grid-auto-rows: var(--celula); gap: var(--vao); transform-origin: top left; }
+.cm-fechar { position: absolute; right: 12px; top: 10px; z-index: 3; width: 40px; height: 40px; border-radius: 50%; display: grid; place-items: center; background: var(--superficie-2); }
+.cm-fechar svg { width: 18px; height: 18px; }
+.cm-alca { width: 44px; height: 5px; border-radius: 9px; background: var(--ponto-off); margin: 0 auto 12px; }
+
+/* ajustes do celular */
+.cm-ajustes { display: flex; flex-direction: column; gap: 14px; padding: 6px 4px 4px; font-size: 15px; }
+.cm-ajustes h2 { margin: 0 0 4px; font-size: 20px; }
+.cm-linha { display: flex; flex-direction: column; gap: 8px; }
+.cm-linha > span { color: var(--texto-2); font-size: 13px; }
+.cm-chips { display: flex; flex-wrap: wrap; gap: 8px; }
+.cm-chip { height: 38px; padding: 0 16px; border-radius: 999px; background: var(--superficie); font-size: 14px; font-weight: 500; }
+.cm-chip.on { background: var(--inverso); color: var(--inverso-texto); font-weight: 600; }
+.cm-chip.perigo { color: var(--perigo); }
+.cm-info { font-size: 12px; color: var(--texto-3); line-height: 1.5; }
+
+/* tela de parear no celular */
+#pareamento.ap-parear.celular { position: fixed; inset: 0; display: grid; place-items: center; padding: 18px; overflow-y: auto; z-index: 50; }
+.celular .ap-caixa { flex-direction: column; gap: 0; padding: 26px 22px; border-radius: 28px; width: min(100%, 440px); }
+.celular .ap-caixa .par-lado { width: 100%; gap: 16px; }
+.celular .par-marca { font-size: 17px; gap: 10px; }
+.celular .par-marca svg { width: 26px; height: 26px; }
+.celular .ap-titulo { font-size: 26px; }
+.celular .ap-codigo { font-size: 54px; }
+.celular .ap-passo { font-size: 15px; }
+.celular .ap-dica { font-size: 13px; padding: 12px 14px; border-radius: 14px; }
+.celular .ap-esperando { font-size: 16px; min-height: 60px; }
+.celular .ap-esperando svg { width: 20px; height: 20px; }
+.celular .ap-botoes { gap: 8px; }
+.celular .ap-btn { height: 46px; padding: 0 18px; font-size: 15px; }
+.celular .ap-digitos { gap: 8px; }
+.celular .ap-digitos i { width: 44px; height: 56px; border-radius: 12px; font-size: 30px; border-width: 2px; }
+.celular .ap-campo { position: static; opacity: 1; pointer-events: auto; width: 100%; height: 50px; padding: 0 16px; border-radius: 14px; border: 1.5px solid var(--vidro-borda); background: var(--superficie); color: var(--texto); font: 600 24px var(--fonte); letter-spacing: .3em; text-align: center; outline: none; }
+.celular .ap-campo:focus { border-color: var(--destaque); }
+.celular .ap-digitos { display: none; }
+.celular .ap-erro { font-size: 14px; min-height: 20px; }
+
+/* marca da última sincronização: no celular, em cima (embaixo ficam as abas) */
+.modo-celular #ap-sync { left: auto; right: 14px; bottom: auto; top: calc(env(safe-area-inset-top, 0px) + 2px); font-size: 10px; }

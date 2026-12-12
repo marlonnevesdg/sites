@@ -50,6 +50,7 @@ async function pegarToken(){
 self.addEventListener('fetch', ev => {
   const u = new URL(ev.request.url);
   if (ev.request.method !== 'GET' || u.origin !== self.location.origin || !u.pathname.startsWith(BASE + 'app/')) return;
+  if (ev.request.referrer.includes(BASE + 'tela/')) return;   // aparelho pareado (tela/): quem cuida é o tela/sw.js, com o token do aparelho
   const caminho = decodeURIComponent(u.pathname.slice((BASE + 'app/').length));
   if (!/^(conteudos|lembrancas|louvores|fundos|fundos-mini|receitas|tarefas|noticias)\//.test(caminho)) return;
   ev.respondWith((async () => {

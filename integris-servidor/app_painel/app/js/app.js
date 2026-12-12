@@ -259,6 +259,7 @@ document.addEventListener('DOMContentLoaded', () => {
   aplicarFundo();
   FUNDO.proximo();
   if (EDITOR_TELAS) return iniciarEditor();
+  if (typeof CELULAR !== 'undefined') return CELULAR.iniciar();   // tela/celular.html: o painel de pé (celular.js)
   const iniciar = () => { montar(); DESCANSO.mexeu(); };
   if (pref.ler('pareado', null) || location.search.includes('entrar')) iniciar();
   else telaPareamento(iniciar);

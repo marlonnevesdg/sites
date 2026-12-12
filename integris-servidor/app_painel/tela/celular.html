@@ -1,0 +1,70 @@
+<!doctype html>
+<!-- Painéis no celular pareado (app Android "Painéis", iPhone pela Tela de Início, navegador do celular). Os scripts da TV
+     (app/index.html) + celular.js, que monta o painel de pé (sem o palco de 1920 × 1080). Script novo no app/index.html? Ponha
+     aqui também (o teste testes/paineis/conferir-telas.js confere). -->
+<html lang="pt-BR" data-aparelho="celular">
+<head>
+<meta charset="utf-8">
+<base href="../app/">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<meta name="apple-mobile-web-app-title" content="Painéis">
+<title>Painéis</title>
+<meta name="theme-color" content="#0e1118">
+<link rel="manifest" href="../tela/manifest-celular.webmanifest">
+<link rel="icon" href="../tela/icone-192.png">
+<link rel="apple-touch-icon" href="../tela/icone-180.png">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@300;400;500;600;700&display=swap">
+<link rel="stylesheet" href="css/tema.css?v=10">
+<link rel="stylesheet" href="css/base.css?v=14">
+<link rel="stylesheet" href="css/painel.css?v=8">
+<link rel="stylesheet" href="css/modulos.css?v=76">
+<link rel="stylesheet" href="css/cheio.css?v=71">
+<link rel="stylesheet" href="css/descanso.css?v=11">
+<link rel="stylesheet" href="css/louvores.css?v=1">
+<link rel="stylesheet" href="css/animacoes.css?v=5">
+<meta name="robots" content="noindex">
+<link rel="stylesheet" href="../tela/aparelho.css?v=1">
+<link rel="stylesheet" href="../tela/celular.css?v=1">
+<script src="../online/aparelho.js?v=1"></script>
+</head>
+<body>
+<div id="fundo" class="com-papel"><div class="mancha m1"></div><div class="mancha m2"></div><div class="mancha m3"></div><div class="papel"></div><div class="papel"></div></div>
+<div id="palco" hidden></div><!-- vazio: scripts da TV (cheio, controle, foco) contam com ele; o celular.js monta o #celular -->
+
+<script type="text/plain" data-src="js/util.js?v=1"></script>
+<script type="text/plain" data-src="js/icones.js?v=11"></script>
+<script type="text/plain" data-src="js/icones-flex.js?v=1"></script>
+<script type="text/plain" data-src="js/icones-habito.js?v=2"></script>
+<script type="text/plain" data-src="js/habitos-cores.js?v=4"></script>
+<script type="text/plain" data-src="js/cores-tarefa.js?v=2"></script>
+<script type="text/plain" data-src="js/icones-png.js?v=2"></script>
+<script type="text/plain" data-src="js/feriados.js?v=4"></script>
+<script type="text/plain" data-src="js/imagens.js?v=1"></script>
+<script type="text/plain" data-src="js/paineis.js?v=4"></script>
+<script type="text/plain" data-src="js/dados.js?v=26"></script>
+<script type="text/plain" data-src="../online/dados-online.js"></script>
+<script type="text/plain" data-src="js/clima.js?v=1"></script>
+<script type="text/plain" data-src="js/modulos.js?v=91"></script>
+<script type="text/plain" data-src="js/foco.js?v=21"></script>
+<script type="text/plain" data-src="js/cheio.js?v=17"></script>
+<script type="text/plain" data-src="js/volume.js?v=1"></script>
+<script type="text/plain" data-src="js/louvores.js?v=1"></script>
+<script type="text/plain" data-src="js/mes.js?v=3"></script>
+<script type="text/plain" data-src="js/descanso.js?v=34"></script>
+<script type="text/plain" data-src="js/ajustes.js?v=12"></script>
+<script type="text/plain" data-src="js/fundos-padrao.js?v=3"></script>
+<script type="text/plain" data-src="js/fundos-brilho.js?v=1"></script>
+<script type="text/plain" data-src="js/fundos.js?v=10"></script>
+<script type="text/plain" data-src="js/pareamento.js?v=1"></script>
+<script type="text/plain" data-src="js/letreiro.js?v=3"></script>
+<script type="text/plain" data-src="js/controle.js?v=6"></script>
+<script type="text/plain" data-src="js/app.js?v=24"></script>
+<script type="text/plain" data-src="js/celular.js?v=1"></script>
+<script>ONLINE.iniciar()</script>
+</body>
+</html>

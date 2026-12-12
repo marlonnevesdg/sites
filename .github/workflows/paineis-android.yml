@@ -42,9 +42,11 @@ jobs:
           distribution: temurin
           java-version: 17
       - uses: gradle/actions/setup-gradle@v4
-      - name: Testes do servidor (APIs dos Painéis)
+      - name: Testes do servidor (APIs dos Painéis) e das páginas do aparelho
         working-directory: integris-servidor/testes/paineis
-        run: node testar-api.js
+        run: |
+          node testar-api.js
+          node conferir-telas.js
       - name: Versão de teste (aponta para o servidor de teste do emulador, 10.0.2.2:8790)
         run: |
           chmod +x gradlew

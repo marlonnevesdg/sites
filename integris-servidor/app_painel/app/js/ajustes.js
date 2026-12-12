@@ -59,7 +59,7 @@ function abrirAjustes(){
         <div class="aj-linha"><span>Módulos</span><div class="chips">${chip('tema', 'escuro', 'Escuro')}${chip('tema', 'claro', 'Claro')}${chip('tema', 'auto', 'Pela hora')}</div></div>
         <div class="aj-linha"><span>Desfoque</span><div class="passos"><button type="button" class="btn-redondo" data-foco data-aj="menos" title="Menos">${ICONES.anterior}</button><div class="passos-barra">${DESFOQUES.map((_, i) => `<i class="${i <= AJ.desfoque ? 'on' : ''}"></i>`).join('')}</div><button type="button" class="btn-redondo" data-foco data-aj="mais" title="Mais">${ICONES.proximo}</button><b class="passos-valor">${AJ.desfoque}</b></div></div>
         <div class="aj-linha"><span>Descanso de tela</span><div class="chips">${[[1800, '30 min'], [3600, '1 h'], [7200, '2 h'], [0, 'Nunca']].map(([v, n]) => chip('descanso', v, n)).join('')}</div></div>
-        <div class="aj-linha"><span></span><div class="chips"><button type="button" class="chip" data-foco data-aj="descansar">${ICONES.lua} Descansar agora</button><button type="button" class="chip perigo" data-foco data-aj="sair">${ICONES.sair} Desconectar esta TV</button></div></div>
+        <div class="aj-linha"><span></span><div class="chips"><button type="button" class="chip" data-foco data-aj="descansar">${ICONES.lua} Descansar agora</button>${typeof ONLINE !== 'undefined' && ONLINE.nativo ? `<button type="button" class="chip" data-foco data-aj="aparelho">${ICONES.ajustes} Ajustes do aparelho</button>` : ''}<button type="button" class="chip perigo" data-foco data-aj="sair">${ICONES.sair} Desconectar esta TV</button></div></div>
       </div>
     </div>
   </div>`);
@@ -73,7 +73,8 @@ function abrirAjustes(){
     const k = b.dataset.aj;
     if (k === 'fechar') return c._fechar();
     if (k === 'descansar'){ c._fechar(); return setTimeout(DESCANSO.iniciar, 300); }
-    if (k === 'sair'){ pref.apagar('pareado'); return location.reload(); }
+    if (k === 'aparelho') return ONLINE.ajustesNativos();
+    if (k === 'sair'){ if (typeof ONLINE !== 'undefined' && ONLINE.aparelho) return ONLINE.sair(); pref.apagar('pareado'); return location.reload(); }
     if (k === 'menos' || k === 'mais'){
       const n = Math.max(0, Math.min(DESFOQUES.length - 1, AJ.desfoque + (k === 'mais' ? 1 : -1)));
       if (n === AJ.desfoque) return animar(b, 'anim-nao');

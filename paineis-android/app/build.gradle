@@ -88,7 +88,7 @@ android {
 tasks.register('copiarPacoteInicial', Copy) {
     def raiz = rootProject.file('../integris-servidor/app_painel')
     from(raiz) {
-        include 'tela/**', 'app/js/**', 'app/css/**', 'online/aparelho.js', 'online/dados-online.js'
+        include 'tela/**', 'app/js/**', 'app/css/**', 'online/aparelho.js', 'online/dados-online.js', 'admin/js/qrcode.js'
         exclude '**/.*', '**/*.php', '**/*.bak*'
     }
     into "$buildDir/pacote-inicial/pacote"

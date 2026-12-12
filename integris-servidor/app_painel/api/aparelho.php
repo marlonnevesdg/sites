@@ -100,6 +100,8 @@ if ($a === 'pacote') {
       $arqs[] = ['c' => $rel, 't' => $f->getSize(), 'h' => md5_file($f->getPathname())];
     }
   }
+  $qr = PN_APP . '/admin/js/qrcode.js';   // o QR da tela de parear (a mesma biblioteca do Admin)
+  if (is_file($qr)) $arqs[] = ['c' => 'admin/js/qrcode.js', 't' => filesize($qr), 'h' => md5_file($qr)];
   usort($arqs, fn($x, $y) => strcmp($x['c'], $y['c']));
   header('Cache-Control: no-cache');
   pn_json(['versao' => md5(implode("\n", array_map(fn($x) => $x['c'] . ':' . $x['h'], $arqs))), 'arquivos' => $arqs]);

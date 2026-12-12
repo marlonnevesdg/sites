@@ -1,0 +1,33 @@
+/* Painéis no aparelho pareado: o que a TV não tinha. Tela de parear (sobre o .par-caixa da TV, descanso.css),
+   marca discreta da última sincronização e aviso de erro. Medidas da TV em px do palco de 1920 × 1080. */
+
+/* marca discreta: canto de baixo, quase invisível */
+#ap-sync { position: fixed; left: 10px; bottom: 6px; z-index: 90; font: 500 11px/1.2 var(--fonte); color: rgba(255, 255, 255, .32); pointer-events: none; text-shadow: 0 1px 2px rgba(0, 0, 0, .5); }
+#ap-sync.sem { color: rgba(255, 196, 120, .7); }
+:root[data-tema="claro"] #ap-sync { color: rgba(20, 22, 29, .35); text-shadow: none; }
+.ap-aviso { position: fixed; inset: 0; display: grid; place-items: center; background: #0e1118; color: #fff; font: 20px/1.5 var(--fonte); z-index: 99999; text-align: center; padding: 24px; }
+.ap-aviso small { opacity: .6; font-size: 15px; }
+
+/* tela de parear (TV) */
+.ap-parear { background: rgba(0, 0, 0, .25); }
+.ap-caixa .par-lado { width: 760px; gap: 28px; }
+.ap-titulo { margin: 0; font-size: 52px; font-weight: 700; letter-spacing: -.01em; }
+.ap-codigo { font-size: 150px; }
+.ap-passo { margin: 0; font-size: 26px; line-height: 1.45; color: var(--texto-2); }
+.ap-passo b { color: var(--texto); }
+.ap-dica { margin: 0; padding: 18px 22px; border-radius: var(--raio-m); background: var(--superficie); font-size: 22px; line-height: 1.4; color: var(--texto-2); }
+.ap-esperando { display: flex; align-items: center; gap: 14px; font-size: 30px; color: var(--texto-2); min-height: 150px; }
+.ap-esperando svg { width: 34px; height: 34px; color: var(--ok); }
+.ap-botoes { display: flex; flex-wrap: wrap; gap: 14px; }
+.ap-btn { display: inline-flex; align-items: center; gap: 12px; height: 70px; padding: 0 34px; border-radius: 999px; background: var(--superficie-2); font-size: 24px; font-weight: 600; outline: 4px solid transparent; outline-offset: 5px; transition: transform .2s, outline-color .2s; }
+.ap-btn.principal { background: #fff; color: #111; }
+.ap-foco, .ap-btn:focus-visible, .ap-teclado button:focus-visible { outline-color: var(--foco-cor); transform: scale(1.04); }
+.ap-qr { display: grid; place-items: center; }
+.ap-campo { position: absolute; opacity: 0; pointer-events: none; width: 1px; height: 1px; }
+.ap-digitos { display: flex; gap: 14px; }
+.ap-digitos i { width: 92px; height: 116px; border-radius: 22px; background: var(--superficie); display: grid; place-items: center; font: 600 64px/1 var(--fonte); font-style: normal; font-variant-numeric: tabular-nums; border: 3px solid transparent; }
+.ap-digitos i.on { border-color: var(--destaque); }
+.ap-teclado { display: grid; grid-template-columns: repeat(3, 120px); gap: 12px; }
+.ap-teclado button { height: 84px; border-radius: 22px; background: var(--superficie-2); font-size: 34px; font-weight: 600; outline: 4px solid transparent; outline-offset: 4px; transition: transform .2s, outline-color .2s; }
+.ap-teclado button[data-tecla="ok"] { background: #fff; color: #111; }
+.ap-erro { min-height: 34px; font-size: 24px; color: var(--alerta); }
