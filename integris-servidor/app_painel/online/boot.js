@@ -2,7 +2,10 @@
    1. Confere o login do Life DEV (o mesmo do login.html); sem sessão, vai para o login e volta.
    2. Liga o service worker (sw.js), que busca no Google Drive os vídeos, fotos e áudios.
    3. Lê os dados no servidor (TV: o publicado; Admin: o rascunho) e só então carrega os scripts da página, na ordem.
-   O publicar-online.js (ferramentas/) troca os <script src> da página por <script type="text/plain" data-src>. */
+   O publicar-online.js (ferramentas/) troca os <script src> da página por <script type="text/plain" data-src>.
+   Painéis (12/12/2026): app/?painel=<id> abre um painel PC (o publicado dele em api/paineis.php); sem o parâmetro, o de sempre.
+   O último publicado fica guardado neste navegador (ou no Integris Launcher): sem internet, a TV/PC abre com ele.
+   Sem service worker (Launcher antigo), o painel abre igual; só as mídias do Drive não aparecem. */
 'use strict';
 
 const ONLINE = (() => {
@@ -27,6 +30,9 @@ const ONLINE = (() => {
 
   async function ligarWorker(){
     if (!('serviceWorker' in navigator)) return;
+    try { await ligarWorker2(); } catch (e) { console.warn('Painel: sem service worker (as mídias do Drive não aparecem)', e); }
+  }
+  async function ligarWorker2(){
     // o worker pergunta a sessão quando precisa (ele pode ter sido reiniciado pelo navegador)
     navigator.serviceWorker.addEventListener('message', ev => { if (ev.data?.pedeJwt) ev.ports[0]?.postMessage({ jwt }); });
     await navigator.serviceWorker.register(BASE + 'sw.js', { scope: BASE });
@@ -46,13 +52,29 @@ const ONLINE = (() => {
     return r.json();
   }
 
+  // o publicado guardado neste navegador: abre sem internet (só a TV/PC; o Admin precisa da internet)
+  const painelPedido = () => new URLSearchParams(location.search).get('painel') || '';
+  const chaveGuardado = () => 'painel-publicado-' + (painelPedido() || 'principal');
+  function guardar(db){ try { const t = JSON.stringify(db); if (t.length < 4e6) localStorage.setItem(chaveGuardado(), t); } catch {} }
+  function guardado(){ try { return JSON.parse(localStorage.getItem(chaveGuardado()) || 'null'); } catch { return null; } }
+  async function publicado(){
+    const p = painelPedido();
+    return p && p !== 'principal' ? api('paineis.php?a=publicado&p=' + encodeURIComponent(p)) : api('dados.php?doc=publicado');
+  }
+
   async function iniciar(tipo){
     try {
       if (tipo === 'app' && !/[?&]entrar\b/.test(location.search))   // online já está logado: sem a tela de pareamento
         history.replaceState(null, '', location.pathname + (location.search ? location.search + '&' : '?') + 'entrar' + location.hash);
-      if (!await sessao()) return;
-      await ligarWorker();
-      if (tipo === 'app') window.DB_ONLINE = await api('dados.php?doc=publicado');
+      let semInternet = false;
+      try { if (!await sessao()) return; }
+      catch (e) { if (tipo !== 'app' || !guardado()) throw e; semInternet = true; }   // sem internet: a TV abre com o guardado
+      if (!semInternet) await ligarWorker();
+      if (tipo === 'app'){
+        try { window.DB_ONLINE = semInternet ? guardado() : await publicado(); if (!semInternet && window.DB_ONLINE) guardar(window.DB_ONLINE); }
+        catch (e) { if (/sem login/.test(e.message) || !guardado()) throw e; window.DB_ONLINE = guardado(); semInternet = true; }
+        if (semInternet) console.warn('Painel: sem internet, abrindo o último publicado guardado aqui');
+      }
       else window.PAINEL_SALVO = await api('dados.php?doc=rascunho') || undefined;
       if (tipo === 'app' && !window.DB_ONLINE) return aviso('Ainda não há nada publicado. Abra o Admin e clique em Publicar.');
       for (const s of document.querySelectorAll('script[type="text/plain"][data-src]')) await carregar(s.dataset.src);

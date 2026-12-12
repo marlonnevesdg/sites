@@ -91,6 +91,26 @@ const ok = (c, msg) => { n++; console.log((c ? '  ok ' : '  FALHOU ') + msg); if
     await cel.ctx.close();
   }
 
+  console.log('PC: app/?painel=<id> (login do Integris, como no Integris Launcher) e sem internet');
+  await post('paineis.php?a=publicar&p=pn-escritorio', { canais: [{ id: 'inicio', n: 'Escritório', icone: 'casa' }], tarefas: [{ id: 'tk9', titulo: 'Pagar a conta de luz', dia: '', canais: ['inicio'] }], fundos: [] });
+  const pc = await nova({ width: 1440, height: 900 }, 'pc');
+  const SUPA = 'window.supabase={createClient:()=>({auth:{getSession:async()=>({data:{session:{access_token:"teste-u-marlon"}}}),onAuthStateChange(){}},channel(){return{on(){return this},subscribe(){return this}}},removeChannel(){}})};';
+  let cortar = false;
+  await pc.p.route('https://cdn.jsdelivr.net/**', r => cortar ? r.abort() : r.fulfill({ contentType: 'text/javascript', body: SUPA }));
+  await pc.p.route('**/app_painel/api/**', r => cortar ? r.abort() : r.continue());
+  await pc.p.goto(SITE + 'app/?painel=pn-escritorio');
+  await pc.p.waitForSelector('.modulo', { timeout: 20000 }).catch(() => {});
+  const txt = await pc.p.textContent('body');
+  ok(/Pagar a conta de luz/.test(txt), 'PC abre o publicado do painel pedido (pn-escritorio)');
+  ok(await pc.p.evaluate(() => !!localStorage.getItem('painel-publicado-pn-escritorio')), 'o publicado fica guardado no navegador');
+  await foto(pc.p, 'pc-1-painel');
+  cortar = true;
+  await pc.p.reload();
+  await pc.p.waitForSelector('.modulo', { timeout: 20000 }).catch(() => {});
+  ok(/Pagar a conta de luz/.test(await pc.p.textContent('body')), 'PC sem internet (sem o Supabase e sem a API): abre com o guardado');
+  erros.splice(0, erros.length, ...erros.filter(e => !/^pc: .*(net::ERR_FAILED|Failed to fetch|controle|Controle)/.test(e)));
+  await pc.ctx.close();
+
   ok(erros.length === 0, 'sem erros de JavaScript' + (erros.length ? ':\n    ' + erros.slice(0, 8).join('\n    ') : ''));
   await b.close();
   try { execFileSync('pkill', ['-f', 'php -S 0.0.0.0:8790']); execFileSync('pkill', ['-f', 'php -S 127.0.0.1:8791']); } catch {}
