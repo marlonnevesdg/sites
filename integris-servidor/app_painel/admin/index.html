@@ -3,19 +3,22 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Painel TV · Admin</title>
+<title>Painéis · Admin</title>
 <link rel="icon" href="logo.webp">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Onest:wght@300;400;500;600;700&display=swap">
 <link rel="stylesheet" href="css/admin.css?v=52">
 <link rel="stylesheet" href="css/telas.css?v=3">
+<link rel="stylesheet" href="css/paineis.css?v=1">
 <meta name="robots" content="noindex">
 <script src="../online/boot.js?v=1795456647470"></script>
 </head>
 <body>
 <aside id="menu">
-  <div id="marca"><span id="marca-icone"><img src="logo.webp" alt=""></span><div><b>Painel TV</b></div></div>
+  <div id="marca"><span id="marca-icone"><img src="logo.webp" alt=""></span><div><b>Painéis</b></div></div>
+  <!-- painel aberto no Admin (só com mais de um painel): clicar leva para a seção Painéis -->
+  <button type="button" id="painel-atual" hidden></button>
   <nav id="secoes"></nav>
   <div id="salvar">
     <button type="button" id="abrir-controle" class="btn-controle" title="Abre o celular de teste numa janela ao lado: mexe na TV que estiver aberta"></button>
@@ -59,15 +62,19 @@
 <script type="text/plain" data-src="dados/imagens-tarefas.js?v=4"></script>
 <script type="text/plain" data-src="js/util.js?v=13"></script>
 <script type="text/plain" data-src="../app/js/feriados.js?v=4"></script>
-<script type="text/plain" data-src="js/gerar.js?v=19"></script>
+<script type="text/plain" data-src="js/gerar.js?v=20"></script>
 <script type="text/plain" data-src="js/modelo.js?v=44"></script>
+<!-- Painéis: vários painéis (TV, PC e celular) no mesmo Admin -->
+<script type="text/plain" data-src="js/multi.js?v=1"></script>
 <script type="text/plain" data-src="../online/salvar-online.js"></script>
 <script type="text/plain" data-src="js/midia.js?v=10"></script>
-<script type="text/plain" data-src="js/editor.js?v=35"></script>
-<script type="text/plain" data-src="js/telas.js?v=3"></script>
+<script type="text/plain" data-src="js/editor.js?v=36"></script>
+<script type="text/plain" data-src="js/telas.js?v=4"></script>
 <script type="text/plain" data-src="js/qrcode.js"></script>
 <script type="text/plain" data-src="js/conectar.js?v=2"></script>
-<script type="text/plain" data-src="js/app.js?v=35"></script>
+<!-- página Publicar: aparelhos, códigos e os passos de cada um -->
+<script type="text/plain" data-src="js/publicar.js?v=1"></script>
+<script type="text/plain" data-src="js/app.js?v=36"></script>
 <script>ONLINE.iniciar('admin')</script>
 </body>
 </html>

@@ -1,0 +1,50 @@
+/* Painéis (12/12/2026): o painel aberto no menu, o "Onde aparece" em dois níveis, o editor do painel e a página Publicar.
+   Usa as peças que o Admin já tem (chips, linhas, campos, botões); aqui só o que é novo. */
+
+/* menu: painel aberto no Admin, logo abaixo da marca */
+#painel-atual { display: flex; align-items: center; gap: 10px; height: 40px; margin: 12px 12px 0; padding: 0 12px; border-radius: 12px; background: var(--superficie); color: var(--texto); font-size: 14px; font-weight: 500; text-align: left; flex: none; transition: background .2s; }
+#painel-atual[hidden] { display: none; }
+#painel-atual svg { width: 17px; height: 17px; color: var(--destaque); }
+#painel-atual span { flex: 1; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+#painel-atual:hover { background: var(--superficie-2); }
+
+/* "Onde aparece": em que painéis (primeira linha) e, em cada um, em que canais */
+.onde { display: flex; flex-direction: column; gap: 14px; }
+.onde-linha { display: flex; flex-direction: column; gap: 8px; padding: 12px 12px 12px 14px; border-radius: 14px; background: var(--superficie); }
+.onde-linha > small { display: flex; align-items: center; gap: 8px; font-size: 12.5px; font-weight: 600; color: var(--texto-2); }
+.onde-linha > small svg { width: 14px; height: 14px; color: var(--texto-3); }
+
+/* editor do painel (seção Painéis) */
+.painel-acoes { display: flex; flex-direction: column; gap: 12px; }
+.painel-acoes .situacao { height: auto; white-space: normal; align-items: flex-start; line-height: 1.35; }
+.painel-acoes .situacao i { margin-top: 5px; }
+.painel-acoes > .btn { align-self: flex-start; height: auto; min-height: 38px; padding: 9px 16px; text-align: left; }
+
+/* página Publicar: o painel escolhido no alto da lista */
+.pb-cartao { display: grid; grid-template-columns: 48px minmax(0, 1fr) auto auto; align-items: center; gap: 14px; min-height: 76px; padding: 12px 16px; border-radius: 14px; background: var(--painel); flex: none; }
+.pb-cartao .l-mini > svg { color: var(--destaque); }
+.pb-cartao .l-txt b { font-size: 16px; font-weight: 600; }
+.pb-cartao .situacao { max-width: 240px; }
+.pb-cartao .btn-primario:disabled, .pb-aprovar .btn-primario:disabled { opacity: .5; cursor: default; }
+.pb-msg { padding: 11px 14px; border-radius: 12px; background: var(--superficie); color: var(--texto); font-size: 13.5px; line-height: 1.4; flex: none; }
+.pb-vazio { padding: 18px 16px; border-radius: 14px; border: 1px dashed var(--linha); color: var(--texto-3); font-size: 14px; flex: none; }
+.pb-codigo .btn { margin-left: auto; }
+.pb-codigo b { font-variant-numeric: tabular-nums; letter-spacing: .06em; }
+
+/* direita: passos de cada aparelho, QR e códigos */
+.pb-passos { margin: 0; padding: 0 0 0 20px; display: flex; flex-direction: column; gap: 8px; color: var(--texto-2); font-size: 14px; line-height: 1.45; }
+.pb-passos b { color: var(--texto); font-weight: 600; }
+.pb-qr { display: flex; align-items: center; gap: 16px; padding: 14px; border-radius: 14px; background: var(--superficie); }
+.pb-qr-img { width: 104px; height: 104px; padding: 8px; border-radius: 10px; background: #fff; flex: none; }
+.pb-qr-img svg { width: 100%; height: 100%; }
+.pb-qr > span:last-child { display: flex; flex-direction: column; gap: 6px; min-width: 0; }
+.pb-qr small { font-size: 12.5px; color: var(--texto-3); }
+.pb-qr a { color: var(--destaque); font-size: 13.5px; overflow-wrap: anywhere; text-decoration: none; }
+.pb-qr a:hover { text-decoration: underline; }
+a.btn { text-decoration: none; }
+.pb-aprovar { display: flex; gap: 10px; align-items: center; flex-wrap: wrap; }
+.pb-aprovar .entrada.curta { width: 160px; }
+.pb-aprovar input { font-size: 18px; font-weight: 600; letter-spacing: .12em; font-variant-numeric: tabular-nums; }
+.pb-gerado { display: flex; flex-direction: column; gap: 6px; padding: 14px 16px; border-radius: 14px; background: var(--superficie); }
+.pb-gerado b { font-size: 30px; font-weight: 700; letter-spacing: .14em; font-variant-numeric: tabular-nums; }
+.pb-gerado small { font-size: 12.5px; color: var(--texto-3); line-height: 1.4; }

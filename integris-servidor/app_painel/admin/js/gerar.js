@@ -18,6 +18,11 @@
   const pendentes = dados => Object.keys(TAREFAS_IA).flatMap(k => (dados[k] || []).filter(pendente).map(x => ({ lista: k, item: x, texto: `${TAREFAS_IA[k]}: ${x.link}` })));
 
   function db(dados){
+    // Painéis (12/12/2026): item com foraDoPrincipal não vai para o painel principal (só para os painéis novos onde estiver)
+    if (LISTAS.some(k => Array.isArray(dados[k]) && dados[k].some(x => x.foraDoPrincipal))){
+      dados = { ...dados };
+      for (const k of LISTAS) if (Array.isArray(dados[k])) dados[k] = dados[k].filter(x => !x.foraDoPrincipal);
+    }
     const r = { salvoEm: dados.salvoEm, canais: (dados.canais || []).filter(c => !c.arquivado) };
     // telas de cada canal, montadas no Admin (seção Telas): { canal: [página, ...] }, página = [{ id, tipo, c, r, w, h }]
     if (dados.paineis) r.paineis = dados.paineis;

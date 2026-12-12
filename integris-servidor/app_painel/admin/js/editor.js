@@ -57,6 +57,8 @@ const EDITOR = (() => {
     else if (tipo === 'canaisfundo') corpo = `<div class="chips canais-fundo">${chip(!(v || []).length, `data-k="${k}" data-todos`, 'Todos os canais')}${D.canais.filter(c => !c.arquivado).map(c => chip((v || []).includes(c.id), `data-k="${k}" data-multi="${c.id}"`, `${ICONES[c.icone] || ''}${esc(c.n)}`)).join('')}</div>`;
     else if (tipo === 'simnao') corpo = `<button type="button" class="chave${v ? ' on' : ''}" data-k="${k}" data-chave><i></i></button>`;
     // Início vem marcado; dá para tirar quando o item já está em outro canal (foraDoInicio). Sem outro canal, fica travado.
+    // com mais de um painel (Painéis, 12/12/2026): em que painéis e, em cada um, em que canais (admin/js/multi.js)
+    else if (tipo === 'canais' && MULTI.varios() && sec !== 'tempo') corpo = MULTI.ondeHtml(item, chip);
     else if (tipo === 'canais') corpo = `<div class="chips">${chip(!item.foraDoInicio || !(v || []).length, `data-k="foraDoInicio" data-inicio title="${(v || []).length ? 'Clique para tirar ou pôr no Início' : 'Escolha outro canal para poder tirar do Início'}"`, `${ICONES.casa}Início`, (v || []).length ? '' : ' travado')}${D.canais.filter(c => c.id !== 'inicio' && !c.arquivado).map(c => chip((v || []).includes(c.id), `data-k="${k}" data-multi="${c.id}"`, `${ICONES[c.icone] || ''}${esc(c.n)}`)).join('')}</div>`;
     // várias opções marcáveis ao mesmo tempo (ex.: parte do dia do hábito)
     else if (tipo === 'multiopcoes') corpo = `<div class="chips">${extra.map(([val, n]) => chip((v || []).includes(val), `data-k="${k}" data-multi="${val}"`, n)).join('')}</div>`;
@@ -64,6 +66,7 @@ const EDITOR = (() => {
     else if (tipo === 'situacao') corpo = `<div class="situacao grande ${v ? 'ok' : 'aviso'}"><i></i><span>${v ? `Feito${item.feitoEm ? ' em ' + dataBR(item.feitoEm.slice(0, 10)) : ''}` : 'Na fila da IA'}</span></div>`;
     else if (tipo === 'leitura' && sec === 'fundos' && !v) return '';
     else if (tipo === 'leitura') corpo = `<div class="leitura${v ? '' : ' vazia'}">${v ? esc(v) : 'A IA escreve aqui quando fizer o pedido'}</div>`;
+    else if (tipo === 'painel') corpo = MULTI.acoesHtml(item);   // seção Painéis: abrir canais, telas e publicar
     else if (tipo === 'icone') corpo = `<div class="icones">${ICONES_CANAL.map(ic => `<button type="button" class="btn-icone${v === ic ? ' on' : ''}" data-k="${k}" data-v="${ic}">${ICONES[ic]}</button>`).join('')}</div>`;
     // só campo de digitação é <label> (clicar no rótulo foca a entrada); nos de botões, um <label> clicaria o primeiro botão
     const tag = /^(texto|link|area|data|hora|numero|dataopc|horaopc)$/.test(tipo) ? 'label' : 'div';
@@ -103,19 +106,25 @@ const EDITOR = (() => {
   const emUso = (p, menos) => (D.fundos || []).some(f => f !== menos && (f.arquivo === p || f.escuro === p));
 
   function apagar(){
-    const S = SECOES[sec];
-    D[S.lista] = D[S.lista].filter(x => x !== item);
+    // tira da lista de verdade (o painel novo fica em D.multi.paineis; os canais de um painel novo, nele)
+    const l = sec === 'paineis' ? D.multi.paineis : listaDe(sec), i = l.indexOf(item);
+    if (i >= 0) l.splice(i, 1);
     if (sec === 'lembrancas') MIDIA.apagar(item);
     // apagar tira de app/fundos/ as duas versões (a não ser que outro wallpaper use o mesmo arquivo)
     if (sec === 'tarefas' && item.imagem) SALVAR.apagarArquivo(item.imagem);
     if (sec === 'fundos') [item.arquivo, item.escuro].forEach(p => { if (p && !emUso(p, item)){ SALVAR.apagarArquivo(p); MIDIA.apagarMiniFundo(p); } });
     if (sec === 'louvores') ['arquivo', 'capa'].forEach(k => item[k] && SALVAR.apagarArquivo(item[k]));
     // canal apagado: sai do "Onde aparece" de todos os itens
-    if (sec === 'canais') delete D.paineis?.[item.id];   // as telas do canal saem junto
-    if (sec === 'canais') SECOES_LISTA.forEach(s => D[SECOES[s].lista].forEach(x => { if (Array.isArray(x.canais)) x.canais = x.canais.filter(c => c !== item.id); }));
+    const doPrincipal = MULTI.ehPrincipal();
+    if (sec === 'canais' && doPrincipal) delete D.paineis?.[item.id];   // as telas do canal saem junto
+    if (sec === 'canais' && doPrincipal) SECOES_LISTA.forEach(s => D[SECOES[s].lista].forEach(x => { if (Array.isArray(x.canais)) x.canais = x.canais.filter(c => c !== item.id); }));
+    if (sec === 'canais' && !doPrincipal) MULTI.aoApagarCanal(item.id);   // canal de um painel novo: só nele
+    if (sec !== 'canais' && sec !== 'paineis') MULTI.aoApagar(item);       // item apagado sai do "onde" dos painéis novos
+    if (sec === 'paineis') MULTI.escolher(MULTI.atualId());
     selId = null;
     SALVAR.salvar(D);
-    if (sec === 'canais') renderTopo();
+    if (sec === 'canais' || sec === 'paineis') renderTopo();
+    if (sec === 'paineis') renderPublicar();
     LISTA.render();
     abrir(sec, null);
   }
@@ -309,7 +318,7 @@ const EDITOR = (() => {
     if (acao === 'confirmar'){ apagar(); return; }
     // wallpaper: desativar guarda, mas não vai para a TV
     if (acao === 'desativar'){ if (item.desativado) delete item.desativado; else item.desativado = true; abrir(sec, item, true); mudou('desativado'); return; }
-    if (a){ item.arquivado = a.dataset.ed === 'arquivar'; SALVAR.salvar(D); LISTA.render(); abrir(sec, item.arquivado && !LISTA.verArquivados() ? null : item); return; }
+    if (a){ item.arquivado = a.dataset.ed === 'arquivar'; if (sec === 'paineis'){ MULTI.escolher(MULTI.atualId()); renderPublicar(); } SALVAR.salvar(D); LISTA.render(); abrir(sec, item.arquivado && !LISTA.verArquivados() ? null : item); return; }
     if (ev.target.closest('[data-midia]')){ trocarMidia(); return; }
     // ponto de interesse da foto (foco = { x, y } em %): onde clicar na prévia
     const fp = ev.target.closest('[data-foco-pick]');
@@ -392,6 +401,16 @@ const EDITOR = (() => {
       const k = pd.dataset.dias, n = Math.max(0, (diasDe(item[k]) ?? 0) + +pd.dataset.passo);
       item[k] = GERAR.maisDias(new Date(), n);
       animar(pd, 'anim-pula'); mudou('contadias');
+      return;
+    }
+    // "Onde aparece" de dois níveis: painel ligado ou desligado, e os canais de um painel novo
+    const op = ev.target.closest('button[data-onde-painel], button[data-onde-canal]');
+    if (op){
+      if (!MULTI.clicarOnde(item, op)){ animar(op, 'anim-pula'); return; }
+      const c = $('[data-campo="canais"]', ed), def = SECOES[sec].campos.find(f => f[1] === 'canais');
+      if (c && def) c.outerHTML = campoHtml(def);
+      animar($(`[data-campo="canais"] button[data-onde-painel="${op.dataset.ondePainel || op.dataset.ondeDe}"]`, ed), 'anim-pula');
+      mudou('canais');
       return;
     }
     const b = ev.target.closest('button[data-k]');

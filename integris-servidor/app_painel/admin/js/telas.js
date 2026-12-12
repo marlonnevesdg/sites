@@ -2,7 +2,8 @@
    Por baixo, a TV de verdade (app/index.html?entrar&editor num iframe), que recebe o rascunho a cada mudança; por cima,
    a moldura da grade de 6 × 3: clicar num espaço vazio abre a lista de módulos (por programa, com os tamanhos);
    clicar num módulo seleciona; arrastar move; as alças das bordas redimensionam (só o que é redimensionável, CATALOGO
-   em app/js/paineis.js). Tudo é salvo no rascunho (D.paineis) e vai para a TV ao publicar. */
+   em app/js/paineis.js). Tudo é salvo no rascunho (D.paineis) e vai para a TV ao publicar.
+   Painéis (12/12/2026): edita as telas do painel aberto no Admin (o principal em D.paineis; um painel novo nas telas dele). */
 'use strict';
 
 const TELAS = (() => {
@@ -11,20 +12,21 @@ const TELAS = (() => {
   const G = { x: 210, y: 167, cel: 230, vao: 24, passo: 254 };
   // desfazer: seta para trás (desenhada no estilo do Flex)
   ICONES.desfazer = _s('<path d="M5.2 1.6a1 1 0 0 1 0 1.4l-.8.8h3.4a4.7 4.7 0 0 1 0 9.4H5a1 1 0 1 1 0-2h2.8a2.7 2.7 0 0 0 0-5.4H4.4l.8.8a1 1 0 1 1-1.4 1.4L1.3 5.5a1 1 0 0 1 0-1.4l2.5-2.5a1 1 0 0 1 1.4 0Z"/>');
-  let canal = 'inicio', pag = 0, sel = null, escala = 1, pronto = false, montado = false, picker = null, confirmarPagina = false;
+  let painelAberto = null, canal = 'inicio', pag = 0, sel = null, escala = 1, pronto = false, montado = false, picker = null, confirmarPagina = false;
 
   /* ---------- dados ---------- */
+  const T = () => MULTI.telas();   // telas do painel aberto no Admin
   // desenho de partida (o que a IA tinha feito): { canal: [página, ...] }
   const inicial = () => Object.fromEntries(PAINEIS.map(p => [p.id, p.paginas.map(pg => semOcultos(pg).map(m => ({ ...m })))]));
   // Notícias e Lembretes estão escondidos: os módulos deles não entram nas telas
   const semOcultos = pg => pg.filter(m => !OCULTOS_TV.has(cat(m.tipo).programa));
   // canal sem desenho: o da Família (como na TV), gravado na primeira mudança
-  const doCanal = c => D.paineis[c] || (D.paineis.familia || inicial().familia || [[]]).map(pg => pg.map(m => { const x = { ...m }; delete x.fonte; return x; }));
+  const doCanal = c => T()[c] || (T().familia || inicial().familia || [[]]).map(pg => pg.map(m => { const x = { ...m }; delete x.fonte; return x; }));
   const paginas = () => doCanal(canal);
   const pagina = () => paginas()[Math.min(pag, paginas().length - 1)] || [];
-  const editar = () => { if (!D.paineis[canal]) D.paineis[canal] = doCanal(canal); return D.paineis[canal][Math.min(pag, D.paineis[canal].length - 1)]; };
-  const canalObj = () => D.canais.find(c => c.id === canal);
-  const canais = () => D.canais.filter(c => !c.arquivado);
+  const editar = () => { if (!T()[canal]) T()[canal] = doCanal(canal); return T()[canal][Math.min(pag, T()[canal].length - 1)]; };
+  const canalObj = () => MULTI.canais().find(c => c.id === canal);
+  const canais = () => MULTI.canais().filter(c => !c.arquivado);
   const temPrograma = prog => canal === 'inicio' || (canalObj()?.programas || []).includes(prog);
   const OCULTOS_TV = new Set(['recado', 'noticias']);   // programas escondidos por enquanto (como na TV)
 
@@ -52,12 +54,12 @@ const TELAS = (() => {
 
   /* ---------- desfazer (Ctrl+Z) e refazer (Ctrl+Y): fotos das telas e dos programas dos canais antes de cada mudança ---------- */
   const voltas = [], idas = [];
-  const foto = () => JSON.stringify({ paineis: D.paineis, programas: D.canais.map(c => [c.id, c.programas]), canal, pag });
+  const foto = () => JSON.stringify({ paineis: T(), programas: MULTI.canais().map(c => [c.id, c.programas]), canal, pag });
   function guardar(){ voltas.push(foto()); if (voltas.length > 60) voltas.shift(); idas.length = 0; }
   function aplicarFoto(f){
     const x = JSON.parse(f);
-    D.paineis = x.paineis;
-    x.programas.forEach(([id, p]) => { const c = D.canais.find(k => k.id === id); if (c) c.programas = p; });
+    MULTI.porTelas(x.paineis);
+    x.programas.forEach(([id, p]) => { const c = MULTI.canais().find(k => k.id === id); if (c) c.programas = p; });
     canal = x.canal; pag = x.pag; sel = null; confirmarPagina = false;
     fecharPicker(true); picker = null;
     renderTopo(); mudou();
@@ -77,8 +79,8 @@ const TELAS = (() => {
     const d = $('[data-tl-desfazer]'); if (d) d.disabled = !voltas.length;
     const f = $('#tl-tv');
     if (!f || !pronto) return;
-    const db = GERAR.db(D);
-    db.paineis = { ...(D.paineis || {}), [canal]: paginas() };
+    const db = GERAR.db(MULTI.ehPrincipal() ? D : MULTI.vista(MULTI.atualId()));
+    db.paineis = { ...(T() || {}), [canal]: paginas() };
     f.contentWindow.postMessage({ tipo: 'telas', db, canal, pagina: pag }, '*');
   }
   addEventListener('message', ev => {
@@ -125,6 +127,10 @@ const TELAS = (() => {
   /* ---------- topo: canais e páginas ---------- */
   function renderTopo(){
     if (!canais().some(c => c.id === canal)) canal = canais()[0]?.id || 'inicio';
+    // com mais de um painel, o título diz de qual painel são as telas (no celular os módulos descem em colunas, na ordem da página)
+    const pa = MULTI.painel(MULTI.atualId());
+    $('.tl-titulo b').textContent = MULTI.varios() ? `Telas · ${pa.nome}` : 'Telas';
+    $('.tl-titulo small').textContent = pa.tipo === 'celular' ? 'No celular, os módulos descem em colunas, na ordem da página. Clique num espaço vazio para pôr um módulo; arraste para mover' : 'Clique num espaço vazio para pôr um módulo; arraste para mover; puxe as bordas para mudar o tamanho';
     $('#tl-canais').innerHTML = canais().map(c => `<button type="button" class="chip${c.id === canal ? ' on' : ''}" data-tl-canal="${c.id}">${ICONES[c.icone] || ''}${esc(c.n)}</button>`).join('');
     const n = paginas().length;
     pag = Math.min(pag, n - 1);
@@ -331,14 +337,14 @@ const TELAS = (() => {
       if (c){ canal = c.dataset.tlCanal; pag = 0; sel = null; confirmarPagina = false; fecharPicker(); renderTudo(); enviar(); return; }
       const pg = t.closest('[data-tl-pag]');
       if (pg){ pag = +pg.dataset.tlPag; sel = null; confirmarPagina = false; fecharPicker(); renderTudo(); enviar(); return; }
-      if (t.closest('[data-tl-nova]')){ guardar(); if (!D.paineis[canal]) D.paineis[canal] = doCanal(canal); D.paineis[canal].push([]); pag = D.paineis[canal].length - 1; sel = null; confirmarPagina = false; renderTopo(); mudou(); return; }
+      if (t.closest('[data-tl-nova]')){ guardar(); if (!T()[canal]) T()[canal] = doCanal(canal); T()[canal].push([]); pag = T()[canal].length - 1; sel = null; confirmarPagina = false; renderTopo(); mudou(); return; }
       if (t.closest('[data-tl-desfazer]')){ desfazer(); return; }
       const pa = t.closest('[data-tl-pagina]')?.dataset.tlPagina;
       if (pa === 'apagar'){ confirmarPagina = true; renderTopo(); return; }
       if (pa === 'cancelar'){ confirmarPagina = false; renderTopo(); return; }
-      if (pa === 'confirmar'){ guardar(); editar(); D.paineis[canal].splice(pag, 1); pag = Math.max(0, pag - 1); sel = null; confirmarPagina = false; renderTopo(); mudou(); return; }
+      if (pa === 'confirmar'){ guardar(); editar(); T()[canal].splice(pag, 1); pag = Math.max(0, pag - 1); sel = null; confirmarPagina = false; renderTopo(); mudou(); return; }
       if (pa === 'esquerda' || pa === 'direita'){
-        const fotoAntes = foto(); editar(); const l = D.paineis[canal], j = pag + (pa === 'esquerda' ? -1 : 1);
+        const fotoAntes = foto(); editar(); const l = T()[canal], j = pag + (pa === 'esquerda' ? -1 : 1);
         if (j < 0 || j >= l.length) return;
         voltas.push(fotoAntes); idas.length = 0;
         [l[pag], l[j]] = [l[j], l[pag]]; pag = j; renderTopo(); mudou(); return;
@@ -374,7 +380,10 @@ const TELAS = (() => {
   function abrir(manter){
     montar();
     if (!manter){ sel = null; confirmarPagina = false; }
-    for (const c in D.paineis) D.paineis[c] = D.paineis[c].map(semOcultos);
+    // trocou de painel: o desfazer era do outro
+    if (painelAberto !== MULTI.atualId()){ painelAberto = MULTI.atualId(); voltas.length = 0; idas.length = 0; canal = 'inicio'; pag = 0; sel = null; }
+    const t = T();
+    for (const c in t) t[c] = t[c].map(semOcultos);
     fecharPicker();
     medir();
     renderTudo();

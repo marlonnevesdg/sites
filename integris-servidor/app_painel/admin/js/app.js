@@ -1,7 +1,9 @@
 /* Admin do Painel Info: roda só neste PC. O Marlon cadastra aqui o que quer na TV (canais e programas);
    tudo é salvo (rascunho) em admin/dados/painel.json; o botão Publicar grava app/js/dados-canais.js, o que a TV mostra.
    O que depende da IA fica na fila de Pedidos; a IA faz quando o Marlon avisa e marca como feito no painel.json.
-   Menu de seções à esquerda, lista no meio, editor à direita. Sempre o último script. */
+   Menu de seções à esquerda, lista no meio, editor à direita. Sempre o último script.
+   Painéis (12/12/2026): vários painéis (TV, PC e celular) no mesmo Admin; o aberto no Admin escolhe os canais, as telas, o
+   filtro das listas e o que o botão Publicar manda (admin/js/multi.js). A página Publicar fica em admin/js/publicar.js. */
 'use strict';
 
 let D = SALVAR.carregarInicial();
@@ -64,8 +66,12 @@ const pedidoOculto = x => !!x.lista && OCULTAS.has(x.lista);
 function renderMenu(){
   $('#abrir-controle').innerHTML = `${ICONES.controle}<span>Controle remoto</span>`;
   $('#conectar-celular').innerHTML = `${ICONES.qr}<span>Conectar celular</span>`;
+  const pa = MULTI.painel(MULTI.atualId());
+  $('#painel-atual').hidden = !MULTI.varios();
+  $('#painel-atual').innerHTML = `${MULTI.tipoIcone(pa.tipo)}<span>${esc(pa.nome)}</span>`;
+  $('#painel-atual').title = `Painel aberto no Admin: ${pa.nome}. Clique para trocar`;
   $('#secoes').innerHTML = ORDEM_SECOES.map(s => {
-    const S = SECOES[s], n = S.lista ? D[S.lista].filter(x => !x.arquivado && !x.desativado && !(s === 'pedidos' && (x.feito || pedidoOculto(x)))).length : 0;
+    const S = SECOES[s], n = s === 'paineis' ? (MULTI.varios() ? MULTI.ativos().length : 0) : S.lista ? listaDe(s).filter(x => !x.arquivado && !x.desativado && !(s === 'pedidos' && (x.feito || pedidoOculto(x)))).length : 0;
     return `<button type="button" class="secao${s === secao ? ' on' : ''}${s === 'pedidos' ? ' pedidos' : ''}" data-secao="${s}">${ICONES[S.icone]}<span>${S.n}</span><em>${n || ''}</em></button>`;
   }).join('');
 }
@@ -74,7 +80,11 @@ function renderMenu(){
 const LISTA = (() => {
   const tagsCanais = x => {
     if (!('canais' in x)) return '';
-    const cs = (x.canais || []).map(id => D.canais.find(c => c.id === id)).filter(Boolean);
+    // os canais do item no painel aberto no Admin (wallpapers: os canais do principal); fora dele, diz que está fora
+    const o = secao === 'fundos' ? { canais: x.canais || [] } : MULTI.onde(x);
+    if (!o) return `<span class="tags"><i class="so-inicio">Fora deste painel</i></span>`;
+    const lista = secao === 'fundos' ? D.canais : MULTI.canais();
+    const cs = o.canais.map(id => lista.find(c => c.id === id)).filter(Boolean);
     const vazio = secao === 'fundos' ? 'Todos os canais' : 'Só no Início';   // wallpaper sem canal marcado entra em todos
     return `<span class="tags">${cs.length ? cs.map(c => `<i>${esc(c.n)}</i>`).join('') : `<i class="so-inicio">${vazio}</i>`}</span>`;
   };
@@ -105,14 +115,16 @@ const LISTA = (() => {
 
   function itens(){
     const S = SECOES[secao];
-    let l = D[S.lista].filter(x => (verArq ? x.arquivado : !x.arquivado) && !(secao === 'pedidos' && pedidoOculto(x)));
+    let l = listaDe(secao).filter(x => (verArq ? x.arquivado : !x.arquivado) && !(secao === 'pedidos' && pedidoOculto(x)));
     // wallpapers: canal = os marcados nele e os de todos os canais; Desativados à parte
     if (secao === 'fundos'){
       if (filtro === 'desativados') l = l.filter(x => x.desativado);
       else if (filtro !== 'todos') l = l.filter(x => !(x.canais || []).length || x.canais.includes(filtro));
     }
-    else if (filtro === 'so-inicio') l = l.filter(x => !(x.canais || []).length);
-    else if (filtro !== 'todos') l = l.filter(x => (x.canais || []).includes(filtro));
+    // filtros pelo painel aberto no Admin: os canais dele, só no Início e fora dele
+    else if (filtro === 'so-inicio') l = l.filter(x => { const o = MULTI.onde(x); return o && !o.canais.length; });
+    else if (filtro === 'fora') l = l.filter(x => !MULTI.onde(x));
+    else if (filtro !== 'todos') l = l.filter(x => MULTI.onde(x)?.canais.includes(filtro));
     if (S.ordens){
       const id = ordemAtual(S), [, f, padrao] = S.ordens[id];
       return [...l].sort((a, b) => f(a, b, padrao ? sentido(secao, id) : 1));
@@ -160,7 +172,8 @@ function renderTopo(){
   const temCanais = S.campos.some(c => c[1] === 'canais');
   // wallpapers: todos os canais (o Início também escolhe os seus) e os desativados
   const chipsFiltro = secao === 'fundos' ? [['todos', 'Todos'], ...D.canais.filter(c => !c.arquivado).map(c => [c.id, c.n]), ['desativados', 'Desativados']]
-    : temCanais ? [['todos', 'Todos'], ...D.canais.filter(c => c.id !== 'inicio' && !c.arquivado).map(c => [c.id, c.n]), ['so-inicio', 'Só no Início']] : null;
+    : temCanais ? [['todos', 'Todos'], ...MULTI.canais().filter(c => c.id !== 'inicio' && !c.arquivado).map(c => [c.id, c.n]), ['so-inicio', 'Só no Início'],
+      ...(MULTI.varios() || listaDe(secao).some(x => x.foraDoPrincipal) ? [['fora', 'Fora deste painel']] : [])] : null;
   $('#filtro').innerHTML = chipsFiltro ? chipsFiltro
     .map(([id, n]) => `<button type="button" class="chip${filtro === id ? ' on' : ''}" data-filtro="${id}">${esc(n)}</button>`).join('') : '';
   const ords = S.ordens ? Object.entries(S.ordens) : [], atual = S.ordens ? ordemAtual(S) : '';
@@ -175,10 +188,10 @@ function renderTopo(){
   $('#ver-arquivados').innerHTML = ICONES.caixa;
   $('#ver-arquivados').classList.toggle('on', verArq);
   // ver arquivados: só aparece se a seção tiver arquivado; vendo os arquivados, ele some e o Novo vira Voltar (Marlon, 25/11/2026)
-  const nArq = S.lista && Array.isArray(D[S.lista]) ? D[S.lista].filter(x => x.arquivado).length : 0;
-  $('#ver-arquivados').style.visibility = S.unico || secao === 'fundos' || verArq || !nArq ? 'hidden' : '';   // wallpaper não arquiva: desativa
+  const nArquivados = ehLista(secao) && (secao !== 'paineis' || D.multi) ? listaDe(secao).filter(x => x.arquivado).length : 0;
+  $('#ver-arquivados').style.visibility = S.unico || secao === 'fundos' || verArq || !nArquivados ? 'hidden' : '';   // wallpaper não arquiva: desativa
   $('#novo').innerHTML = verArq ? `${ICONES.voltarLista}<span>Voltar</span>` : `${ICONES.mais}<span>Novo</span>`;
-  $('#novo').style.visibility = S.unico ? 'hidden' : '';
+  $('#novo').style.visibility = S.unico || secao === 'publicar' ? 'hidden' : '';
   $('#copiar-ia').innerHTML = `${ICONES.robo}<span>Copiar para a IA</span>`;
   $('#copiar-ia').style.display = secao === 'pedidos' ? '' : 'none';
   $('#topo').classList.toggle('com-copiar', secao === 'pedidos');
@@ -188,20 +201,22 @@ function irPara(s){
   secao = s; filtro = 'todos'; verArq = false;
   document.body.classList.toggle('modo-telas', s === 'telas');
   if (s === 'telas'){ renderMenu(); TELAS.abrir(); return; }
+  if (s === 'publicar'){ renderTopo(); renderMenu(); PUBLICAR.abrir(); animar($('#principal'), 'anim-troca'); return; }
   const S = SECOES[s];
-  selId = S.unico ? D[S.lista][0]?.id : null;
+  selId = S.unico ? listaDe(s)[0]?.id : s === 'paineis' ? MULTI.atualId() : null;
   renderTopo(); LISTA.render();
-  EDITOR.abrir(s, selId ? D[S.lista].find(x => x.id === selId) : null);
+  EDITOR.abrir(s, selId ? listaDe(s).find(x => x.id === selId) : null);
   animar($('#principal'), 'anim-troca');
 }
 
 // recarrega a tela sem perder a seção e o item abertos (depois de ler o arquivo da pasta)
 function recarregar(){
   if (secao === 'telas'){ renderMenu(); TELAS.abrir(true); renderPublicar(); return; }
-  const S = SECOES[secao], x = D[S.lista].find(i => i.id === selId);
-  if (!x) selId = S.unico ? D[S.lista][0]?.id : null;
+  if (secao === 'publicar'){ renderMenu(); PUBLICAR.abrir(true); renderPublicar(); return; }
+  const S = SECOES[secao], x = listaDe(secao).find(i => i.id === selId);
+  if (!x) selId = S.unico ? listaDe(secao)[0]?.id : null;
   renderTopo(); LISTA.render();
-  EDITOR.abrir(secao, x || (selId ? D[S.lista][0] : null));
+  EDITOR.abrir(secao, x || (selId ? listaDe(secao)[0] : null));
   renderPublicar();
 }
 
@@ -221,16 +236,19 @@ const ESTADOS = {
 };
 let estadoSalvar = 'local';
 
-const pendentePublicar = () => !D.publicadoEm || (D.salvoEm || '') > D.publicadoEm;
-function quandoPublicado(){
-  const [dia, hora = ''] = (D.publicadoEm || '').split('T');
+// o botão do menu publica o painel aberto no Admin (o principal, como sempre, ou um painel novo)
+const pendentePublicar = () => MULTI.pendente(MULTI.atualId());
+function quandoPublicado(iso = MULTI.publicadoEm(MULTI.atualId())){
+  const [dia, hora = ''] = (iso || '').split('T');
   return dia === hojeISO() ? `hoje às ${hora.slice(0, 5)}` : `${dataBR(dia)}`;
 }
 
 function renderPublicar(){
   const con = SALVAR.conectado(), pend = pendentePublicar(), b = $('#publicar');
-  $('#publicado').className = `situacao ${!D.publicadoEm ? '' : pend ? 'aviso' : 'ok'}`;
-  $('#publicado span').textContent = !D.publicadoEm ? 'Nunca publicado' : pend ? 'Alterações não publicadas' : `Na TV desde ${quandoPublicado()}`;
+  const pid = MULTI.atualId(), quando = MULTI.publicadoEm(pid), pa = MULTI.painel(pid);
+  const onde = MULTI.varios() ? pa.nome : pa.tipo === 'celular' ? 'No celular' : pa.tipo === 'pc' ? 'No PC' : 'Na TV';
+  $('#publicado').className = `situacao ${!quando ? '' : pend ? 'aviso' : 'ok'}`;
+  $('#publicado span').textContent = !quando ? (MULTI.varios() ? `${pa.nome}: nunca publicado` : 'Nunca publicado') : pend ? (MULTI.varios() ? `${pa.nome}: alterações não publicadas` : 'Alterações não publicadas') : `${onde} desde ${quandoPublicado(quando)}`;
   if (!con){
     b.className = 'btn-salvar';
     b.innerHTML = `${ICONES.pasta}<span>${estadoSalvar === 'permissao' ? 'Liberar pasta' : 'Conectar pasta'}</span>`;
@@ -330,25 +348,28 @@ async function copiarParaIA(b){
   setTimeout(() => { b.innerHTML = `${ICONES.robo}<span>Copiar para a IA</span>`; }, 1800);
 }
 
-async function publicar(){
+// publica o painel aberto no Admin (ou o pedido pela página Publicar); o principal pelo caminho de sempre
+async function publicar(id = MULTI.atualId()){
   if (!SALVAR.conectado()){
     const arq = await SALVAR.conectar();
     if (SALVAR.conectado()) aposConectar(arq);
     return;   // primeiro conecta; publicar é um segundo clique, já vendo o que vai
   }
   await gravarColadas();   // imagem colada sem a pasta vira arquivo antes de ir para a TV
+  if (!MULTI.ehPrincipal(id)){ await PUBLICAR.publicar(id); renderPublicar(); return; }
   const novos = pedidosAutomaticos();
   if (await SALVAR.publicar(D)){
     renderMenu();
     // publicar pode arquivar ou adiantar compras e contas pagas: a lista e o editor acompanham
     if (secao === 'produtos' || (secao === 'pedidos' && novos)){
       LISTA.render();
-      const x = D[SECOES[secao].lista].find(i => i.id === selId);
+      const x = listaDe(secao).find(i => i.id === selId);
       EDITOR.abrir(secao, x && !x.arquivado ? x : null, true);
     }
     animar($('#salvar'), 'anim-pula');
   }
   renderPublicar();
+  if (secao === 'publicar') PUBLICAR.abrir(true);
 }
 
 // a IA marca pedidos como feitos direto no arquivo: ao voltar para a janela, lê de novo se lá estiver mais novo
@@ -374,7 +395,7 @@ document.addEventListener('click', async ev => {
   // caixinha de feita e estrela na lista: muda sem abrir o item
   const mk = ev.target.closest('[data-marcar]');
   if (mk){
-    const id = mk.closest('.linha').dataset.id, x = D[SECOES[secao].lista].find(i => i.id === id), k = mk.dataset.marcar;
+    const id = mk.closest('.linha').dataset.id, x = listaDe(secao).find(i => i.id === id), k = mk.dataset.marcar;
     x[k] = !x[k];
     SECOES[secao].aoMudar?.(x, k);
     SALVAR.salvar(D); LISTA.atualizarLinha(x);
@@ -383,25 +404,30 @@ document.addEventListener('click', async ev => {
     return;
   }
   const l = ev.target.closest('.linha');
-  if (l){
+  if (l && secao !== 'publicar'){
     selId = l.dataset.id;
-    $$('.linha').forEach(x => x.classList.toggle('on', x === l));
-    EDITOR.abrir(secao, D[SECOES[secao].lista].find(x => x.id === selId));
+    // Painéis: clicar no painel abre ele no Admin (canais, telas, filtros e o Publicar do menu passam a ser dele)
+    if (secao === 'paineis'){ const p = listaDe('paineis').find(x => x.id === selId); if (p && !p.arquivado){ MULTI.escolher(selId); LISTA.render(); renderPublicar(); } }
+    $$('.linha').forEach(x => x.classList.toggle('on', x.dataset.id === selId));
+    EDITOR.abrir(secao, listaDe(secao).find(x => x.id === selId));
     return;
   }
+  if (ev.target.closest('#painel-atual')){ irPara('paineis'); return; }
   if (ev.target.closest('#novo') && verArq){ verArq = false; selId = null; renderTopo(); LISTA.render(); EDITOR.abrir(secao, null); return; }
   if (ev.target.closest('#novo')){
     if (secao === 'lembrancas') return novasLembrancas();
     if (secao === 'fundos') return novosFundos();
+    if (secao === 'paineis'){ const p = MULTI.novoPainel(); MULTI.escolher(p.id); selId = p.id; SALVAR.salvar(D); renderTopo(); LISTA.render(); renderPublicar(); EDITOR.abrir(secao, p); $('#editor input')?.select(); return; }
     const S = SECOES[secao], x = { id: novoId(secao.slice(0, 2)), ...S.novo() };
     if (secao === 'canais') x.id = 'canal-' + Date.now().toString(36);
-    D[S.lista].unshift(x); selId = x.id;
+    else MULTI.aoCriar(x);   // com um painel novo aberto, o item já entra nele
+    listaDe(secao).unshift(x); selId = x.id;
     SALVAR.salvar(D); LISTA.render(); EDITOR.abrir(secao, x);
     $('#editor input, #editor textarea')?.focus();
     return;
   }
   if (ev.target.closest('#ver-arquivados')){ verArq = !verArq; selId = null; renderTopo(); LISTA.render(); EDITOR.abrir(secao, null); return; }
-  if (ev.target.closest('#publicar')) publicar();
+  if (ev.target.closest('#publicar')){ publicar(); return; }
   // celular de teste numa janelinha do tamanho de um celular, para a TV continuar à vista ao lado
   // celular de verdade como controle: QR com o link (admin/js/conectar.js)
   if (ev.target.closest('#conectar-celular')){ CONECTAR.abrir(); return; }
@@ -457,6 +483,10 @@ async function novosFundos(){
 
 /* ---------- início ---------- */
 // #telas, #tarefas... no endereço abre direto naquela seção
-irPara(SECOES[location.hash.slice(1)] && ORDEM_SECOES.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'canais');
+// #aprovar=<código>: o QR que a TV mostra abre a página Publicar com o código para aprovar
+if (/^#aprovar=\d{6}$/.test(location.hash)) PUBLICAR.aprovarDoLink(location.hash.slice(9));
+// com o Admin já aberto nesta aba, o mesmo link só troca o # do endereço
+addEventListener('hashchange', () => { if (/^#aprovar=\d{6}$/.test(location.hash)){ PUBLICAR.aprovarDoLink(location.hash.slice(9)); irPara('publicar'); } });
+irPara(/^#aprovar=/.test(location.hash) ? 'publicar' : SECOES[location.hash.slice(1)] && ORDEM_SECOES.includes(location.hash.slice(1)) ? location.hash.slice(1) : 'canais');
 renderPublicar();
 SALVAR.reconectar().then(arq => { if (arq) aposConectar(arq); });
