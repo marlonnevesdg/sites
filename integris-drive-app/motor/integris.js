@@ -1,6 +1,7 @@
 /* Conta do Integris: o mesmo login do life-dev.online (Supabase do LifeDEV), como uma conta Google.
-   - entra com e-mail e senha (igual ao /login.html) e guarda só o "refresh token", cifrado pelo sistema
-     (DPAPI no Windows, Keychain no Mac). Se o sistema não puder cifrar, não guarda: pede o login de novo.
+   - entra com e-mail e senha (igual ao /login.html) e guarda só o "refresh token": cifrado pelo sistema
+     no Windows (DPAPI); no Mac num arquivo que só o usuário lê (o Chaveiro travava o app, ver motor/cofre.js).
+     Se não der para guardar, pede o login de novo.
    - chama as APIs do Integris com o cabeçalho X-Sessao, como as páginas do Integris
    - perfis: os do app Perfis (/app_perfis/api.php?a=lista) */
 const fs = require('fs');
@@ -33,7 +34,8 @@ class Integris {
     try {
       if (!this.sessao || !this.cofre.disponivel()) return;
       const txt = JSON.stringify({ refresh_token: this.sessao.refresh_token, user: this.sessao.user });
-      fs.writeFileSync(this.arquivo, this.cofre.cifrar(txt));
+      fs.writeFileSync(this.arquivo, this.cofre.cifrar(txt), { mode: 0o600 });
+      try { fs.chmodSync(this.arquivo, 0o600); } catch (e) { /* Windows */ }
     } catch (e) { /* sem cofre: fica só nesta sessão */ }
   }
   esquecer() { this.sessao = null; try { fs.rmSync(this.arquivo, { force: true }); } catch (e) { /* nada */ } }

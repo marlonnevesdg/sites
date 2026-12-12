@@ -38,10 +38,19 @@ function enderecos(): array {
   if ($js !== false && preg_match_all("/\\{\\s*id:\\s*'([a-z0-9_]+)'([^\\n]*)/", $js, $m, PREG_SET_ORDER)) {
     foreach ($m as [, $id, $linha]) {
       if (!preg_match("/\\burl:\\s*'(\\/[^']*)'/", $linha, $u) || !pacoteOk(explode('/', $u[1])[1] ?? '')) continue;
-      if (isset($saida[$id]) || preg_match('/\\blauncher:\\s*true\\b/', $linha)) $saida[$id] = $u[1];
+      if (isset($saida[$id]) || preg_match('/\\blauncher:\\s*(true|\'espelho\')/', $linha)) $saida[$id] = $u[1];
     }
   }
   return $saida;
+}
+
+/* Apps espelho: launcher: 'espelho' na linha do app em inicio/js/apps.js.
+   No Launcher eles não instalam nada: a janela abre o site direto (sempre a versão do site). */
+function espelhos(): array {
+  global $SITE;
+  $js = (string)@file_get_contents($SITE . '/inicio/js/apps.js');
+  preg_match_all("/\\{\\s*id:\\s*'([a-z0-9_]+)'[^\\n]*\\blauncher:\\s*'espelho'/", $js, $m);
+  return array_fill_keys($m[1], true);
 }
 
 /* Nome, grupo, ícone, cor e descrição de cada app, e os nomes dos grupos, lidos do catálogo (inicio/js/apps.js).
@@ -166,12 +175,22 @@ $hashIA = (string)(ler($RAIZ . '/memoria-ia.json')['hash'] ?? '');
 if (!($chaveIA !== '' && $hashIA !== '' && hash_equals($hashIA, hash('sha256', $chaveIA)))) usuario();
 
 if ($a === 'apps') {
-  $apps = [];
-  foreach (enderecos() as $id => $url) $apps[$id] = ['id' => $id, 'entrada' => $url, 'pacotes' => pacotesDoApp($url)];
+  $apps = []; $esp = espelhos(); $espelho = [];
+  foreach (enderecos() as $id => $url) {
+    if (isset($esp[$id])) { $espelho[$id] = ['id' => $id, 'tipo' => 'espelho', 'entrada' => $url, 'pacotes' => [], 'pasta' => explode('/', $url)[1] ?? '']; continue; }
+    $apps[$id] = ['id' => $id, 'entrada' => $url, 'pacotes' => pacotesDoApp($url)];
+  }
   $todos = [];
   foreach ($apps as $ap) $todos = array_merge($todos, $ap['pacotes']);
   $pk = pacotes($todos);
   $saida = [];
+  // espelho: a versão é a da pasta no site, mas nada vira pacote para baixar
+  $pkE = $espelho ? pacotes(array_column($espelho, 'pasta')) : [];
+  foreach ($espelho as $ap) {
+    $p = $ap['pasta']; unset($ap['pasta']);
+    if (!isset($pkE[$p])) continue;
+    $saida[] = $ap + ['versao' => $pkE[$p]['versao'], 'mudado' => $pkE[$p]['mudado'], 'tamanho' => 0];
+  }
   foreach ($apps as $id => $ap) {
     $principal = $ap['pacotes'][0] ?? '';
     if (!isset($pk[$principal])) continue; // pasta ainda não está no site (ex.: o Player antes de subir)
@@ -190,6 +209,33 @@ if ($a === 'apps') {
   $resumo = [];
   foreach ($pk as $p => $info) { unset($info['lista']); $resumo[$p] = $info; }
   resp(['apps' => $saida, 'grupos' => $grupos, 'pacotes' => $resumo, 'launcher' => launcher(), 'agora' => date('c')]);
+}
+
+/* Versões de todos os apps do catálogo, por tipo (12/12/2026, pedido do Marlon: o DEV mostra a versão de cada app):
+   online = a pasta do app no site (1.N, sobe quando os arquivos mudam); pc = a mesma, para os apps que vão pelo Launcher
+   (PC e Mac são a mesma versão); mobile = null até existir. Fica de fora app sem pasta no site e app que mora numa pasta
+   de dentro de outro (VideoEdit e PhotoEdit, dentro do Player). */
+if ($a === 'versoes') {
+  $js = (string)@file_get_contents($SITE . '/inicio/js/apps.js');
+  $todos = [];
+  if (preg_match_all("/\\{\\s*id:\\s*'([a-z0-9_]+)'([^\\n]*)/", $js, $m, PREG_SET_ORDER)) {
+    foreach ($m as [, $id, $linha]) {
+      if (!preg_match("/\\burl:\\s*'(\\/[^'?#]*)/", $linha, $u)) continue;
+      $partes = explode('/', $u[1]);                       // ['', 'app_x', 'pagina.html' ou '' ou 'sub', ...]
+      if (!pacoteOk($partes[1] ?? '') || count(array_filter(array_slice($partes, 2), 'strlen')) > 1) continue;
+      if (count($partes) > 3 || (isset($partes[2]) && $partes[2] !== '' && !preg_match('/\\.[a-z0-9]+$/i', $partes[2]))) continue;
+      $todos[$id] = $partes[1];
+    }
+  }
+  $launcher = enderecos();
+  $pk = pacotes(array_values($todos));
+  $saida = [];
+  foreach ($todos as $id => $pasta) {
+    if (!isset($pk[$pasta])) continue;
+    $v = $pk[$pasta]['versao'];
+    $saida[$id] = ['online' => $v, 'mudado' => $pk[$pasta]['mudado'], 'pc' => isset($launcher[$id]) ? $v : null, 'mobile' => null];
+  }
+  resp(['versoes' => $saida, 'launcher' => launcher(), 'agora' => date('c')]);
 }
 
 if ($a === 'pacote') {

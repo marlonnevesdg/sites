@@ -61,10 +61,24 @@ function rodar(ctx) {
     r.appTitulo = wa.getTitle();
     r.reabriuMesmaJanela = (await js('Launcher.abrir("teste")'), janelasApps.get('teste') === wa);
 
+    // app espelho: não instala, abre o site direto numa janela do Launcher (sempre a versão do site)
+    passo('espelho');
+    r.espelho = {};
+    r.espelho.sit = ((await js('Launcher.catalogo()')) || { apps: [] }).apps.find(a => a.id === 'espelho') || null;
+    r.espelho.botoes = await js('[...document.querySelectorAll(".cartao[data-id=\\"espelho\\"] button[data-acao]")].map(b => b.dataset.acao).join(",")');
+    r.espelho.instalar = await js('Launcher.instalar("espelho")');
+    r.espelho.abriu = await js('Launcher.abrir("espelho")');
+    const we = await ate(() => janelasApps.get('espelho'), 5000);
+    if (we) {
+      await carregou(we);
+      r.espelho.texto = await ate(() => we.webContents.executeJavaScript('(document.querySelector("#v") || {}).textContent || null'), 8000);
+    }
     // versão nova no site: só o arquivo que mudou é baixado de novo
     passo('atualizar');
     await net.fetch(site + '/_teste/mudar', { method: 'POST' });
     const at = await js('Launcher.atualizar()');
+    r.espelho.depoisDeAtualizar = at && at.apps ? (at.apps.find(a => a.id === 'espelho') || {}).instalado : null;
+    if (we && !we.isDestroyed()) { we.webContents.reload(); await carregou(we); r.espelho.textoDepois = await ate(() => we.webContents.executeJavaScript('(document.querySelector("#v") || {}).textContent || null'), 8000); }
     r.atualizou = at && at.apps ? at.apps.find(a => a.id === 'teste') : at;
     r.conteudoNovo = fs.readFileSync(path.join(pacotes.siteDir, 'app_teste', 'app.js'), 'utf8').includes('versao 2');
     r.saiuDoSite = !fs.existsSync(path.join(pacotes.siteDir, 'app_teste', 'antigo.css'));

@@ -65,6 +65,8 @@ class Pacotes {
   situacao() {
     const c = this.ultimo || { apps: [], grupos: {}, pacotes: {} };
     const apps = c.apps.map(a => {
+      // espelho: só uma janela para o site, nada fica no computador
+      if (a.tipo === 'espelho') return Object.assign({}, a, { instalado: false, versaoLocal: '', desatualizado: false });
       const inst = this.estado.apps[a.id];
       const desatualizado = !!inst && a.pacotes.some(p => !this.estado.pacotes[p] || (c.pacotes[p] && c.pacotes[p].hash !== this.estado.pacotes[p].hash));
       const principal = inst && this.estado.pacotes[a.pacotes[0]];
@@ -83,6 +85,7 @@ class Pacotes {
       const c = catalogo || this.ultimo || await this.catalogo();
       const a = c.apps.find(x => x.id === id);
       if (!a) throw new Error('App não encontrado no catálogo');
+      if (a.tipo === 'espelho') throw new Error('Este app abre direto do site, não precisa instalar');
       for (const p of a.pacotes) await this.baixarPacote(p, id);
       this.estado.apps[id] = { nome: a.nome || id, entrada: a.entrada, pacotes: a.pacotes.slice(), instalado: (this.estado.apps[id] || {}).instalado || new Date().toISOString(), atualizado: new Date().toISOString() };
       this.salvar();
@@ -95,12 +98,17 @@ class Pacotes {
     return this.enfileirar(async () => {
       if (!this.estado.apps[id]) return false;
       delete this.estado.apps[id];
-      const usados = new Set(Object.values(this.estado.apps).flatMap(a => a.pacotes));
-      for (const p of Object.keys(this.estado.pacotes)) if (!usados.has(p)) this.tirarPacote(p);
+      this.limparPacotes();
       this.salvar();
       this.avisar({ id, fim: true });
       return true;
     });
+  }
+
+  /* tira os pacotes que nenhum app instalado usa mais */
+  limparPacotes() {
+    const usados = new Set(Object.values(this.estado.apps).flatMap(a => a.pacotes));
+    for (const p of Object.keys(this.estado.pacotes)) if (!usados.has(p)) this.tirarPacote(p);
   }
 
   /* Confere o catálogo e atualiza o que mudou nos apps instalados. Devolve os ids atualizados. */
@@ -112,6 +120,8 @@ class Pacotes {
       for (const [id, inst] of Object.entries(this.estado.apps)) {
         const a = c.apps.find(x => x.id === id);
         if (!a) continue;
+        // virou espelho no site: a cópia daqui sai, ele passa a abrir do site
+        if (a.tipo === 'espelho') { delete this.estado.apps[id]; this.limparPacotes(); feitos.push(id); continue; }
         let mudou = false;
         for (const p of a.pacotes) {
           const local = this.estado.pacotes[p];

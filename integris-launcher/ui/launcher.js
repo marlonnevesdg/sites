@@ -82,6 +82,7 @@
     const ocupado = ocupados.has(a.id) || !!progresso[a.id];
     let meta, botao;
     if (a.embutido) { meta = 'Faz parte do Launcher · ' + esc(a.versaoLocal); botao = '<button class="primario" data-acao="drive">Abrir</button>'; }
+    else if (a.tipo === 'espelho') { meta = 'Do site' + (a.versao ? ' · Versão ' + esc(a.versao) : ''); botao = '<button class="primario" data-acao="abrir">Abrir</button>'; }
     else if (ocupado) { meta = textoProgresso(a.id); botao = '<button class="primario" disabled>' + (a.instalado ? 'Atualizando…' : 'Instalando…') + '</button>'; }
     else if (a.instalado) {
       meta = a.desatualizado ? '<small class="novo">Versão nova: ' + esc(a.versao) + '</small>' : '<small>Versão ' + esc(a.versaoLocal || a.versao) + (a.tamanho ? ' · ' + bytes(a.tamanho) : '') + '</small>';

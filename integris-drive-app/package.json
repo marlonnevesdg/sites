@@ -1,14 +1,14 @@
 {
   "name": "integris-drive",
   "productName": "Integris Drive",
-  "version": "0.5.1",
+  "version": "0.5.2",
   "description": "Integris Drive: coloca no Integris só as pastas escolhidas do Mac, do PC com Windows e dos HDs externos",
   "main": "main.js",
   "private": true,
   "scripts": {
     "start": "npm run ui && electron .",
     "ui": "node build/copiar-ui.js",
-    "test": "node ../integris-agente/test/regras.test.js && npm run ui && node build/testar-motor.js && node build/testar-pastas.js",
+    "test": "node ../integris-agente/test/regras.test.js && npm run ui && node build/testar-motor.js && node build/testar-pastas.js && node build/testar-cofre.js",
     "dist:mac": "npm run ui && electron-builder --mac dmg zip --x64 --publish never",
     "dist:mac-universal": "npm run ui && electron-builder --mac dmg --universal --publish never",
     "dist:win": "npm run ui && electron-builder --win nsis zip --x64 --publish never",
