@@ -115,6 +115,7 @@
     const faltam = sit.apps.filter(a => !a.instalado && !a.foraDoCatalogo).length;
     $('#bt-todos').hidden = !faltam; $('#bt-todos').disabled = todosRodando; $('#bt-todos').textContent = todosRodando ? 'Instalando…' : 'Instalar todos (' + faltam + ')';
     $('#bt-conferir').disabled = !!sit.atualizando;
+    $('#faixa-atalhos').hidden = !sit.avisoAtalhos; $('#texto-atalhos').textContent = sit.avisoAtalhos || '';
     $('#faixa-versao').hidden = !sit.novaVersao; $('#nova-versao').textContent = sit.novaVersao || '';
   }
   function pintarCartao(id) {

@@ -206,7 +206,7 @@ function situacao() {
   const s = pacotes ? pacotes.situacao() : { apps: [], grupos: {} };
   const l = s.launcher || infoLauncher;
   return Object.assign(s, {
-    erro: ultimoErro, atualizando: !!atualizando,
+    erro: ultimoErro, atualizando: !!atualizando, avisoAtalhos: atalhos ? atalhos.problema() : null,
     novaVersao: l && l.versao && comparar(l.versao, app.getVersion()) > 0 ? l.versao : null
   });
 }
