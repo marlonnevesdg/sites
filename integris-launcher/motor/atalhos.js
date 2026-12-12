@@ -83,7 +83,8 @@ function icoDoPng(png) {
 
 /* opts: { plataforma, execPath, args (antes do --app), dados, versao, iconePng(app) -> Buffer|null,
            sh(cmd, args) -> Promise<saída> (Mac; Windows: reg; Linux: xdg-mime), abrirEndereco(url) (Windows), escreverAtalho(caminho, 'create', opções) -> bool (Windows),
-           empacotado (Mac: false = app de desenvolvimento, sem bundle), home, appData (Windows), pastaApps (Mac: onde ficam os .app; padrão /Applications/Integris) } */
+           empacotado (Mac: false = app de desenvolvimento, sem bundle), home, appData (Windows), pastaApps (Mac: onde ficam os .app; padrão /Applications/Integris),
+           ajudantePadrao (Mac: caminho do integris-padrao, que faz do app o padrão para as extensões) } */
 function criarAtalhos(opts) {
   const { plataforma, execPath, dados, versao } = opts;
   const args = opts.args || [];
@@ -297,7 +298,10 @@ function criarAtalhos(opts) {
     if (!exts.length) return { erro: r.nome + ' não abre arquivos do computador' };
     try {
       if (plataforma === 'darwin') {
-        const saida = String(await opts.sh('osascript', ['-l', 'JavaScript', '-e', JXA_PADRAO, PREFIXO_ID + id, r.caminho].concat(exts)) || '');
+        // o ajudante compilado (Resources/integris-padrao) chama o NSWorkspace de verdade; sem ele, o script do osascript
+        const ajudante = opts.ajudantePadrao && fs.existsSync(opts.ajudantePadrao) ? opts.ajudantePadrao : null;
+        const saida = String(await (ajudante ? opts.sh(ajudante, [PREFIXO_ID + id, r.caminho].concat(exts))
+          : opts.sh('osascript', ['-l', 'JavaScript', '-e', JXA_PADRAO, PREFIXO_ID + id, r.caminho].concat(exts))) || '');
         const linhas = saida.split('\n').filter(Boolean).map(l => l.split('\t'));
         const padrao = linhas.filter(([, , agora]) => agora && path.resolve(agora) === path.resolve(r.caminho)).map(([e]) => e);
         const motivos = {};

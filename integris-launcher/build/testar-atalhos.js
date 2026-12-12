@@ -130,6 +130,21 @@ const PNG = Buffer.from('89504e470d0a1a0a0000000d49484452', 'hex');
     await m.a.criar({ id: 'photoedit', nome: 'PhotoEdit', abre: ['jpg', 'png', 'xyz'] });
     const resp = await m.a.tornarPadrao('photoedit');
     ok(resp.ok && JSON.stringify(resp.padrao) === '["jpg"]' && JSON.stringify(resp.faltou) === '["png","xyz"]' && resp.motivos && resp.motivos.png === 'O usuário não deixou' && resp.motivos.xyz === 'sem tipo', 'Mac: diz o que virou padrão e por que o resto não virou: ' + JSON.stringify(resp));
+    // com o ajudante compilado (integris-padrao, no Resources do app): ele é chamado no lugar do script
+    const ajudante = path.join(raiz, 'integris-padrao-' + Math.random().toString(36).slice(2));
+    fs.writeFileSync(ajudante, 'exe');
+    const c = macCom('/Applications/Integris Launcher.app/Contents/MacOS/Integris Launcher', { ajudantePadrao: ajudante });
+    await c.a.criar({ id: 'photoedit', nome: 'PhotoEdit', abre: ['jpg', 'png'] });
+    c.cmds.length = 0; c.brutos.length = 0;
+    await c.a.tornarPadrao('photoedit');
+    const chamada = c.brutos.find(b => b[0] === ajudante) || [];
+    ok(chamada[1] === 'online.life-dev.integris.app.photoedit' && /PhotoEdit\.app$/.test(chamada[2] || '') && chamada.slice(3).join(' ') === 'jpg png' && !c.cmds.some(x => x.startsWith('osascript')),
+      'Mac: com o ajudante compilado, ele vira o padrão (sem o script do osascript): ' + chamada.join(' '));
+    const semAj = macCom('/Applications/Integris Launcher.app/Contents/MacOS/Integris Launcher', { ajudantePadrao: ajudante + '-nao-existe' });
+    await semAj.a.criar({ id: 'photoedit', nome: 'PhotoEdit', abre: ['jpg'] });
+    semAj.cmds.length = 0;
+    await semAj.a.tornarPadrao('photoedit');
+    ok(semAj.cmds.some(x => x.startsWith('osascript')), 'Mac: sem o ajudante no app, usa o script do osascript');
     ok((await t.a.tornarPadrao('outro')).erro, 'Mac: app sem aplicativo criado não vira padrão');
     await t.a.criar({ id: 'leitor2', nome: 'Leitor2' });
     ok(/não abre/.test((await t.a.tornarPadrao('leitor2')).erro || ''), 'Mac: app que não abre arquivos não vira padrão');

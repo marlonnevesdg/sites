@@ -77,6 +77,9 @@ jobs:
           codesign -dv "dist/mac-universal/Integris Launcher.app" 2>&1 | tee assinatura.txt
           grep -q "Signature=adhoc" assinatura.txt
           lipo -archs "dist/mac-universal/Integris Launcher.app/Contents/MacOS/Integris Launcher" | grep -q arm64
+          # o ajudante que faz dos apps o padrão para as extensões (Intel e Apple Silicon)
+          lipo -archs "dist/mac-universal/Integris Launcher.app/Contents/Resources/integris-padrao" | tee archs.txt
+          grep -q arm64 archs.txt && grep -q x86_64 archs.txt
           DMG=$(ls dist/*.dmg | head -1)
           hdiutil attach "$DMG" -nobrowse -readonly -mountpoint /tmp/integris-dmg
           codesign --verify --deep --strict --verbose=2 "/tmp/integris-dmg/Integris Launcher.app"

@@ -355,7 +355,8 @@ app.whenReady().then(() => {
     abrirEndereco: (u) => { if (pastaTeste) { enderecosAbertos.push(u); return; } return shell.openExternal(u); },
     // o .app que o macOS protege (já abriu) não deixa apagar o que tem dentro: vai inteiro para a Lixeira do Mac
     paraLixeira: (p) => { if (pastaTeste) console.error('[launcher] atalho para a Lixeira: ' + p); return shell.trashItem(p); },
-    home: pastaTeste || os.homedir(), appData: pastaTeste || process.env.APPDATA, pastaApps: pastaTeste ? path.join(pastaTeste, 'Applications', 'Integris') : undefined
+    home: pastaTeste || os.homedir(), appData: pastaTeste || process.env.APPDATA, pastaApps: pastaTeste ? path.join(pastaTeste, 'Applications', 'Integris') : undefined,
+    ajudantePadrao: app.isPackaged ? path.join(process.resourcesPath, 'integris-padrao') : path.join(__dirname, 'build', 'mac', 'integris-padrao')
   });
   setTimeout(sincronizarAtalhos, 1500);
 

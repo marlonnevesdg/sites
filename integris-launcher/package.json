@@ -11,7 +11,7 @@
     "test": "npm run preparar && node build/testar-pacotes.js && node build/testar-canal.js && node build/testar-sessao.js && node build/testar-atalhos.js",
     "fumaca": "npm run preparar && node build/fumaca-ci.js electron .",
     "dist:win": "npm run preparar && electron-builder --win nsis zip --x64 --publish never",
-    "dist:mac": "npm run preparar && electron-builder --mac dmg zip --universal --publish never"
+    "dist:mac": "npm run preparar && bash build/mac/compilar.sh && electron-builder --mac dmg zip --universal --publish never"
   },
   "devDependencies": {
     "electron": "33.2.0",
@@ -45,7 +45,13 @@
         "NSRemovableVolumesUsageDescription": "Para ler as pastas escolhidas nos HDs externos.",
         "NSDesktopFolderUsageDescription": "Para ler as pastas que você escolher na Mesa."
       },
-      "artifactName": "Integris-Launcher-${version}-mac.${ext}"
+      "artifactName": "Integris-Launcher-${version}-mac.${ext}",
+      "extraResources": [
+        {
+          "from": "build/mac/integris-padrao",
+          "to": "integris-padrao"
+        }
+      ]
     },
     "dmg": {
       "title": "Integris Launcher"
