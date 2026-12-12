@@ -283,6 +283,7 @@ servidor.listen(0, '127.0.0.1', () => {
       const a = r.atalho || {};
       if (process.platform === 'darwin' && !mac) ok(a.teste === null && a.problema, 'Mac de desenvolvimento: não cria bundle (só o app instalado cria): ' + JSON.stringify(a));
       else ok(a.teste && esperado.test(a.teste) && String(a.teste).startsWith(P('atalhos')), 'o app instalado vira aplicativo do computador: ' + JSON.stringify(a));
+      if (mac) ok(Array.isArray(a.helpers) && a.helpers.includes('Teste Helper (Renderer).app') && a.helpers.includes('Teste Helper.app') && !a.helpers.some(n => /Integris Launcher/.test(n)), 'no Teste.app os Helpers do Electron levam o nome do app (senão o app fecha ao abrir): ' + JSON.stringify(a.helpers));
       if (mac) ok(/\/Integris\/Teste\.app\/Contents\/MacOS\//.test(r.appExe || ''), 'no Mac o app abre pelo próprio Teste.app (nome e ícone dele no Dock e no Cmd+Tab): ' + r.appExe);
       ok(r.atalhoDepoisDeDesinstalar === null, 'desinstalar tira o aplicativo do computador: ' + r.atalhoDepoisDeDesinstalar);
     }

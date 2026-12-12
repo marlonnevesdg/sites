@@ -45,7 +45,20 @@ const PNG = Buffer.from('89504e470d0a1a0a0000000d49484452', 'hex');
   /* ---------- Mac ---------- */
   const macCom = (execPath, extra) => {
     const cmds = [];
-    const sh = async (cmd, args) => { cmds.push([cmd].concat(args).join(' ')); if (cmd === 'cp') fs.mkdirSync(args[args.length - 1], { recursive: true }); };
+    // o cp de mentira cria os Helpers do Electron como no Launcher de verdade
+    const sh = async (cmd, args) => {
+      cmds.push([cmd].concat(args).join(' '));
+      if (cmd !== 'cp') return;
+      const dest = args[args.length - 1];
+      fs.mkdirSync(dest, { recursive: true });
+      for (const suf of ['', ' (GPU)', ' (Renderer)', ' (Plugin)']) {
+        const h = path.join(dest, 'Contents', 'Frameworks', 'Integris Launcher Helper' + suf + '.app', 'Contents');
+        fs.mkdirSync(path.join(h, 'MacOS'), { recursive: true });
+        fs.writeFileSync(path.join(h, 'MacOS', 'Integris Launcher Helper' + suf), 'exe');
+        fs.writeFileSync(path.join(h, 'Info.plist'), 'plist');
+      }
+      fs.mkdirSync(path.join(dest, 'Contents', 'Frameworks', 'Electron Framework.framework'), { recursive: true });
+    };
     const dados = path.join(raiz, 'dados-mac-' + Math.random().toString(36).slice(2));
     const pastaApps = path.join(raiz, 'Applications-' + Math.random().toString(36).slice(2), 'Integris');
     return { cmds, pastaApps, a: criarAtalhos(Object.assign({ plataforma: 'darwin', execPath, args: [], dados, versao: '0.4.0', sh, iconePng: () => PNG, pastaApps, home: raiz }, extra || {})) };
@@ -82,6 +95,16 @@ const PNG = Buffer.from('89504e470d0a1a0a0000000d49484452', 'hex');
     const iCod = t.cmds.findIndex(c => c.startsWith('codesign')), iPl = t.cmds.map((c, i) => c.startsWith('plutil') ? i : -1).filter(i => i >= 0).pop();
     ok(iCod > iPl, 'Mac: a assinatura vem depois de todas as mudanças');
     ok(t.a.onde('photoedit') === destino && fs.existsSync(destino), 'Mac: fica em Aplicativos/Integris/PhotoEdit.app: ' + t.a.onde('photoedit'));
+    // o Electron procura os Helpers pelo CFBundleName ("<nome> Helper.app"): com outro nome, o app fecha ao abrir
+    const fw = path.join(destino, 'Contents', 'Frameworks');
+    const helpers = fs.readdirSync(fw).filter(n => n.endsWith('.app')).sort();
+    ok(JSON.stringify(helpers) === JSON.stringify(['PhotoEdit Helper (GPU).app', 'PhotoEdit Helper (Plugin).app', 'PhotoEdit Helper (Renderer).app', 'PhotoEdit Helper.app']), 'Mac: os Helpers do Electron levam o nome do app: ' + JSON.stringify(helpers));
+    ok(helpers.every(h => fs.existsSync(path.join(fw, h, 'Contents', 'MacOS', h.replace(/\.app$/, '')))), 'Mac: o programa de cada Helper também tem o nome novo');
+    ok(fs.existsSync(path.join(fw, 'Electron Framework.framework')), 'Mac: o Electron Framework fica como está');
+    ok(/plutil -replace CFBundleExecutable -string PhotoEdit Helper \(GPU\) \S.*PhotoEdit Helper \(GPU\)\.app\/Contents\/Info\.plist/.test(todos) && /plutil -replace CFBundleName -string PhotoEdit Helper \S.*PhotoEdit Helper\.app\/Contents\/Info\.plist/.test(todos), 'Mac: o Info.plist de cada Helper diz o nome novo');
+    const iHelper = t.cmds.findIndex(c => /^codesign --force -s - .*PhotoEdit Helper \(Renderer\)\.app$/.test(c));
+    const iFora = t.cmds.findIndex(c => /^codesign --force -s - .*\.photoedit-novo\.app$/.test(c));
+    ok(iHelper >= 0 && iFora > iHelper && t.cmds.filter(c => /^codesign .*Helper/.test(c)).length === 4, 'Mac: cada Helper é assinado de novo, antes do bundle de fora');
     // versão nova do Launcher: refaz; mesma versão: não refaz
     const n = t.cmds.length;
     await t.a.refazerTodos([{ id: 'photoedit', nome: 'PhotoEdit', abre: ['jpg', 'png', 'xyz'] }]);

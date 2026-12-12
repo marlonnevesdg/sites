@@ -64,7 +64,8 @@ function rodar(ctx) {
       const roda = (c, a) => { try { return cp.execFileSync(c, a, { encoding: 'utf8', stdio: ['ignore', 'pipe', 'pipe'] }); } catch (e) { return 'ERRO ' + (e.stderr || e.message); } };
       const plist = path.join(r.atalho.teste, 'Contents', 'Info.plist');
       console.error('[fumaça] Info.plist do Teste.app:\n' + roda('plutil', ['-p', plist]).split('\n').filter(l => /CFBundle(Identifier|Name|DisplayName|Executable|IconFile)|LSEnvironment|INTEGRIS/.test(l)).join('\n'));
-      console.error('[fumaça] assinatura: ' + roda('sh', ['-c', 'codesign --verify --verbose=2 "' + r.atalho.teste + '" 2>&1']));
+      console.error('[fumaça] assinatura: ' + roda('sh', ['-c', 'codesign --verify --deep --strict --verbose=1 "' + r.atalho.teste + '" 2>&1 | tail -3']));
+      try { r.atalho.helpers = fs.readdirSync(path.join(r.atalho.teste, 'Contents', 'Frameworks')).filter(n => n.endsWith('.app')).sort(); } catch (e) { r.atalho.helpers = String(e.message); }
     }
     r.abriu = await js('Launcher.abrir("teste")');
     const ra = await ate(() => { const x = relato('teste'); return x && x.resultado ? x : null; }, 40000, 300);

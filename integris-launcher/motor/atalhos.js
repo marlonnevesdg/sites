@@ -1,6 +1,7 @@
 /* Cada app instalado vira um aplicativo do computador, como no Creative Cloud.
    - Mac: Aplicativos/Integris/<Nome>.app — clone do Integris Launcher.app (APFS, não ocupa espaço) com identidade, nome e
      ícone próprios e LSEnvironment INTEGRIS_APP=<id>: aparece no Launchpad, no Dock e no Cmd+Tab como o app.
+     Os Helpers do Electron vão junto com o nome do app ("<Nome> Helper.app"): o Electron os procura pelo CFBundleName.
    - Windows: atalho no Menu Iniciar (pasta Integris) com AppUserModelID próprio: ícone separado na barra de tarefas.
    - Linux: arquivo .desktop.
    Tipos de arquivo (app.abre: ['jpg', 'png']): o app aparece no "Abrir com" do computador e tornarPadrao() faz dele o padrão
@@ -124,8 +125,25 @@ function criarAtalhos(opts) {
       await plutil('-replace', 'CFBundleIconFile', '-string', 'integris-app.icns');
       await plutil('-remove', 'CFBundleIconName').catch(() => {});
     }
+    // o Electron acha os Helpers pelo CFBundleName ("<nome> Helper.app"); se não achar, o app fecha ao abrir
+    const fw = path.join(novo, 'Contents', 'Frameworks');
+    const helpers = [];
+    for (const n of (fs.existsSync(fw) ? fs.readdirSync(fw) : [])) {
+      const m = /^(.*) Helper((?: \([A-Za-z]+\))?)\.app$/.exec(n);
+      if (!m || m[1] === nome) continue;
+      const velho = n.replace(/\.app$/, ''), novoNome = nome + ' Helper' + m[2];
+      const para = path.join(fw, novoNome + '.app');
+      fs.renameSync(path.join(fw, n), para);
+      const macos = path.join(para, 'Contents', 'MacOS');
+      if (fs.existsSync(path.join(macos, velho))) fs.renameSync(path.join(macos, velho), path.join(macos, novoNome));
+      const pl = path.join(para, 'Contents', 'Info.plist');
+      await sh('plutil', ['-replace', 'CFBundleExecutable', '-string', novoNome, pl]);
+      await sh('plutil', ['-replace', 'CFBundleName', '-string', novoNome, pl]);
+      helpers.push(para);
+    }
     await sh('xattr', ['-dr', 'com.apple.quarantine', novo]).catch(() => {});
-    // só o bundle de fora: o que vai dentro (Electron, Helpers) continua com a assinatura que já tinha
+    // assina de novo (ad-hoc) os Helpers renomeados e o bundle de fora; o Electron Framework fica com a assinatura que já tinha
+    for (const h of helpers) await sh('codesign', ['--force', '-s', '-', h]);
     await sh('codesign', ['--force', '-s', '-', novo]);
     fs.rmSync(destino, { recursive: true, force: true });
     fs.renameSync(novo, destino);
