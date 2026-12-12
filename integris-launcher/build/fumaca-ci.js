@@ -149,10 +149,10 @@ servidor.listen(0, '127.0.0.1', () => {
   const saida = P('resultado.json');
   const filho = spawn(exe, args, {
     stdio: 'inherit',
-    env: Object.assign({}, process.env, { INTEGRIS_DADOS: P('dados'), INTEGRIS_FUMACA: saida, INTEGRIS_SITE: site, INTEGRIS_SUPABASE: site, INTEGRIS_FUMACA_EMAIL: EMAIL, INTEGRIS_FUMACA_SENHA: SENHA, INTEGRIS_FUMACA_APP: P('relatos-apps'), ELECTRON_ENABLE_LOGGING: '1' })
+    env: Object.assign({}, process.env, { INTEGRIS_DADOS: P('dados'), INTEGRIS_FUMACA: saida, INTEGRIS_SITE: site, INTEGRIS_SUPABASE: site, INTEGRIS_FUMACA_EMAIL: EMAIL, INTEGRIS_FUMACA_SENHA: SENHA, INTEGRIS_FUMACA_APP: P('relatos-apps'), INTEGRIS_ATALHOS_TESTE: P('atalhos'), ELECTRON_ENABLE_LOGGING: '1' })
   });
   // se o app parar de vez (no Mac, esperando a permissão do Keychain), o SIGTERM não chega: depois de 10 s vai o SIGKILL
-  const limite = setTimeout(() => { console.error('O app não terminou a tempo'); filho.kill(); setTimeout(() => { try { filho.kill('SIGKILL'); } catch (e) { /* já saiu */ } }, 10000); }, 200000);
+  const limite = setTimeout(() => { console.error('O app não terminou a tempo'); filho.kill(); setTimeout(() => { try { filho.kill('SIGKILL'); } catch (e) { /* já saiu */ } }, 10000); }, 440000);
   filho.on('exit', () => {
     clearTimeout(limite); servidor.close();
     let r;
@@ -255,6 +255,16 @@ servidor.listen(0, '127.0.0.1', () => {
     ok(ap.renovou && ap.renovou.a && ap.renovou.a === ap.renovou.b && ap.renovou.a !== ap.sessao && renovacoes[ap.rtAntes] === 1, 'o app renova o login pelo Launcher: dois pedidos juntos, uma renovação só: ' + JSON.stringify({ renovou: ap.renovou, vezes: renovacoes[ap.rtAntes] }));
     ok(r.link && /\/app_teste\/editor\/\?f=1$/.test(r.link.url || '') && r.link.v === 'editor' && r.link.pid !== r.link.pidTeste && /\/app_teste\/(index\.html)?$/.test(String(r.link.testeContinua || '').split('?')[0]), 'link para a página de outro app instalado abre o outro app: ' + JSON.stringify(r.link));
     ok(r.fechouAoDesinstalar, 'desinstalar com o app aberto fecha o app');
+    {
+      // o app vira aplicativo do computador: Mac .app em Aplicativos/Integris, Windows atalho no Menu Iniciar, Linux .desktop
+      const mac = process.platform === 'darwin' && /\.app\/Contents\/MacOS\//.test(cmd || '');
+      const esperado = mac ? /\/Applications\/Integris\/Teste\.app$/ : process.platform === 'win32' ? /Start Menu[\\/]Programs[\\/]Integris[\\/]Teste\.lnk$/ : /integris-teste\.desktop$/;
+      const a = r.atalho || {};
+      if (process.platform === 'darwin' && !mac) ok(a.teste === null && a.problema, 'Mac de desenvolvimento: não cria bundle (só o app instalado cria): ' + JSON.stringify(a));
+      else ok(a.teste && esperado.test(a.teste) && String(a.teste).startsWith(P('atalhos')), 'o app instalado vira aplicativo do computador: ' + JSON.stringify(a));
+      if (mac) ok(/\/Integris\/Teste\.app\/Contents\/MacOS\//.test(r.appExe || ''), 'no Mac o app abre pelo próprio Teste.app (nome e ícone dele no Dock e no Cmd+Tab): ' + r.appExe);
+      ok(r.atalhoDepoisDeDesinstalar === null, 'desinstalar tira o aplicativo do computador: ' + r.atalhoDepoisDeDesinstalar);
+    }
     ok(r.abertoAntesDeSair && r.fechouAoSair, 'sair da conta fecha os apps abertos');
     ok(fs.existsSync(path.join(P('dados'), 'apps', 'site', 'inicio', 'fundos', 'ceu.jpg')) || pedidos['inicio/fundos/ceu.jpg'] >= 1, 'foto recomprimida pela CDN (JPG/PNG) não impede de instalar: ' + JSON.stringify(r.instalou || null).slice(0, 200));
     ok(ceuAntesDeEstragar === 1, 'a foto recomprimida não é baixada de novo a cada atualização: ' + ceuAntesDeEstragar);

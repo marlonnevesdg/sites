@@ -20,7 +20,7 @@ function rodar(ctx) {
     try { fs.writeFileSync(process.env.INTEGRIS_FUMACA, JSON.stringify(Object.assign(r, extra || {}), null, 1)); } catch (e) { console.error(e); }
     app.saindo = true; setTimeout(() => app.exit(0), 200);
   };
-  setTimeout(() => fim({ erro: 'tempo esgotado' }), 170000); // no Windows cada conferência de oculto chama o PowerShell
+  setTimeout(() => fim({ erro: 'tempo esgotado' }), 400000); // Mac: os bundles dos apps; no Windows cada conferência de oculto chama o PowerShell
 
   (async () => {
     passo('janela');
@@ -57,12 +57,15 @@ function rodar(ctx) {
     const relato = (id) => { try { return JSON.parse(fs.readFileSync(path.join(DIR_APPS, id + '.json'), 'utf8')); } catch (e) { return null; } };
     passo('abrir o app');
     r.instalouEditor = await js('Launcher.instalar("editor")');
+    // cada app instalado vira um aplicativo do computador
+    r.atalho = ctx.atalhos ? { teste: ctx.atalhos().onde('teste'), problema: ctx.atalhos().problema() } : null;
     r.abriu = await js('Launcher.abrir("teste")');
     const ra = await ate(() => { const x = relato('teste'); return x && x.resultado ? x : null; }, 40000, 300);
     r.app = ra && ra.resultado;
     r.appUrl = ra && ra.url;
     r.appTitulo = ra && ra.tituloJanela;
     r.appOutroProcesso = !!(ra && ra.pid && ra.pid !== process.pid);
+    r.appExe = ra && ra.exe;
     r.reabriuMesmaJanela = (await js('Launcher.abrir("teste")'), await espera(1500), ctx.clientesDoApp('teste').length === 1);
     // link da página do teste para a página do editor (outro app instalado): abre o app editor, no processo dele
     const re = await ate(() => relato('editor'), 20000, 300);
@@ -104,6 +107,7 @@ function rodar(ctx) {
     const des = await js('Launcher.desinstalar("teste")');
     r.desinstalou = des && des.apps ? !des.apps.find(a => a.id === 'teste').instalado : des;
     r.fechouAoDesinstalar = !!(await ate(() => ctx.clientesDoApp('teste').length === 0, 8000));
+    r.atalhoDepoisDeDesinstalar = ctx.atalhos ? ctx.atalhos().onde('teste') : 'sem atalhos';
     r.depoisDeDesinstalar = ['app_teste/index.html', 'inicio/js/comum.js', 'app_painel/js/comum-painel.js', 'app_outro/index.html'].map(f => [f, fs.existsSync(path.join(pacotes.siteDir, ...f.split('/')))]);
     // um arquivo que não é imagem chegou diferente da lista: esse é recusado, nada fica pela metade
     await js('Launcher.desinstalar("outro")');

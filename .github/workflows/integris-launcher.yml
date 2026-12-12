@@ -85,8 +85,9 @@ jobs:
       # (o login fica guardado com o safeStorage) para o app inteiro. A: como está. B: com um chaveiro destravado.
       # o app empacotado abre, entra, instala e abre um app sem o Chaveiro destravado (como num Mac de verdade:
       # antes ele parava esperando a permissão do Chaveiro e nunca abria)
+      # também confere o app como aplicativo do Mac: o Teste.app (clone com nome, ícone e identidade próprios) é criado e o app abre por ele
       - name: Teste de fumaça no app empacotado do Mac
-        timeout-minutes: 6
+        timeout-minutes: 12
         run: node build/fumaca-ci.js "dist/mac-universal/Integris Launcher.app/Contents/MacOS/Integris Launcher"
       - uses: actions/upload-artifact@v4
         with:

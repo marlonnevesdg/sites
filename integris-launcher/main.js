@@ -7,7 +7,8 @@
 const { app, BrowserWindow, Tray, Menu, nativeImage, shell, protocol, ipcMain, net, safeStorage } = require('electron');
 const path = require('path');
 const fs = require('fs');
-const { spawn } = require('child_process');
+const { spawn, execFile } = require('child_process');
+const os = require('os');
 
 protocol.registerSchemesAsPrivileged([{ scheme: 'integris', privileges: { standard: true, secure: true, supportFetchAPI: true, stream: true, bypassCSP: true } }]);
 if (process.env.INTEGRIS_DADOS) app.setPath('userData', process.env.INTEGRIS_DADOS); // só para testes
@@ -30,6 +31,7 @@ const { servirIcone } = require('./motor/servidor');
 const { criarSessaoApps } = require('./motor/sessao-apps');
 const { criarServidorCanal } = require('./motor/canal');
 const { criarCofre } = require('./drive/motor/cofre');
+const { criarAtalhos } = require('./motor/atalhos');
 
 const WIN = process.platform === 'win32';
 const SITE = (process.env.INTEGRIS_SITE || 'https://life-dev.online').replace(/\/+$/, '');
@@ -142,13 +144,37 @@ function enderecoDoIntegris(url) { return require('./motor/app-sozinho').enderec
 function ligarApp(id, url) {
   const extra = url ? ['--url=' + url] : [];
   const atalho = atalhos && atalhos.onde(id);
-  if (process.platform === 'darwin' && atalho && atalho.endsWith('.app')) { spawn('open', ['-a', atalho, '--args'].concat(extra), { detached: true, stdio: 'ignore' }).unref(); return; }
+  if (process.platform === 'darwin' && atalho && atalho.endsWith('.app')) {
+    const amb = process.env.INTEGRIS_FUMACA ? ['INTEGRIS_DADOS', 'INTEGRIS_SITE', 'INTEGRIS_SUPABASE', 'INTEGRIS_FUMACA_APP'].filter(k => process.env[k]).flatMap(k => ['--env', k + '=' + process.env[k]]) : [];
+    spawn('open', amb.concat(['-a', atalho, '--args'], extra), { detached: true, stdio: 'ignore' }).unref();
+    return;
+  }
   const args = (app.isPackaged ? [] : [app.getAppPath()]).concat(process.argv.filter(a => a === '--no-sandbox'), ['--app=' + id], extra);
   const filho = spawn(process.execPath, args, { detached: !process.env.INTEGRIS_FUMACA, stdio: process.env.INTEGRIS_FUMACA ? 'inherit' : 'ignore', env: Object.assign({}, process.env, { INTEGRIS_APP: id }) });
   processosApps.add(filho); filho.on('exit', () => processosApps.delete(filho));
   if (!process.env.INTEGRIS_FUMACA) filho.unref();
 }
 let atalhos = null; // motor/atalhos.js (aplicativos no Launchpad / Menu Iniciar)
+/* ícone do app para o atalho: o PNG do catálogo (da cópia instalada); sem ele, o do Launcher */
+function iconePng(a) {
+  const cat = doCatalogo(a.id) || {};
+  const tam = WIN ? 256 : 512;
+  for (const p of [cat.icone && path.join(pacotes.siteDir, ...String(cat.icone).split('/').filter(x => x && x !== '..')), path.join(__dirname, 'assets', 'icone.png')]) {
+    if (!p || !/\.(png|jpe?g|webp)$/i.test(p) || !fs.existsSync(p)) continue;
+    const img = nativeImage.createFromPath(p);
+    if (!img.isEmpty()) return img.resize({ width: tam, height: tam, quality: 'best' }).toPNG();
+  }
+  return null;
+}
+/* os atalhos acompanham o que está instalado (instalar, desinstalar, atualizar, versão nova do Launcher) */
+let sincronizando = null;
+function sincronizarAtalhos() {
+  if (!atalhos || !pacotes) return Promise.resolve();
+  const apps = pacotes.situacao().apps.filter(a => a.instalado && a.tipo !== 'espelho').map(a => ({ id: a.id, nome: (doCatalogo(a.id) || a).nome || a.id }));
+  const vez = (sincronizando || Promise.resolve()).then(() => atalhos.refazerTodos(apps)).catch((e) => { ultimoErro = 'Atalhos dos apps: ' + e.message; });
+  sincronizando = vez;
+  return vez;
+}
 
 /* o canal: o que os processos dos apps podem pedir ao Launcher */
 async function tratarCanal(tipo, d, cliente) {
@@ -191,7 +217,7 @@ async function atualizarApps() {
   atualizando = pacotes.atualizarTudo()
     .then((ids) => { ultimoErro = null; return ids; })
     .catch((e) => { ultimoErro = e.message; return []; })
-    .finally(() => { atualizando = null; atualizarMenus(); enviar('launcher:situacao', situacao()); });
+    .finally(() => { atualizando = null; atualizarMenus(); sincronizarAtalhos(); enviar('launcher:situacao', situacao()); });
   return atualizando;
 }
 async function conferirLauncher() {
@@ -205,15 +231,15 @@ function registrarIpc() {
   });
   doLauncher('launcher:estado', () => ({ conta: drive.estadoConta(), versao: app.getVersion(), versaoDrive: (() => { try { return require('./drive/package.json').version; } catch (e) { return ''; } })(), windows: WIN, site: SITE, situacao: situacao() }));
   doLauncher('launcher:catalogo', async () => { await pacotes.catalogo(); ultimoErro = null; return situacao(); });
-  doLauncher('launcher:instalar', async (id) => { await pacotes.instalar(String(id)); atualizarMenus(); avisarApps(); return situacao(); });
+  doLauncher('launcher:instalar', async (id) => { await pacotes.instalar(String(id)); atualizarMenus(); avisarApps(); await sincronizarAtalhos(); return situacao(); });
   doLauncher('launcher:instalarTodos', async () => {
     const c = pacotes.ultimo || await pacotes.catalogo();
     for (const a of c.apps) if (!pacotes.instalado(a.id) && a.tipo !== 'espelho') await pacotes.instalar(a.id, c);
-    atualizarMenus(); avisarApps(); return situacao();
+    atualizarMenus(); avisarApps(); await sincronizarAtalhos(); return situacao();
   });
   doLauncher('launcher:desinstalar', async (id) => {
     if (canal) canal.enviarA(c => c.id === String(id), 'sair'); // o app aberto fecha
-    await pacotes.desinstalar(String(id)); atualizarMenus(); avisarApps(); return situacao();
+    await pacotes.desinstalar(String(id)); atualizarMenus(); avisarApps(); await sincronizarAtalhos(); return situacao();
   });
   doLauncher('launcher:atualizar', async () => { await atualizarApps(); return situacao(); });
   doLauncher('launcher:abrir', (id) => abrirApp(String(id)));
@@ -263,6 +289,15 @@ app.whenReady().then(() => {
   pacotes = new Pacotes({ pasta: pastaApps(), site: SITE, api: (c) => drive.integris.api(c), buscar });
   pacotes.aoProgresso((p) => enviar('launcher:progresso', p));
   ponte = criarPonte({ drive, disco, R, shell, net });
+  // cada app instalado vira um aplicativo do computador (INTEGRIS_ATALHOS_TESTE: os testes não mexem no computador de verdade)
+  const pastaTeste = process.env.INTEGRIS_ATALHOS_TESTE;
+  atalhos = criarAtalhos({
+    plataforma: process.platform, empacotado: app.isPackaged, execPath: process.execPath, args: app.isPackaged ? [] : [app.getAppPath()], dados: DADOS, versao: app.getVersion(), iconePng,
+    sh: (cmd, args) => new Promise((ok, falha) => execFile(cmd, args, { timeout: 120000 }, (e) => e ? falha(e) : ok())),
+    escreverAtalho: (p, op, o) => shell.writeShortcutLink(p, op, o),
+    home: pastaTeste || os.homedir(), appData: pastaTeste || process.env.APPDATA, pastaApps: pastaTeste ? path.join(pastaTeste, 'Applications', 'Integris') : undefined
+  });
+  setTimeout(sincronizarAtalhos, 1500);
 
   // janela do Launcher e do Drive: arquivos e prévias do Drive, e os ícones do catálogo
   protocol.handle('integris', (req) => {
@@ -291,7 +326,7 @@ app.whenReady().then(() => {
   setInterval(atualizarApps, ATUALIZAR_A_CADA);
   setInterval(conferirLauncher, 6 * 60 * 60 * 1000);
 
-  if (process.env.INTEGRIS_FUMACA) require('./motor/fumaca').rodar({ app, drive, pacotes, ponte, abrirApp, janela: () => janela, clientesDoApp, canal: () => canal, sessaoApps, situacao, mostrarDrive });
+  if (process.env.INTEGRIS_FUMACA) require('./motor/fumaca').rodar({ app, drive, pacotes, ponte, abrirApp, janela: () => janela, clientesDoApp, canal: () => canal, atalhos: () => atalhos, sincronizarAtalhos, sessaoApps, situacao, mostrarDrive });
 });
 app.on('activate', () => mostrar());
 app.on('before-quit', () => { app.saindo = true; if (process.env.INTEGRIS_FUMACA) for (const p of processosApps) { try { p.kill(); } catch (e) { /* já saiu */ } } });

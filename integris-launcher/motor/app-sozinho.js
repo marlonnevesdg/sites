@@ -228,7 +228,7 @@ function rodar(opts) {
         await espera(300);
       }
       if (w.isDestroyed()) return;
-      v = Object.assign(v || {}, { url: w.webContents.getURL(), tituloJanela: w.getTitle(), pid: process.pid, em: Date.now() });
+      v = Object.assign(v || {}, { url: w.webContents.getURL(), tituloJanela: w.getTitle(), pid: process.pid, exe: process.execPath, em: Date.now() });
       fs.mkdirSync(dir, { recursive: true });
       fs.writeFileSync(path.join(dir, id + '.json'), JSON.stringify(v));
     };
